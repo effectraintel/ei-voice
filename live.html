@@ -552,8 +552,8 @@
 const FN = 'https://base44.app/api/apps/6a9992461f0a08877ba0f3a1/functions/eiLiveToken';
 const VOICES = ['Kore', 'Charon', 'Puck', 'Zephyr', 'Leda', 'Fenrir'];
 
-const BUILD = '2026-11-29T21:41';
-const BUILD_NO = 412;
+const BUILD = '2026-11-29T21:51';
+const BUILD_NO = 413;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -14205,10 +14205,29 @@ function sayGreeting() {
 
 /* The one place an opening line is spoken: a greeting, a resumed share, or an open beat of the route.
    Split out in build 140 so the door has no second way of saying the first thing. */
+/* BUILD 413. THE OPENING LINE OPENS A DIRECTIVE, LIKE EVERY OTHER LINE THE MOUTH MUST SAY.
+   29 Nov 2026, 23:51, on build 412, Boss: "The new greeting appeared for a brief period before it on the chat screen
+   and then disappeared. I then spoke and only then the voice answered." The record proves the greeting WAS sent
+   (greet.sent at 21:50:07.159) and the model DID answer it - but sendOpeningLine posts a bare clientContent turn:
+   it never mints a directive and never opens the mouth. So the first frame played and spent the greeting flag, and
+   every frame after it arrived with "nothing has asked for words yet", was held, and was dropped by mouth.unheard at
+   21:50:13.174. sendNoteNow already opens a directive for every other spoken line; the opening was the one path
+   that skipped it. This is the same fault shape as tonight's others: two paths for one job, and the older one
+   quietly lacking the guard the newer one has. */
+function openOpeningDirective(line) {
+  try { mintDirective(line); } catch (e) {}
+  mouthQuietUntil = 0;                                   // a new directive is the one thing that may be said
+  try { hiddenHold = false; hiddenHoldUntil = 0; } catch (e) {}
+  try { askWatchAt = Date.now(); } catch (e) {}
+  openDirective();
+}
+
 function sendOpeningLine(line, note) {
   /* BUILD 411. THE ONE LINE THE DOOR OPENS WITH MUST LEAVE A TRACE. A send that is never recorded cannot be
      told apart from a door that decided to stay quiet, and tonight was spent guessing between the two. */
   try { logLine('greet.sent', String(line || '').slice(0, 160), { level: 'info', target: 'mouth' }); } catch (e) {}
+  /* BUILD 413. Open the mouth BEFORE the line goes out, so not one frame of it can arrive unasked. */
+  try { openOpeningDirective(line); } catch (e) {}
   try {
     ws.send(JSON.stringify({
       clientContent: {
