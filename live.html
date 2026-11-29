@@ -552,8 +552,8 @@
 const FN = 'https://base44.app/api/apps/6a9992461f0a08877ba0f3a1/functions/eiLiveToken';
 const VOICES = ['Kore', 'Charon', 'Puck', 'Zephyr', 'Leda', 'Fenrir'];
 
-const BUILD = '2026-11-29T21:37';
-const BUILD_NO = 411;
+const BUILD = '2026-11-29T21:41';
+const BUILD_NO = 412;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -15903,6 +15903,18 @@ function soundAsleep() {
   return !!((playCtx && playCtx.state === 'suspended') || (micCtx && micCtx.state === 'suspended'));
 }
 
+/* BUILD 412. THE FIRST TOUCH IS NOT THE END OF THE GREETING.
+   29 Nov 2026, 23:40, Boss: "I opened now and nothing was said", on build 411. The record proves sayGreeting was
+   NEVER ENTERED: greet.start is absent from the whole session, though door.open fired, so setupComplete arrived and
+   the 280ms timer was scheduled. The cause is a race, not a missing path. setupComplete sets sessionUp=true,
+   listening=false, greeting=true; his unlock tap fires the first-gesture handler inside that 280ms window, whose
+   branch read `if (sessionUp && !listening)` as "a landing left the door open but waiting", set greeting=false and
+   opened the ear. The timer then found the greeting phase already over. Whichever wins, the tap or the 280ms, is
+   why this looked intermittent across 407, 409, 410 and 411. */
+function gestureShouldOpenNow() {
+  return !!sessionUp && !listening && !greeting;
+}
+
 function armFirstGesture() {
   // A page load is not a gesture, and iOS/Android refuse to start audio without one.
   // The first touch or key on the page unlocks playback, wherever it lands.
@@ -15910,7 +15922,15 @@ function armFirstGesture() {
     try { const c = playCtxEnsure(); await c.resume(); } catch {}
     ensureAudio();
     // If a landing left the door open but waiting, the gesture is what it was waiting for.
-    if (sessionUp && !listening) { greeting = false; if (greetWatch) { clearTimeout(greetWatch); greetWatch = null; } openListening(); }
+    if (gestureShouldOpenNow()) { greeting = false; if (greetWatch) { clearTimeout(greetWatch); greetWatch = null; } openListening(); }
+    else if (sessionUp && !listening && greeting) {
+      /* BUILD 412. The touch woke the audio, which is all it needed to do. The greeting speaks first and opens the
+         ear itself; a fallback opens it anyway if the greeting never arrives, so a stalled greeting cannot leave him
+         talking to a shut door. */
+      try { logLine('greet.gesture', 'the first touch woke the audio; the greeting it was about to say is left alone',
+        { level: 'info', target: 'mouth' }); } catch (e) {}
+      try { setTimeout(() => { if (sessionUp && !listening) { greeting = false; openListening(); } }, 9000); } catch (e) {}
+    }
     // And if the landing never opened the channel at all, this touch is the second chance.
     else if (!sessionUp && !connecting && sessionStorage.getItem(SILENCED) !== '1' && doorSession()) {
       autoStarted = false;
@@ -15977,7 +15997,9 @@ micBtn.addEventListener('click', async () => {
   }
   // Waking is not silencing. On a landing where the platform kept audio asleep, the first
   // tap on the circle must open the voice, not close the door he just opened.
-  if (sessionUp && !listening) {
+  if (sessionUp && !listening && !greeting) {
+    /* BUILD 412. A TAP ON THE CIRCLE IS ALSO A TOUCH, AND IT MUST NOT EAT THE GREETING EITHER. The capture handler
+       above now stands down, but this one runs straight after it and would have cancelled the greeting anyway. */
     const unlock0 = playCtxEnsure();
     try {
       const b0 = unlock0.createBuffer(1, 1, unlock0.sampleRate);
