@@ -57,7 +57,7 @@
   <select id="lvl"><option value="">all levels</option><option>info</option><option>notice</option><option>warn</option><option>error</option></select>
   <input id="ses" placeholder="session" size="7">
   <input id="q" placeholder="filter text">
-  <button id="pause" title="stop following">pause</button>
+  <button id="pause" title="start following">resume</button>
   <button id="clear" title="hide everything logged so far. Nothing is deleted: the dated files and
     the stream keep every line, and this button toggles back.">clear view</button>
   <button id="purge" title="empty the log itself: every line in the stream is deleted, so the
@@ -66,7 +66,7 @@
     history and are kept. Two taps, because this one cannot be undone.">purge</button>
   <span class="meta" id="hits"></span>
   <span class="meta" id="cleared"></span>
-  <span class="meta live" id="live">connecting</span>
+  <span class="meta live" id="live">paused</span>
 </header>
 <div class="empty" id="empty">reading the log…</div>
 <table id="t"><tbody></tbody></table>
@@ -77,7 +77,7 @@
 var BASE = 'https://solene-7ba0f3a1.base44.app/functions/eiTurnLog';
 var rows = [];            // newest last
 var since = '-';
-var paused = false;
+var paused = true;
 var limitMemory = 4000;
 
 var fac = document.getElementById('fac'),
@@ -178,13 +178,16 @@ function get(url, cb) {
   r.send();
 }
 
-/* Seed first, so a console opened an hour late shows the hour. */
-get(BASE + '?since=-&limit=500', function (d) {
-  if (!d || !d.ok) { mark('no answer', true); empty.textContent = 'the log did not answer just now'; return; }
-  merge(d.entries || []);
-  facs(); paint();
-  mark('reading', false);
-});
+/* Seed first, so a console opened an hour late shows the hour. It runs only when following:
+   a console opened and left alone must cost the rail nothing (Boss, 29 Nov 2026). */
+function seed() {
+  get(BASE + '?since=-&limit=500', function (d) {
+    if (!d || !d.ok) { mark('no answer', true); empty.textContent = 'the log did not answer just now'; return; }
+    merge(d.entries || []);
+    facs(); paint();
+    mark('reading', false);
+  });
+}
 
 function tick() {
   if (paused) return;
@@ -221,6 +224,7 @@ function olderOrSame(a, b) {
 function cursor() { return rows.length ? rows[rows.length - 1].id : '-'; }
 
 function startStream() {
+  if (paused) return;                       // a paused console must not open, or retry, a stream
   if (!window.EventSource) { setInterval(tick, 2000); return; }
   try {
     if (es) { es.close(); es = null; }
@@ -249,7 +253,7 @@ document.addEventListener('visibilitychange', function () {
 });
 
 setInterval(tick, 5000);            // a low-rate safety net under the stream
-startStream();
+stop();                             // the console opens paused: an idle tab costs the rail nothing
 fac.onchange = paint; lvl.onchange = paint; q.oninput = paint; ses.oninput = paint;
 /* A number on a screen is only useful if it can be said out loud. Clicking one copies
    "line 214" so it can be pasted into a message and looked up exactly. */
@@ -350,17 +354,42 @@ purgeBtn.onclick = function () {
       + ' gone \u00b7 numbering continues at ' + ((Number(d.seq) || 0) + 1);
     mark('empty \u00b7 following', false);
     if (es) { try { es.close(); } catch (x) {} es = null; }
-    startStream();
+    if (!paused) startStream();
   };
   r.send(JSON.stringify({ action: 'clear' }));
 };
 
+/* Following is a decision, not a default. Boss, 29 Nov 2026: "let's just add a button to toggle...
+   as we really only need it when we are working and testing". Opening the console asks the rail for
+   nothing; pressing follow seeds once and opens the stream; pressing pause CLOSES the stream, because
+   a flag that only hides the rows still bills a read every 1,500 ms. */
+function follow() {
+  paused = false;
+  pauseBtn.textContent = 'pause';
+  pauseBtn.className = 'on';
+  pauseBtn.title = 'stop following';
+  mark('following', false);
+  seed();
+  startStream();
+}
+
+function stop() {
+  paused = true;
+  pauseBtn.textContent = 'resume';
+  pauseBtn.className = '';
+  pauseBtn.title = 'start following';
+  mark('paused', false);
+  if (es) { try { es.close(); } catch (x) {} es = null; }
+}
+
 pauseBtn.onclick = function () {
-  paused = !paused;
-  pauseBtn.textContent = paused ? 'resume' : 'pause';
-  pauseBtn.className = paused ? 'on' : '';
-  mark(paused ? 'paused' : 'following', paused);
+  if (paused) follow(); else stop();
 };
+
+/* A closed tab must not leave a server loop billing reads behind it. */
+window.addEventListener('pagehide', function () {
+  if (es) { try { es.close(); } catch (x) {} es = null; }
+});
 </script>
 </body>
 </html>
