@@ -552,8 +552,8 @@
 const FN = 'https://base44.app/api/apps/6a9992461f0a08877ba0f3a1/functions/eiLiveToken';
 const VOICES = ['Kore', 'Charon', 'Puck', 'Zephyr', 'Leda', 'Fenrir'];
 
-const BUILD = '2026-11-29T22:45';
-const BUILD_NO = 409;
+const BUILD = '2026-11-29T21:30';
+const BUILD_NO = 410;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -3407,6 +3407,7 @@ function adoptPass(done) {
     autoStarted = false;                 // the latch that kept the voice shut after a closed door
     logLine('session.new', 'a new pass was issued, so the room before it is not this room',
       { level: 'info', target: 'door' });
+    try { mouthNewSession('a new pass was issued'); } catch (e) {}
   }
   return rotated;
 }
@@ -8192,6 +8193,14 @@ async function handleShareCall(call) {
   // Build 233: when the mouth last said anything at all - words or sound. The door's own question watch
   // reads it, because a note that asked something and got nothing is a question nobody is holding.
   let mouthSpokeAt = 0;
+  /* BUILD 410. THE MOUTH'S STATE BELONGS TO THE SESSION, AND THE DOOR OWES ITS FIRST WORDS.
+     29 Nov 2026, session 1ea16b on build 407: the door opened, composed "I am here, Boss.", and the frame gate
+     held it because nothing had asked for words yet - then turn.close dropped all nine frames as unheard, so he
+     heard nothing at all. And every mouth row carried 3,686,706ms, which is 61.5 minutes, because directiveAt
+     still held the PREVIOUS room's note: the clock never restarted at a new pass. So two things are now explicit.
+     The mouth's state is per session (Edwin, 29 Nov 2026: "per session"), cleared the moment a new pass is issued.
+     And a door that speaks first is not answering anything, so the opening greeting is owed rather than gated. */
+  let mouthGreetingDue = false, mouthSpokeForTurn = false;
   // His own record answers questions about a send. A door that says "I cannot see that" while the
   // delivery record sits on the shelf is worse than no answer at all. (8 Nov 2026, 17:05: the door
   // told him it could not see a send that had gone at 17:04:27, and he had to say it three times.)
@@ -9243,6 +9252,7 @@ function attributeEngine(text) {
 }
 
 function endTurn(reason) {
+  mouthSpokeForTurn = false;   // build 410: the next turn earns its own first word
   if (!curTurn) return null;
   curTurn.state_after = doorStateLabel();
   curTurn.closed_at = Date.now();
@@ -10679,6 +10689,22 @@ function closeDirective(why) {
    sentence WAS the answer and is played. */
 let mouthLicenceUntil = 0, pendingMouth = [], pendingMouthAt = 0;
 function mouthScripted() { return !!directiveOpen || Date.now() < mouthLicenceUntil; }
+/* The one question the frame gate now asks: may the mouth speak? An open directive or a live licence is the old
+   answer; the door's own first words in a fresh session are the new one, and they are owed exactly once. */
+function mouthMaySpeakNow() { return mouthScripted() || mouthGreetingDue; }
+/* A new pass is a new mouth. Nothing it said, held, heard or waited on belongs to the room before it. */
+function mouthNewSession(why) {
+  directiveOpen = false; directiveAt = 0; mouthSpokeAt = 0;
+  pendingMouth = []; pendingMouthAt = 0;
+  unheardAt = 0; heardAt = 0; unscriptedLogged = 0;
+  mouthLicenceUntil = 0; mouthSpokeForTurn = false;
+  mouthGreetingDue = true;
+  try { if (directiveCap) { clearTimeout(directiveCap); directiveCap = null; } } catch (e) {}
+  try {
+    logLine('mouth.session', 'a new pass: nothing is owed from the room before it, and the greeting is owed now'
+      + (why ? ' \u00b7 ' + String(why) : ''), { level: 'info', target: 'mouth' });
+  } catch (e) {}
+}
 /* BUILD 341. THE LICENCE BELONGS TO THE NOTE. 18 Nov 2026, 19:13:49, live on 340: he asked for the weather, the door
    knew it, the mouth answered, and every frame was dropped - because 339 licensed the mouth only in the talk branch of
    thinking, and that turn never reached thinking at all (the route came from the contracts and the door answered it
@@ -12380,19 +12406,12 @@ function directiveShouldClose(v) {
 
 function engineSpokeNow() {
   if (silenceWatch) { clearTimeout(silenceWatch); silenceWatch = null; }
-  mouthSpokeAt = Date.now();
-  /* BUILD 391. THE FIRST WORD HE HEARS IS A FACT, NOT AN INFERENCE.
-     19 Nov 2026: asked where the wait sits, the record could not answer. `mouth.directive.speaking` reads like the
-     start of speech and is not: it is the twelve-second patience check, and it says only that the mouth had begun
-     saying it BEFORE that mark. Read as speech start it made two searches look like 12.0s and 14.8s when the turns
-     themselves completed in 14.0s and 15.9s with the sentence being spoken included. A number the record cannot
-     produce is not a measurement, so this line is written the moment audio actually starts, with how long he waited
-     from the note that was meant to answer him. */
-  try {
-    const from = directiveAt || 0;
-    logLine('mouth.spoke', 'the first word he hears \u00b7 ' + (from ? (Date.now() - from) + 'ms' : 'no note owed')
-      + ' after the note', { level: 'info', target: 'mouth', ms: from ? String(Date.now() - from) : '0' });
-  } catch (e) {}
+  /* BUILD 410. A SOUND THAT ARRIVED IS NOT A WORD HE HEARD.
+     29 Nov 2026, session 1ea16b: mouth.spoke recorded "the first word he hears" twelve times for frames that the
+     gate then held and turn.close dropped - nine of them never played at all. The record asserted a delivery that
+     did not happen, and because it also stamped mouthSpokeAt, directiveShouldClose was told the mouth had spoken
+     and kept the directive open for nothing. A sound coming back is still an answer, so the silence watch is
+     cleared here; the claim of hearing is written in playPcm, where a frame actually reaches him. */
 }
 
 function armSilenceWatch(heard) {
@@ -14416,7 +14435,7 @@ function handleFrame(text) {
       /* BUILD 341. HELD, NOT DESTROYED. 19:13:49 on 340: the answer was spoken before the door had asked for it, so
          every frame was thrown away and he heard nothing. A sound that arrives before the door has asked is now kept:
          if the door asks for its own words, it is played; if the turn closes without that, it is dropped and recorded. */
-      if (!mouthScripted()) {
+      if (!mouthMaySpeakNow()) {
         if (pendingMouth.length < 60) { pendingMouth.push({ data: data, mime: p.inlineData.mimeType }); pendingMouthAt = Date.now(); }
         pendingMouthAt = pendingMouthAt || Date.now();
         heldFrames++;
@@ -14444,7 +14463,7 @@ function handleFrame(text) {
             + String(said.engine || '').slice(0, 120), { level: 'info', target: 'mouth' });
         }
       } else if (doorSearching || thinkHold || (hiddenHold && !replyAudible)) { heldFrames++; }
-      else { replyAudible = true; heardAt = Date.now(); playPcm(data, p.inlineData.mimeType); }
+      else { mouthGreetingDue = false; replyAudible = true; heardAt = Date.now(); playPcm(data, p.inlineData.mimeType); }
     }
   }
   // Barge-in: the model stopped mid-reply, so its remaining words are a new bubble rather
@@ -15716,6 +15735,16 @@ function flushFingerprint() {
   fpPcm = []; fpPcmN = 0; fpF0 = []; fpVoiced = 0; fpWindows = 0;
 }
 function playPcm(b64, mime) {
+  /* BUILD 410. THIS IS THE ONLY PLACE A WORD IS HEARD. */
+  if (!mouthSpokeForTurn) {
+    mouthSpokeForTurn = true;
+    mouthSpokeAt = Date.now();
+    try {
+      const from = directiveAt || 0;
+      logLine('mouth.spoke', 'the first word he hears \u00b7 ' + (from ? (Date.now() - from) + 'ms' : 'no note owed')
+        + ' after the note', { level: 'info', target: 'mouth', ms: from ? String(Date.now() - from) : '0' });
+    } catch (e) {}
+  }
   const ctx = playCtxEnsure();
   const bin = atob(b64);
   const bytes = new Uint8Array(bin.length);
