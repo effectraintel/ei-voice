@@ -552,8 +552,8 @@
 const FN = 'https://base44.app/api/apps/6a9992461f0a08877ba0f3a1/functions/eiLiveToken';
 const VOICES = ['Kore', 'Charon', 'Puck', 'Zephyr', 'Leda', 'Fenrir'];
 
-const BUILD = '2026-11-24T09:26';
-const BUILD_NO = 407;
+const BUILD = '2026-11-29T22:45';
+const BUILD_NO = 409;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -2658,14 +2658,15 @@ try {
    19 Nov 2026, 11:00: he ran the door at the office and the door opened and spoke, but not one line reached the
    record - the last entry in the whole log was 09:03:36, from the car. Every failure was swallowed by a bare
    .catch(), so a door that could not be logged looked exactly like a door nobody had used. Now a failed post is
-   counted, retried once by beacon, and after three in a row the door says on screen that the record is not
-   reachable from this device. The door never pretends to have a record of a run it could not report. */
+   counted and retried once by beacon, and after three in a row the failure is said to the console only, never on
+   screen: a technical record failure is backend business, not the passenger's (Boss, 29 Nov 2026). Nothing is lost
+   by keeping it quiet, because a failed post leaves its own 500 in the function's log, which is where EI reads it. */
 let logFails = 0, logWarned = false, logOk = 0;
 function logUnreachable() {
   logFails++;
   if (logFails < 3 || logWarned) return;
   logWarned = true;
-  try { railNote('the record is not reachable from this device · nothing is being logged'); } catch (e) {}
+  try { console.warn('ei: the record is not reachable from this device, nothing is being logged'); } catch (e) {}
 }
 function logLine(facility, text, extra) {
   try {
