@@ -1,0 +1,20 @@
+# eiLogStore · our own log store for the voice rail.
+# Deliberately its own compose project so the live channel stack is never touched.
+#   cd /opt/ei-channel/logstore && docker compose up -d
+services:
+  ei-redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server","--appendonly","yes","--maxmemory","512mb","--maxmemory-policy","allkeys-lru"]
+    volumes: ["./data/redis:/data"]
+    # no ports: reachable only by the shim
+
+  ei-logstore:
+    build: .
+    restart: unless-stopped
+    depends_on: [ei-redis]
+    environment:
+      REDIS_URL: redis://ei-redis:6379
+      LOG_TOKEN: ${LOG_TOKEN:?set LOG_TOKEN in .env}
+      PORT: "8080"
+    ports: ["127.0.0.1:8080:8080"]   # Caddy terminates TLS and exposes it
