@@ -552,8 +552,8 @@
 const FN = 'https://base44.app/api/apps/6a9992461f0a08877ba0f3a1/functions/eiLiveToken';
 const VOICES = ['Kore', 'Charon', 'Puck', 'Zephyr', 'Leda', 'Fenrir'];
 
-const BUILD = '2026-11-29T21:30';
-const BUILD_NO = 410;
+const BUILD = '2026-11-29T21:37';
+const BUILD_NO = 411;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -14038,7 +14038,22 @@ function doorRefused(raw) {
   } catch (e) {}
 }
 
+/* BUILD 411. THE DOOR SAYS SOMETHING COOL WHEN IT OPENS.
+   29 Nov 2026, 23:36, Boss: "No it has to say something cool when I open... Like Hello Boss, I sound like I'm
+   bored, but I'm really excited to help you out." The old opening was "I am here, Boss." - true, and flat. A
+   greeting is the one line the door gets to spend on being glad he came back, so it is his line, written once,
+   where it can be changed without touching the path that speaks it. */
+function greetLine(fresh) {
+  if (fresh) return 'I am here. Ask me anything, out loud, and I will do it. If you want to know what I can do, say help.';
+  return "Hello Boss. I sound like I'm bored, but I'm really excited to help you out.";
+}
+
 function sayGreeting() {
+  /* BUILD 411. THE CHOICE OF FIRST WORDS LEAVES A RECORD.
+     29 Nov 2026, 21:33: the door opened and said nothing, and the record could not say whether a line was ever
+     sent, because this path wrote nothing and sendOpeningLine wrote nothing either. A silent door and a door that
+     chose silence looked identical. One row on entry, so the next silence names its branch. */
+  try { logLine('greet.start', 'choosing what the door says first', { level: 'info', target: 'mouth' }); } catch (e) {}
   /* BUILD 377. ONE THING ONCE, BEFORE ANYTHING ELSE. If the record holds no voice, the door asks for it here, at the
      first opening, and never again. It waits for that answer rather than talking over it. */
   try {
@@ -14184,15 +14199,16 @@ function sayGreeting() {
   const speak = resumeSpeak; resumeSpeak = '';
   resumeLine = '';
   sessionOpenedAt = Date.now();
-  const line = speak || (fresh
-    ? 'I am here. Ask me anything, out loud, and I will do it. If you want to know what I can do, say help.'
-    : 'I am here, Boss.');
+  const line = speak || greetLine(fresh);
   sendOpeningLine(line, note);
 }
 
 /* The one place an opening line is spoken: a greeting, a resumed share, or an open beat of the route.
    Split out in build 140 so the door has no second way of saying the first thing. */
 function sendOpeningLine(line, note) {
+  /* BUILD 411. THE ONE LINE THE DOOR OPENS WITH MUST LEAVE A TRACE. A send that is never recorded cannot be
+     told apart from a door that decided to stay quiet, and tonight was spent guessing between the two. */
+  try { logLine('greet.sent', String(line || '').slice(0, 160), { level: 'info', target: 'mouth' }); } catch (e) {}
   try {
     ws.send(JSON.stringify({
       clientContent: {
@@ -14208,7 +14224,13 @@ function sendOpeningLine(line, note) {
         turnComplete: true,
       },
     }));
-  } catch (e) { /* the socket answers nothing; the watchdog will open the input */ }
+  } catch (e) {
+    /* BUILD 411. A LINE THAT NEVER LEFT IS NOT A DOOR THAT CHOSE SILENCE. */
+    try {
+      logLine('greet.send.fail', String((e && e.message) || e).slice(0, 160)
+        + (typeof ws === 'undefined' || !ws ? ' \u00b7 no socket' : ''), { level: 'warn', target: 'mouth' });
+    } catch (e2) {}
+  }
   if (greetWatch) clearTimeout(greetWatch);
   greetWatch = setTimeout(() => openListening(), 7000);
 }
