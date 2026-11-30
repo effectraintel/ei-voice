@@ -592,8 +592,8 @@
 const FN = 'https://base44.app/api/apps/6a9992461f0a08877ba0f3a1/functions/eiLiveToken';
 const VOICES = ['Kore', 'Charon', 'Puck', 'Zephyr', 'Leda', 'Fenrir'];
 
-const BUILD = '2026-11-30T10:51';
-const BUILD_NO = 416;
+const BUILD = '2026-11-30T10:54';
+const BUILD_NO = 417;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -3489,6 +3489,13 @@ function showGate(reason) {
 function gatePassed() { gateEl.classList.add('open'); }
 
 async function onUnlockTap() {
+  /* BUILD 417. THE GATE ASKS BEFORE IT OPENS. keepCurrent runs once per page load, so a page loaded before a
+     build was published will sit on the old one for as long as he keeps unlocking instead of reloading.
+     30 Nov 2026, measured: the log showed ONE page load at 10:50:58 and TWO unlocks after it at 10:52:50 and
+     10:53:58, all reporting build 415, while 416 had been published at 10:51. The check had asked once, before
+     the new build existed, and never again. Clearing the once-a-load guard here makes the tap re-ask, so an
+     already-open door pulls itself forward instead of quietly serving yesterday's page. */
+  try { sessionStorage.setItem('ei-build-check', '0'); await keepCurrent(); } catch (e) {}
   gateSay('waiting for the device');
   try {
     const done = await unlockWithFingerprint('unlock', null);
