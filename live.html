@@ -56,7 +56,7 @@
      and not fall away when the chat gets going. I need to always go and scroll back to find it."
      A thing he has to go and find is not a status line, it is a lost object. --head is measured from
      the band itself and the words start below it, so nothing hides underneath. */
-  header { position:relative; flex:0 0 auto; z-index:30; text-align:center;
+  header { position:relative; flex:0 0 auto; z-index:30; text-align:center; padding-left:84px;
     background:var(--char); border-bottom:1px solid rgba(176,141,47,.16);
     padding:calc(env(safe-area-inset-top) + 12px) 18px 6px; }
   .wordmark { letter-spacing:.34em; font-size:11px; color:var(--gold); text-transform:uppercase; }
@@ -450,16 +450,19 @@
   /* A leave that fires on one tap beside a thumb that is reaching for something else is a lockout,
      so it asks twice: the same pattern as the purge on the log, four seconds and no longer. */
   #leave.armed { color:#e8cfae; }
-  .state { padding-right:152px; }
+  .state { padding-right:56px; }
   /* Build 203. The label stays. A lone chevron in the corner is not an option, it is a hint. */
 
   /* BUILD 414. THE CREDITS VIEW. Boss, 30 Nov 2026, 12:41: a simple button on EI once you are through the door,
      called Credits, sitting just left of leave, opening the five figures he named. IT REPORTS A RECORDED
      READING AND NEVER A LIVE FIGURE, because neither number has an API: the credit balance has no endpoint at
      any tier and the cap spend has none that answers on demand. So the date under each figure is the point. */
-  /* BUILD 415. THE CREDITS BUTTON IS A CONTROL, SO IT LOOKS LIKE ONE. Build 414 coloured it --dim,
-     which made the thing Boss asked to see nearly invisible beside a gold leave. It now inherits the
-     same gold as leave from .topctl button, and only its OPEN state is distinguished. */
+  /* BUILD 416. THE CREDITS BUTTON SITS ON THE LEFT, AND STAYS GREY.
+     Boss, 30 Nov 2026: "Move it to the left, it doesn't look good there in the right corner... And the grey
+     color did work so you can keep it like that." Build 415 had moved it to gold to make it findable; he had
+     already found it, so the grey returns and only the OPEN state is marked. */
+  .topctl.left { right:auto; left:12px; }
+  #credits { color:var(--dim); }
   #credits.on { background:rgba(176,141,47,.18); border-color:var(--gold); }
   #creditssheet { position:fixed; inset:0; z-index:65; display:none; align-items:flex-end;
     background:rgba(10,8,7,.74); }
@@ -485,9 +488,9 @@
   <div class="wordmark">Effectra Intelligence</div>
   <div class="sub">the live door · speech straight through</div>
   <div class="state" id="state">tap the circle to open the door</div>
+  <div class="topctl left"><button id="credits" type="button" aria-label="the voice credits">credits</button></div>
   <div class="topctl">
     <button id="minimise" type="button" aria-label="back to the room">⌄<span class="lbl"> room</span></button>
-    <button id="credits" type="button" aria-label="the voice credits">credits</button>
     <button id="leave" type="button" aria-label="leave the house">leave</button>
   </div>
 </header>
@@ -540,6 +543,16 @@
   <div class="vnote">Kore is the Effectra voice and the default. The others stay here so you can hear the difference; the choice is this device only, and the mouth is set when the door opens, so changing it asks for a fresh tap. The door speaks English: it will not switch to another language because it heard one.</div>
 </div>
 
+<div id="creditssheet" role="dialog" aria-modal="true" aria-label="the voice credits">
+  <div class="card">
+    <h3>the voice credits</h3>
+    <p class="sub2" id="creditssub">reading the record</p>
+    <div id="creditsbody"></div>
+    <p class="note" id="creditsnote"></p>
+    <button class="close" id="creditsclose" type="button">close</button>
+  </div>
+</div>
+
 <script>
 /* The live door. One websocket, his microphone in, the model's audio out: no
    transcription step and no render step in between. Everything the page has to
@@ -579,8 +592,8 @@
 const FN = 'https://base44.app/api/apps/6a9992461f0a08877ba0f3a1/functions/eiLiveToken';
 const VOICES = ['Kore', 'Charon', 'Puck', 'Zephyr', 'Leda', 'Fenrir'];
 
-const BUILD = '2026-11-30T10:46';
-const BUILD_NO = 415;
+const BUILD = '2026-11-30T10:51';
+const BUILD_NO = 416;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -16414,7 +16427,7 @@ function creditsFigures(r) {
     creditsAsAt: String(r.credits_as_at || ''),
   };
 }
-(function creditsView() {
+function creditsViewInit() {
   const btn = document.getElementById('credits');
   const sheet = document.getElementById('creditssheet');
   const body = document.getElementById('creditsbody');
@@ -16468,17 +16481,13 @@ function creditsFigures(r) {
   const shut = () => { sheet.classList.remove('show'); btn.classList.remove('on'); };
   if (closeBtn) closeBtn.addEventListener('click', shut);
   sheet.addEventListener('click', (e) => { if (e.target === sheet) shut(); });
-})();
+}
+/* BUILD 416. THE WIRING NEVER ASSUMES THE MARKUP IS ALREADY THERE. In 415 the popup markup was emitted
+   after the script, so getElementById returned null, the guard returned silently, and the button did
+   nothing at all. The markup now precedes the script AND this guard means order can never break it again. */
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', creditsViewInit);
+else creditsViewInit();
 </script>
 
-<div id="creditssheet" role="dialog" aria-modal="true" aria-label="the voice credits">
-  <div class="card">
-    <h3>the voice credits</h3>
-    <p class="sub2" id="creditssub">reading the record</p>
-    <div id="creditsbody"></div>
-    <p class="note" id="creditsnote"></p>
-    <button class="close" id="creditsclose" type="button">close</button>
-  </div>
-</div>
 </body>
 </html>
