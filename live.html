@@ -450,16 +450,18 @@
   /* A leave that fires on one tap beside a thumb that is reaching for something else is a lockout,
      so it asks twice: the same pattern as the purge on the log, four seconds and no longer. */
   #leave.armed { color:#e8cfae; }
-  .state { padding-right:56px; }
+  .state { padding-right:152px; }
   /* Build 203. The label stays. A lone chevron in the corner is not an option, it is a hint. */
 
   /* BUILD 414. THE CREDITS VIEW. Boss, 30 Nov 2026, 12:41: a simple button on EI once you are through the door,
      called Credits, sitting just left of leave, opening the five figures he named. IT REPORTS A RECORDED
      READING AND NEVER A LIVE FIGURE, because neither number has an API: the credit balance has no endpoint at
      any tier and the cap spend has none that answers on demand. So the date under each figure is the point. */
-  #credits { color:var(--dim); }
-  #credits.on { color:var(--gold); }
-  #creditssheet { position:fixed; inset:0; z-index:60; display:none; align-items:flex-end;
+  /* BUILD 415. THE CREDITS BUTTON IS A CONTROL, SO IT LOOKS LIKE ONE. Build 414 coloured it --dim,
+     which made the thing Boss asked to see nearly invisible beside a gold leave. It now inherits the
+     same gold as leave from .topctl button, and only its OPEN state is distinguished. */
+  #credits.on { background:rgba(176,141,47,.18); border-color:var(--gold); }
+  #creditssheet { position:fixed; inset:0; z-index:65; display:none; align-items:flex-end;
     background:rgba(10,8,7,.74); }
   #creditssheet.show { display:flex; }
   #creditssheet .card { width:100%; max-width:560px; margin:0 auto; background:var(--char);
@@ -577,8 +579,8 @@
 const FN = 'https://base44.app/api/apps/6a9992461f0a08877ba0f3a1/functions/eiLiveToken';
 const VOICES = ['Kore', 'Charon', 'Puck', 'Zephyr', 'Leda', 'Fenrir'];
 
-const BUILD = '2026-11-30T10:42';
-const BUILD_NO = 414;
+const BUILD = '2026-11-30T10:46';
+const BUILD_NO = 415;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
