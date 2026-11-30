@@ -616,8 +616,8 @@
 const FN = 'https://base44.app/api/apps/6a9992461f0a08877ba0f3a1/functions/eiLiveToken';
 const VOICES = ['Kore', 'Charon', 'Puck', 'Zephyr', 'Leda', 'Fenrir'];
 
-const BUILD = '2026-11-30T11:33';
-const BUILD_NO = 421;
+const BUILD = '2026-11-30T14:47';
+const BUILD_NO = 422;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -16612,15 +16612,28 @@ if (GIFT_CODE) {
 function creditsFigures(r) {
   if (!r || r.captured === false) return { captured: false };
   const n = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+  const r4 = (v) => Math.round(v * 10000) / 10000;
   const cap = n(r.cap_amount), spent = n(r.spent_amount), credits = n(r.credits_amount);
-  const capLeft = Math.max(0, cap - spent);
+  /* BUILD 422. TWO KINDS OF NUMBER, NEVER MERGED. `spent` is a READING of the console and carries its date.
+     `meter` is what the door itself measured at or after that reading, from Gemini's own usage per frame.
+     `total` is the two added, and it is the only figure here that moves the moment he stops talking.
+     `meterCovered` false means the rail could not be read, so a zero must not be shown as "spent nothing". */
+  const meter = n(r.meter_usd);
+  const meterCovered = r.meter_covered === true;
+  const total = r4(spent + meter);
+  const capLeft = Math.max(0, cap - total);
   return {
     captured: true,
     cap: cap,
     spent: spent,
-    capLeft: Math.round(capLeft * 100) / 100,
+    meter: meter,
+    meterRecords: n(r.meter_records),
+    meterLastAt: String(r.meter_last_at || ''),
+    meterCovered: meterCovered,
+    total: total,
+    capLeft: r4(capLeft),
     credits: credits,
-    gap: Math.round((capLeft - credits) * 100) / 100,
+    gap: r4(capLeft - credits),
     capResetsOn: String(r.cap_resets_on || ''),
     spentAsAt: String(r.spent_as_at || ''),
     creditsAsAt: String(r.credits_as_at || ''),
@@ -16692,16 +16705,25 @@ function creditsViewInit() {
         + 'so they arrive only when someone reads them and records them.';
       return;
     }
-    sub.textContent = 'the last reading, not a live figure';
+    sub.textContent = 'a reading, not a live figure, plus what the door measured since';
     body.innerHTML =
       row('the monthly cap', money(f.cap), f.capResetsOn ? 'resets ' + f.capResetsOn : 'no reset date on record') +
       row('spent against the cap', money(f.spent), when(f.spentAsAt)) +
+      row('the door has measured since', money(f.meter),
+        f.meterCovered
+          ? (f.meterRecords
+              ? f.meterRecords + (f.meterRecords === 1 ? ' turn' : ' turns') + ', last ' + when(f.meterLastAt)
+              : 'nothing measured since that reading')
+          : 'the rail could not be read, so this is not a zero') +
+      row('spent, best figure', money(f.total), 'that reading plus the meter') +
       row('what is left against the cap', money(f.capLeft), '') +
       row('the actual credits left', money(f.credits), when(f.creditsAsAt)) +
       row('credits against cap headroom', money(f.gap),
         f.gap > 0 ? 'the cap is the bigger ceiling' : 'the credits run out first');
-    noteEl.textContent = 'Neither figure can be read live: the credit balance has no API at all, and the cap spend '
-      + 'has none that answers on demand. So this is the last recorded reading, only as fresh as its dates.'
+    noteEl.textContent = 'The cap spend and the balance are readings: neither can be read live, because the balance '
+      + 'has no API at all and the cap spend has none that answers on demand. The meter is different: it is what this '
+      + 'door measured from Gemini\'s own usage, so it is fresh even when Google\'s own total is hours behind. '
+      + 'Google\'s backlog is not in any figure here.'
       + (r && r.stale ? ' IT IS MORE THAN A DAY OLD.' : '');
   }
   btn.addEventListener('click', () => { sheet.classList.add('show'); btn.classList.add('on'); load(); });
