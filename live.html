@@ -616,8 +616,8 @@
 const FN = 'https://base44.app/api/apps/6a9992461f0a08877ba0f3a1/functions/eiLiveToken';
 const VOICES = ['Kore', 'Charon', 'Puck', 'Zephyr', 'Leda', 'Fenrir'];
 
-const BUILD = '2026-11-30T11:10';
-const BUILD_NO = 419;
+const BUILD = '2026-11-30T11:20';
+const BUILD_NO = 420;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -14448,6 +14448,16 @@ function meterUsage(u) {
         usd_page: Number(meterSpent.toFixed(6)),
         in_text: d.in_text, in_audio: d.in_audio, in_image: d.in_image,
         out_text: d.out_text, out_audio: d.out_audio, thoughts: d.thoughts,
+        /* BUILD 420. THE RAW COUNTER, BESIDE THE DELTA, so cumulative-versus-per-turn is PROVED by the record
+           and never again inferred from arithmetic. EI told Boss at 13:18 that the counts "were not monotonic"
+           and that the meter might undercharge. THAT WAS WRONG, and the error was EI reading its own deltas as
+           though they were the counters: 4,922 then 196 then 5,611 looks like it jumps around, but those are
+           increments, and the running sums are 4,922 / 5,118 / 10,729 / 11,501 / 12,255 / 18,642 / 18,801,
+           monotonic at every step, in every modality. So usageMetadata IS cumulative for the session, the meter's
+           assumption was right, and its 0.030274 reproduces exactly from the totals. The raw fields make that
+           visible in the record itself rather than resting on a sum done afterwards. */
+        raw_in_text: cur.in_text, raw_in_audio: cur.in_audio, raw_in_image: cur.in_image,
+        raw_out_text: cur.out_text, raw_out_audio: cur.out_audio, raw_thoughts: cur.thoughts,
         rate: 'paid, usd per million',
       });
   } catch (e) { /* a meter that can break the door is not a meter */ }
