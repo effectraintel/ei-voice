@@ -489,8 +489,16 @@
   #creditsbody .s { color:var(--dim); font-size:11.5px; line-height:1.35; }
   #creditsbody .ok strong { color:#63c07d; }
   #creditsbody .hot strong { color:#e2503c; }
-  #creditssheet .close { margin-top:14px; width:100%; padding:12px; background:transparent;
+  #creditssheet .close { margin-top:10px; width:100%; padding:12px; background:transparent;
     border:1px solid rgba(176,141,47,.55); color:var(--gold); border-radius:10px; font:inherit; }
+  /* BUILD 425. THE REFRESH BUTTON. Boss, 30 Nov 2026: "add a refresh button for me on the credits screen on EI
+     just above close. When I refresh it should read my credit card, and update the balances..." It sits above
+     close and reads quieter than it, because it moves his money figures and should be a deliberate act rather
+     than the loudest thing on the panel. It shows its own state while it works. */
+  #creditsrefresh { margin-top:14px; width:100%; padding:12px; background:rgba(176,141,47,.10);
+    border:1px solid rgba(176,141,47,.42); color:var(--gold); border-radius:10px; font:inherit;
+    font-size:13px; letter-spacing:.06em; }
+  #creditsrefresh[disabled] { opacity:.6; }
 
 </style>
 </head>
@@ -560,6 +568,7 @@
     <p class="sub2" id="creditssub">reading the record</p>
     <div id="creditsbody"></div>
     <p class="note" id="creditsnote"></p>
+    <button id="creditsrefresh" type="button">refresh from my card</button>
     <button class="close" id="creditsclose" type="button">close</button>
   </div>
 </div>
@@ -16648,6 +16657,7 @@ function creditsViewInit() {
   const sub = document.getElementById('creditssub');
   const noteEl = document.getElementById('creditsnote');
   const closeBtn = document.getElementById('creditsclose');
+  const refreshBtn = document.getElementById('creditsrefresh');
   let lastFigures = null;
   if (!btn || !sheet || !body) return;
   const money = (v) => '$' + (Math.round(Number(v || 0) * 100) / 100).toFixed(2);
@@ -16717,6 +16727,48 @@ function creditsViewInit() {
 
   const shut = () => { sheet.classList.remove('show'); btn.classList.remove('on'); };
   if (closeBtn) closeBtn.addEventListener('click', shut);
+  /* BUILD 425. REFRESH READS THE CARD, THEN RE-READS THE FIGURES. Two calls, deliberately, because they answer
+     two different questions: creditsRefresh moves the wallet and returns what it found, then load() re-reads the
+     view so the screen shows the record that was just written rather than the one that was there before the tap.
+     A refresh that did not re-read would leave the old figures on screen and look like it had done nothing.
+     THE IN-FLIGHT GUARD IS NOT DECORATION: this reads his bank through a rail with a rate limit, so a double tap
+     must not become two reads. And the button says what it is doing, because a button that looks dead while it
+     is actually working is a fault he has hit before. */
+  let refreshing = false;
+  if (refreshBtn) refreshBtn.addEventListener('click', async () => {
+    if (refreshing) return;
+    refreshing = true;
+    const was = refreshBtn.textContent;
+    refreshBtn.disabled = true;
+    refreshBtn.textContent = 'reading your card';
+    noteEl.textContent = '';
+    let d = null;
+    try {
+      const s = doorSession();
+      const res = await fetch(FNBASE + 'creditsRefresh', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ session_token: (s && s.token) || '' }),
+      });
+      d = await res.json();
+    } catch (e) { d = { ok: false, why: 'the card could not be read' }; }
+    refreshBtn.disabled = false;
+    refreshBtn.textContent = was;
+    refreshing = false;
+    if (!d || !d.ok) {
+      /* A failure speaks. Silence would read as "nothing new", which is a different and worse claim. */
+      noteEl.textContent = (d && d.why) ? d.why : 'the card could not be read';
+      return;
+    }
+    await load();
+    if (Number(d.found) > 0) {
+      noteEl.textContent = 'added $' + (Math.round(Number(d.added_credit) * 100) / 100).toFixed(2)
+        + ' of credit from ' + d.found + ' top-up' + (Number(d.found) === 1 ? '' : 's') + ' on your card.';
+    } else if (Number(d.pending_count) > 0) {
+      noteEl.textContent = 'a Google top-up is on your card but still pending, so it is not money in yet.';
+    } else {
+      noteEl.textContent = d.why || 'no new top-up has reached the card rail yet.';
+    }
+  });
   sheet.addEventListener('click', (e) => { if (e.target === sheet) shut(); });
 }
 /* BUILD 416. THE WIRING NEVER ASSUMES THE MARKUP IS ALREADY THERE. In 415 the popup markup was emitted
