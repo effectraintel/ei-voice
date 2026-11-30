@@ -616,8 +616,8 @@
 const FN = 'https://base44.app/api/apps/6a9992461f0a08877ba0f3a1/functions/eiLiveToken';
 const VOICES = ['Kore', 'Charon', 'Puck', 'Zephyr', 'Leda', 'Fenrir'];
 
-const BUILD = '2026-11-30T11:02';
-const BUILD_NO = 418;
+const BUILD = '2026-11-30T11:10';
+const BUILD_NO = 419;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -14363,11 +14363,105 @@ function openAfterSpeech() {
   check();
 }
 
+/* BUILD 419. THE METER. Boss, 30 Nov 2026, 13:10: "Build the meter first, i will talk to the ears and then we
+   see how the balances should move near realtime."
+   WHY THIS EXISTS: the spend has only ever been a number Boss read off a console, because neither the cap spend nor
+   the prepay balance has an API. But Gemini DOES report its own token counts on the session, and this door has been
+   throwing them away. So the meter reads what the model already tells us, prices it at the published rates, and
+   writes a cost.meter line to the rail. From here the spend is MEASURED rather than quoted, and the console reading
+   becomes the cross-check instead of the source.
+   THE RATES ARE GEMINI'S, per million tokens, USD, paid tier, gemini-3.1-flash-live-preview:
+   input text $0.75, input audio $3.00, input image/video $1.00, output text $4.50, output audio $12.00.
+   THINKING IS PRICED AT THE TEXT OUTPUT RATE AND IS NOT INSIDE THE OUTPUT COUNT, which is why thoughtsTokenCount is
+   summed separately; folding it in would understate every turn that thinks. */
+const TOKEN_RATE = { text_in: 0.75, audio_in: 3.00, image_in: 1.00, text_out: 4.50, audio_out: 12.00 };
+
+/* The counts, read off one usageMetadata frame, per modality. Cumulative for the session. */
+function meterRead(u) {
+  const out = { in_text: 0, in_audio: 0, in_image: 0, out_text: 0, out_audio: 0, thoughts: 0 };
+  const add = (list, side) => {
+    if (!Array.isArray(list)) return;
+    for (const d of list) {
+      const n = Number(d && d.tokenCount) || 0;
+      if (!n) continue;
+      const m = String((d && d.modality) || '').toUpperCase();
+      if (side === 'in') {
+        if (m === 'AUDIO') out.in_audio += n;
+        else if (m === 'IMAGE' || m === 'VIDEO') out.in_image += n;
+        else out.in_text += n;
+      } else {
+        if (m === 'AUDIO') out.out_audio += n;
+        else out.out_text += n;
+      }
+    }
+  };
+  add(u && u.promptTokensDetails, 'in');
+  add(u && u.toolUsePromptTokensDetails, 'in');   // a tool prompt is input, not a free extra
+  add(u && u.responseTokensDetails, 'out');
+  add(u && u.candidatesTokensDetails, 'out');     // the generateContent spelling of the same thing
+  out.thoughts = Number(u && u.thoughtsTokenCount) || 0;
+  return out;
+}
+
+/* usageMetadata is CUMULATIVE for the session, so a frame must be charged only for its increment. Getting this
+   wrong is the difference between a meter and a multiplier: every frame would re-bill the whole session. */
+function meterDelta(cur, prev) {
+  const d = {};
+  for (const k of ['in_text', 'in_audio', 'in_image', 'out_text', 'out_audio', 'thoughts']) {
+    const c = Number(cur && cur[k]) || 0;
+    const p = Number(prev && prev[k]) || 0;
+    d[k] = c >= p ? c - p : c;   // a counter that went backwards is a new session, so charge what it says
+  }
+  return d;
+}
+
+function meterCost(d) {
+  const M = 1000000;
+  const in_text_usd = (Number(d && d.in_text) || 0) / M * TOKEN_RATE.text_in;
+  const in_audio_usd = (Number(d && d.in_audio) || 0) / M * TOKEN_RATE.audio_in;
+  const in_image_usd = (Number(d && d.in_image) || 0) / M * TOKEN_RATE.image_in;
+  const out_text_usd = (Number(d && d.out_text) || 0) / M * TOKEN_RATE.text_out;
+  const out_audio_usd = (Number(d && d.out_audio) || 0) / M * TOKEN_RATE.audio_out;
+  const thoughts_usd = (Number(d && d.thoughts) || 0) / M * TOKEN_RATE.text_out;
+  return {
+    in_text_usd, in_audio_usd, in_image_usd, out_text_usd, out_audio_usd, thoughts_usd,
+    total_usd: in_text_usd + in_audio_usd + in_image_usd + out_text_usd + out_audio_usd + thoughts_usd,
+  };
+}
+
+let meterSeen = null;    // the last cumulative counts seen on this page
+let meterSpent = 0;      // everything this page has measured, so the record carries a running total
+
+function meterUsage(u) {
+  try {
+    const cur = meterRead(u);
+    const d = meterDelta(cur, meterSeen);
+    meterSeen = cur;
+    const c = meterCost(d);
+    if (!(c.total_usd > 0)) return;      // nothing reported is nothing charged, never a guess
+    meterSpent += c.total_usd;
+    logLine('cost.meter',
+      'in ' + (d.in_text + d.in_audio + d.in_image) + ' / out ' + (d.out_text + d.out_audio)
+        + ' / think ' + d.thoughts + ' = $' + c.total_usd.toFixed(6),
+      {
+        usd: Number(c.total_usd.toFixed(6)),
+        usd_page: Number(meterSpent.toFixed(6)),
+        in_text: d.in_text, in_audio: d.in_audio, in_image: d.in_image,
+        out_text: d.out_text, out_audio: d.out_audio, thoughts: d.thoughts,
+        rate: 'paid, usd per million',
+      });
+  } catch (e) { /* a meter that can break the door is not a meter */ }
+}
+
 function handleFrame(text) {
   let msg; try { msg = JSON.parse(text); } catch { return; }
 
   // the server's warning that the session is about to end. Caught before anything else so the
   // renewal starts while there is still time to finish the sentence.
+  /* BUILD 419. THE METER. The counts arrive on the session and used to be discarded; this is where they become
+     money. Caught early so a frame that also carries content is still billed. */
+  if (msg.usageMetadata) { try { meterUsage(msg.usageMetadata); } catch (e) {} }
+
   if (msg.goAway) onGoAway(msg.goAway);
 
   // A resumable session hands back a new ticket as it goes; the newest one is the one that works.
