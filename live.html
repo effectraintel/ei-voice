@@ -492,20 +492,6 @@
   #creditssheet .close { margin-top:14px; width:100%; padding:12px; background:transparent;
     border:1px solid rgba(176,141,47,.55); color:var(--gold); border-radius:10px; font:inherit; }
 
-  /* BUILD 418. RECORDING A READING. Boss, 30 Nov 2026: "I want it", after being told the five figures only
-     move when he tells EI the numbers. The entry is deliberately plain: four fields and a save. */
-  #creditsrecord { margin-top:12px; width:100%; padding:11px; background:transparent;
-    border:1px dashed rgba(176,141,47,.45); color:var(--gold); border-radius:10px; font:inherit;
-    font-size:12.5px; letter-spacing:.06em; }
-  #creditsform[hidden] { display:none; }
-  #creditsform { margin-top:12px; border-top:1px solid rgba(154,145,132,.16); padding-top:12px; }
-  #creditsform label { display:block; color:var(--dim); font-size:12px; margin:0 0 10px; }
-  #creditsform input { display:block; width:100%; margin-top:4px; padding:10px 11px; border-radius:9px;
-    border:1px solid rgba(154,145,132,.34); background:#1a1613; color:var(--ink); font:inherit;
-    font-size:15px; font-variant-numeric:tabular-nums; }
-  #creditsform .frm { color:#e0907e; font-size:12px; margin:0 0 10px; min-height:14px; }
-  #creditsform .save { width:100%; padding:12px; border-radius:10px; border:1px solid var(--gold);
-    background:rgba(176,141,47,.18); color:var(--gold); font:inherit; }
 </style>
 </head>
 <body>
@@ -574,15 +560,6 @@
     <p class="sub2" id="creditssub">reading the record</p>
     <div id="creditsbody"></div>
     <p class="note" id="creditsnote"></p>
-    <button id="creditsrecord" type="button">record a new reading</button>
-    <div id="creditsform" hidden>
-      <label>the monthly cap<input id="credcap" inputmode="decimal" autocomplete="off"></label>
-      <label>resets on<input id="credresets" inputmode="text" autocomplete="off" placeholder="2026-12-01"></label>
-      <label>spent against the cap<input id="credspent" inputmode="decimal" autocomplete="off" placeholder="48.00"></label>
-      <label>the actual credits left<input id="credleft" inputmode="decimal" autocomplete="off" placeholder="5.97"></label>
-      <p class="frm" id="credmsg"></p>
-      <button class="save" id="credsave" type="button">save this reading</button>
-    </div>
     <button class="close" id="creditsclose" type="button">close</button>
   </div>
 </div>
@@ -626,8 +603,8 @@
 const FN = 'https://base44.app/api/apps/6a9992461f0a08877ba0f3a1/functions/eiLiveToken';
 const VOICES = ['Kore', 'Charon', 'Puck', 'Zephyr', 'Leda', 'Fenrir'];
 
-const BUILD = '2026-11-30T15:04';
-const BUILD_NO = 423;
+const BUILD = '2026-11-30T15:18';
+const BUILD_NO = 424;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -16650,28 +16627,6 @@ function creditsFigures(r) {
     creditsAsAt: String(r.credits_as_at || ''),
   };
 }
-/* BUILD 418. WHAT BOSS TYPES IS CHECKED BEFORE IT IS WRITTEN. A reading that says the cap is a word, or that
-   the spend is negative, or that the reset date is "1 Dec", would sit in the record looking authoritative and
-   would be read back by the view as fact. So the entry refuses it here, and creditsRecord refuses it again on
-   the server, because the browser's check is a courtesy and the server's is the rule. */
-function creditsDraft(v) {
-  const num = (x) => {
-    const t = String(x == null ? '' : x).trim().replace(/[$,\s]/g, '');
-    if (t === '') return null;
-    const n = Number(t);
-    return Number.isFinite(n) ? n : null;
-  };
-  const cap = num(v && v.cap);
-  const spent = num(v && v.spent);
-  const credits = num(v && v.credits);
-  const resets = String((v && v.resets) || '').trim();
-  if (cap === null || cap <= 0) return { ok: false, error: 'the monthly cap must be a number above zero' };
-  if (spent === null || spent < 0) return { ok: false, error: 'enter the spend against the cap, or 0' };
-  if (credits === null || credits < 0) return { ok: false, error: 'enter the credits left, or 0' };
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(resets)) return { ok: false, error: 'the reset date needs to look like 2026-12-01' };
-  return { ok: true, body: { cap_amount: cap, spent_amount: spent, credits_amount: credits, cap_resets_on: resets } };
-}
-
 /* BUILD 423. TWO CONSUMPTION MEASURES AND ONE LIMIT. `used` is how much of the cap is gone; `left` is how
    much of the credit that fed the wallet is gone. Each is a share of the thing being spent down, and 90 is the
    line where either turns red, in Boss's own words of 30 Nov 2026: "If the consumption reaches 90% on either,
@@ -16693,10 +16648,6 @@ function creditsViewInit() {
   const sub = document.getElementById('creditssub');
   const noteEl = document.getElementById('creditsnote');
   const closeBtn = document.getElementById('creditsclose');
-  const recBtn = document.getElementById('creditsrecord');
-  const formEl = document.getElementById('creditsform');
-  const saveBtn = document.getElementById('credsave');
-  const msgEl = document.getElementById('credmsg');
   let lastFigures = null;
   if (!btn || !sheet || !body) return;
   const money = (v) => '$' + (Math.round(Number(v || 0) * 100) / 100).toFixed(2);
@@ -16761,59 +16712,8 @@ function creditsViewInit() {
       + card('monthly cap', money(f.cap),
         f.capResetsOn ? 'resets ' + f.capResetsOn : 'no reset date on record', '');
     noteEl.textContent = (r && r.stale) ? 'this reading is more than a day old' : '';
-      + (r && r.stale ? ' IT IS MORE THAN A DAY OLD.' : '');
   }
   btn.addEventListener('click', () => { sheet.classList.add('show'); btn.classList.add('on'); load(); });
-
-  /* BUILD 418. THE ENTRY ITSELF. The four fields start from the last reading so he only has to correct what moved,
-     and the write carries the door's session token, because these are his money figures and a stranger holding
-     the page URL must not be able to set them. */
-  function openEntry() {
-    if (!formEl) return;
-    const f = lastFigures && lastFigures.captured ? lastFigures : null;
-    const set = (id, v) => { const e = document.getElementById(id); if (e && !e.value) e.value = v; };
-    set('credcap', f ? String(f.cap) : '');
-    set('credresets', f ? f.capResetsOn : '');
-    formEl.hidden = false;
-    if (recBtn) recBtn.textContent = 'hide the entry';
-    const first = document.getElementById('credspent');
-    if (first) first.focus();
-  }
-  function shutEntry() {
-    if (formEl) formEl.hidden = true;
-    if (msgEl) msgEl.textContent = '';
-    if (recBtn) recBtn.textContent = 'record a new reading';
-  }
-  async function saveEntry() {
-    if (msgEl) msgEl.textContent = '';
-    const get = (id) => { const e = document.getElementById(id); return e ? e.value : ''; };
-    const d = creditsDraft({ cap: get('credcap'), resets: get('credresets'), spent: get('credspent'), credits: get('credleft') });
-    if (!d.ok) { if (msgEl) msgEl.textContent = d.error; return; }
-    const s = (typeof doorSession === 'function') ? doorSession() : null;
-    if (!s || !s.token) { if (msgEl) msgEl.textContent = 'open the door with your fingerprint first'; return; }
-    if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'saving'; }
-    try {
-      const res = await fetch(FNBASE + 'creditsRecord', {
-        method: 'POST', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(Object.assign({}, d.body, { session_token: s.token })),
-      });
-      const out = await res.json().catch(() => null);
-      if (!out || !out.ok) {
-        if (msgEl) msgEl.textContent = (out && out.error) || 'that reading was not saved';
-      } else {
-        const sp = document.getElementById('credspent'), cl = document.getElementById('credleft');
-        if (sp) sp.value = ''; if (cl) cl.value = '';
-        shutEntry();
-        load();
-      }
-    } catch (e) {
-      if (msgEl) msgEl.textContent = 'the door could not reach the record; nothing was saved';
-    } finally {
-      if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = 'save this reading'; }
-    }
-  }
-  if (recBtn) recBtn.addEventListener('click', () => { if (formEl && formEl.hidden) openEntry(); else shutEntry(); });
-  if (saveBtn) saveBtn.addEventListener('click', saveEntry);
 
   const shut = () => { sheet.classList.remove('show'); btn.classList.remove('on'); };
   if (closeBtn) closeBtn.addEventListener('click', shut);
