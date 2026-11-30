@@ -616,8 +616,8 @@
 const FN = 'https://base44.app/api/apps/6a9992461f0a08877ba0f3a1/functions/eiLiveToken';
 const VOICES = ['Kore', 'Charon', 'Puck', 'Zephyr', 'Leda', 'Fenrir'];
 
-const BUILD = '2026-11-30T11:20';
-const BUILD_NO = 420;
+const BUILD = '2026-11-30T11:33';
+const BUILD_NO = 421;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -14331,6 +14331,9 @@ function openListening() {
   greeting = false;
   if (!sessionUp) return;
   busy = false; listening = true;
+  /* BUILD 421: from the moment the ear is open, the frame counter is watched, so a microphone that stops
+     delivering is noticed in eight seconds instead of never. */
+  if (!micWatch) { try { micWatch = setInterval(micWatchTick, 2000); } catch (e) {} }
   micBtn.classList.remove('arming');
   /* Build 189. It said "listening. speak whenever you like" in typed mode, where the microphone is
      shut and nothing he says can reach the door. He read exactly that on the iPhone at 21:17: the
@@ -15232,6 +15235,67 @@ function closeMic() {
   try { playCtx && playCtx.close(); } catch {}
   playCtx = null; playAt = 0;
 }
+
+/* BUILD 421. A DOOR THAT CANNOT HEAR MUST SAY SO.
+   Boss, 30 Nov 2026, 13:26: "i can hear the voice but the voice can't hear me." The record shows every session
+   from 11:23:56 to 11:26 reporting "0 of his turns" and not one ear.final row, while the greeting played and the
+   meter billed it. THE EAR RELAY WAS ALIVE and the ear socket genuinely opened, because ear.open is written inside
+   s.onopen, so the break was between his microphone and that socket: the processor delivered no frame at all, and
+   every gate downstream had nothing to drop.
+   THE DOOR HAD A DEAF PATH AND COULD NOT SEE THIS. Build 374's ear.deaf fires only after two EMPTY HEARINGS, which
+   requires the ear to produce transcripts; a microphone that delivers nothing produces no hearings to be empty, so
+   the one case of total deafness was the one case that path could never catch. This watches the FRAME COUNTER
+   instead, because a frame arriving is the only proof the microphone is alive, whatever the level. */
+const MIC_STALL_MS = 8000;   // long enough that a pause is not a fault, short enough to notice before he gives up
+let micWatch = null, micWatchAt = 0, micWatchFrames = -1, micWatchTries = 0;
+
+function micStalled(prevFrames, nowFrames, sinceMs) {
+  return nowFrames === prevFrames && sinceMs >= MIC_STALL_MS;
+}
+
+/* Stop the dead track and ask for a fresh one. IT MUST NOT GO THROUGH closeMic(), which also closes the output
+   context and would take his audio with it: a repair that silences the door is not a repair. */
+function rebuildMic() {
+  try { proc && proc.disconnect(); } catch (e) {}
+  try { micCtx && micCtx.close(); } catch (e) {}
+  try { micStream && micStream.getTracks().forEach((t) => t.stop()); } catch (e) {}
+  proc = null; micCtx = null; micStream = null;
+  return openMic().then(() => {
+    try { openListening(); } catch (e) {}
+    logLine('ear.heal', 'the microphone was rebuilt and the ear reopened', { level: 'notice', target: 'hear', attempt: micWatchTries });
+    return true;
+  }).catch(() => {
+    logLine('ear.heal.fail', 'the microphone could not be rebuilt', { level: 'error', target: 'hear', attempt: micWatchTries });
+    setState('I can\u2019t hear you. Close this tab and open the door again.');
+    return false;
+  });
+}
+
+function micWatchTick() {
+  try {
+    const now = Date.now();
+    /* Only judge while the door is actually listening. A warm microphone before the session answers, a typed door
+       and a voiceprint recording are all legitimately silent, and judging them would cry wolf. */
+    if (!sessionUp || !listening || vpRecording || typed()) { micWatchFrames = dbgFrames; micWatchAt = now; return; }
+    if (micWatchFrames !== dbgFrames) { micWatchFrames = dbgFrames; micWatchAt = now; micWatchTries = 0; return; }
+    if (!micWatchAt) { micWatchAt = now; return; }
+    const since = now - micWatchAt;
+    if (!micStalled(micWatchFrames, dbgFrames, since)) return;
+    logLine('ear.deaf', 'the microphone delivered nothing for ' + Math.round(since / 1000) + 's while the door was listening',
+      { level: 'warn', target: 'hear', stall_ms: since });
+    micWatchAt = now;
+    micWatchTries++;
+    if (micWatchTries <= 2) {
+      setState('I can\u2019t hear you. Rebuilding the microphone.');
+      rebuildMic();
+    } else {
+      setState('I can\u2019t hear you. Close this tab and open the door again.');
+      logLine('ear.heal.fail', 'the microphone did not come back after ' + micWatchTries + ' attempt(s)',
+        { level: 'error', target: 'hear' });
+    }
+  } catch (e) { /* a watchdog that can break the door is not a watchdog */ }
+}
+
 
 /* One microphone frame into the enrolment socket, with the same silence rule the ear uses: a quiet room is not part of
    his sample, and the sample ends shortly after he stops rather than running to the cap. */
