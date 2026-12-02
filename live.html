@@ -613,7 +613,7 @@ const FN = 'https://base44.app/api/apps/6a9992461f0a08877ba0f3a1/functions/eiLiv
 const VOICES = ['Kore', 'Charon', 'Puck', 'Zephyr', 'Leda', 'Fenrir'];
 
 const BUILD = '2026-12-02T18:05';
-const BUILD_NO = 430;
+const BUILD_NO = 431;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -1315,7 +1315,19 @@ async function heardFlush(why) {
          than one flag - a flag has one way to be wrong, an outcome has three ways to be right. */
       const lakeResolved = !!(m && m.outcome === 'resolved');
       const lakeAsks = !!(m && m.outcome === 'ask' && m.question);
-      const claims = !!(m && (lakeAsks || (lakeResolved && (m.verdict === 'answerable' || askingAboutIt(acted)))));
+      /* BUILD 431. A RESOLVED MONEY QUESTION IS HIS QUESTION, WHATEVER ITS FIRST WORD IS.
+         2 Dec 2026, 20:41:55: he said "Okay, let's see what's going on in my bank accounts." The lake read it
+         correctly as movement.account_activity.recent and answered honestly - "I cannot answer that yet. I am
+         missing transactions." - and this line left the turn to the door, because askingAboutIt() tests the
+         FIRST WORD and his first word was "Okay". The mouth then improvised "I can't see your bank accounts,
+         Boss, but I can put a payment request on your shelf", which denied a capability the door has, and two
+         turns later the same door answered R217,766.25.
+         The old test was belt and braces on a reading the lake had already made. Every one of the 41 classes is
+         a QUESTION, not an act, so a resolved class can only mean he asked one; an instruction such as "pay R500
+         to Peter" resolves to none and still belongs to the door's own journey. So the lake claims a resolved
+         question and hands the mouth its exact line, which is the whole point: the mouth may speak the gap the
+         record names, and may never widen it. */
+      const claims = !!(m && (lakeAsks || lakeResolved));
       if (m && (lakeResolved || lakeAsks)) {
         logLine('lake.answer', (m.intent || '') + ' · ' + (lakeAsks ? 'ask' : (m.verdict || '')) + ' · ' + (m.ms || 0) + 'ms'
           + ' · v' + m.vocabulary + '/' + m.register + (claims ? ' · claimed' : ' · left to the door'),
