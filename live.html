@@ -612,8 +612,8 @@
 const FN = 'https://base44.app/api/apps/6a9992461f0a08877ba0f3a1/functions/eiLiveToken';
 const VOICES = ['Kore', 'Charon', 'Puck', 'Zephyr', 'Leda', 'Fenrir'];
 
-const BUILD = '2026-12-02T16:55';
-const BUILD_NO = 429;
+const BUILD = '2026-12-02T18:05';
+const BUILD_NO = 430;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -1238,7 +1238,7 @@ async function lakeAsk(sentence) {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ sentence: sentence }),
-  }, 12000);
+  }, 20000);
   return r.json();
 }
 
@@ -1305,13 +1305,23 @@ async function heardFlush(why) {
   {
     try {
       const m = await lakeAsk(acted);
-      const claims = !!(m && m.matched && (m.verdict === 'answerable' || askingAboutIt(acted)));
-      if (m && m.matched) {
-        logLine('lake.answer', (m.key || '') + ' \u00b7 ' + (m.verdict || '') + ' \u00b7 ' + (m.ms || 0) + 'ms'
-          + ' \u00b7 v' + m.vocabulary + '/' + m.register + (claims ? ' \u00b7 claimed' : ' \u00b7 left to the door'),
+      /* BUILD 430. THE LAKE NOW ANSWERS WITH A READING, NOT A MATCH, and this is where each outcome is honoured:
+           resolved  it knows the intent - claim, because the lake holds both the words and the figure
+           ask       plainly his money but not which - claim, and the question it wrote IS the line he hears
+           none      not its business - stay silent so the door's own journeys answer as they always have
+         The old test asked for m.matched, a field the reader stopped returning, so the lake was asked every turn
+         and its answer was thrown away. A field renamed on one side of a seam and not the other fails silently:
+         nothing errors, the answer simply goes in the bin. That is why this is written as three outcomes rather
+         than one flag - a flag has one way to be wrong, an outcome has three ways to be right. */
+      const lakeResolved = !!(m && m.outcome === 'resolved');
+      const lakeAsks = !!(m && m.outcome === 'ask' && m.question);
+      const claims = !!(m && (lakeAsks || (lakeResolved && (m.verdict === 'answerable' || askingAboutIt(acted)))));
+      if (m && (lakeResolved || lakeAsks)) {
+        logLine('lake.answer', (m.intent || '') + ' · ' + (lakeAsks ? 'ask' : (m.verdict || '')) + ' · ' + (m.ms || 0) + 'ms'
+          + ' · v' + m.vocabulary + '/' + m.register + (claims ? ' · claimed' : ' · left to the door'),
           { level: 'info', target: 'lake' });
       } else {
-        logLine('lake.no.match', 'no class for these words, so the door answers as before \u00b7 '
+        logLine('lake.no.match', 'not one of the lake intents, so the door answers as before · '
           + String(acted).slice(0, 50), { level: 'info', target: 'lake' });
       }
       if (claims) {
