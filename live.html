@@ -612,8 +612,8 @@
 const FN = 'https://base44.app/api/apps/6a9992461f0a08877ba0f3a1/functions/eiLiveToken';
 const VOICES = ['Kore', 'Charon', 'Puck', 'Zephyr', 'Leda', 'Fenrir'];
 
-const BUILD = '2026-11-30T17:13';
-const BUILD_NO = 427;
+const BUILD = '2026-12-02T16:45';
+const BUILD_NO = 428;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -1212,7 +1212,34 @@ function hearLatinRest(heard, lost) {
   return s.replace(/\s+/g, ' ').trim();
 }
 
-function heardFlush(why) {
+/* BUILD 428. THE LAKE ANSWERS MONEY QUESTIONS. 2 Dec 2026.
+   Boss: "Release so that I can test." Until now a money question reached the mouth and the mouth said "this door
+   can't see your bank account" - honest, and he ratified it, but the answer existed in the lake all along. So a
+   sentence about money is put to the lake FIRST, and the lake's own sentence is what the mouth owes.
+   No model produces a figure: moneyAsk routes the words, names the tap, and BigQuery produces the number.
+
+   THE CHEAP TEST FIRST. This only decides whether to ask; moneyAsk makes the real decision. An ordinary question
+   never pays for a function call. */
+const MONEY_HINT = /\b(bank|banks|account|accounts|balance|balances|cash|money|pay|paid|paying|payment|owe|owed|owes|due|debit|debits|deposit|deposits|card|afford|affordable|transaction|transactions|spend|spent|bill|bills|salary|overdraft|transfer|budget)\b/i;
+function looksMoney(t) {
+  return MONEY_HINT.test(String(t || ''));
+}
+/* AN INSTRUCTION IS NOT A QUESTION. "Pay R500 to X" is the door's own PAY journey and must not be swallowed by a
+   money answer, so the lake only claims the turn when the lake can ANSWER, or when he is plainly asking. */
+function askingAboutIt(t) {
+  return /^(what|how|who|when|where|why|which|do|does|did|am|is|are|can|could|will|would|have|has|tell me)\b/i
+    .test(String(t || '').trim());
+}
+async function lakeAsk(sentence) {
+  const r = await fetchT(FNBASE + 'moneyAsk', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ sentence: sentence }),
+  }, 12000);
+  return r.json();
+}
+
+async function heardFlush(why) {
   if (heardQuiet) { try { clearTimeout(heardQuiet); } catch (e) {} heardQuiet = 0; }
   const heard = String(heardBuf || '').trim();
   heardBuf = '';
@@ -1269,6 +1296,33 @@ function heardFlush(why) {
   turnBeganMuted = typed();
   notesSentThisTurn = 0;
   forwardedThisTurn = false;
+  /* BUILD 428. Ask the lake before any journey claims the turn, so a money question is answered rather than
+     deflected. It claims the turn only when the lake can answer, or when he is asking rather than instructing. */
+  if (looksMoney(acted)) {
+    try {
+      const m = await lakeAsk(acted);
+      const claims = !!(m && m.matched && (m.verdict === 'answerable' || askingAboutIt(acted)));
+      if (m && m.matched) {
+        logLine('lake.answer', (m.key || '') + ' \u00b7 ' + (m.verdict || '') + ' \u00b7 ' + (m.ms || 0) + 'ms'
+          + ' \u00b7 v' + m.vocabulary + '/' + m.register + (claims ? ' \u00b7 claimed' : ' \u00b7 left to the door'),
+          { level: 'info', target: 'lake' });
+      } else {
+        logLine('lake.no.match', 'no class for these words, so the door answers as before \u00b7 '
+          + String(acted).slice(0, 50), { level: 'info', target: 'lake' });
+      }
+      if (claims) {
+        const line = String(m.said || '').replace(/"/g, "'").trim();
+        if (line) {
+          pendingMouth = []; pendingMouthAt = 0;
+          mouthLicenceUntil = Date.now() + 25000;
+          turnBegin(acted);
+          return doorNote('Say exactly this, in one line, and nothing else: "' + line + '"', true);
+        }
+      }
+    } catch (e) {
+      logLine('lake.fail', String((e && e.message) || e), { level: 'warn', target: 'lake' });
+    }
+  }
   turnBegin(acted);
   try { doorTurn(acted); } catch (e) { try { doorHears(acted); } catch (e2) {} }
   /* BUILD 358. THE LINE HE READS IS WHAT THE DOOR UNDERSTOOD, EVEN WHEN IT UNDERSTANDS IT A MOMENT LATE.
