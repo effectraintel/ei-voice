@@ -48,7 +48,11 @@ check('a failed write is not spoken as a success', /could not put it on your she
 
 // the card itself
 const cardAt = src.indexOf('function moneyCard(');
-const card = cardAt > 0 ? src.slice(cardAt, cardAt + 1400) : '';
+// the window is the whole function, not a fixed number of characters: build 433 added the breakdown
+// comment and pushed ask:, facts and as_of past a 1400-char slice, which is a test that had quietly
+// become a test of how long the comments are.
+const cardEnd = cardAt > 0 ? src.indexOf('\n}\n', src.indexOf('return {', cardAt)) : -1;
+const card = cardAt > 0 ? src.slice(cardAt, cardEnd > 0 ? cardEnd + 2 : cardAt + 3200) : '';
 check('the card carries his question', /ask:/.test(card));
 check('the card carries the answer', /facts/.test(card));
 check('the card carries the cut', /as_of:/.test(card));
@@ -72,7 +76,7 @@ const said = 'You have R217,766.25 you can reach, across 8 of your 12 accounts. 
   + 'R7,566.60 is owing on the card.';
 if (moneyCard) {
   const c = moneyCard('how much do I have now', { said, intent: 'position.cash.now', tap: 'tap_have_now',
-    verdict: 'answerable', figure: { as_at: '1796228400' } });
+    verdict: 'answerable', figure: { spendable_cash: '217766.25', fixed_deposits: '6110000', credit_owing: '7566.6', spendable_accounts: '8', accounts_seen: '12', currencies: 'ZAR', currency_count: '1', as_at: '1796228400' } });
   check('the builder returns a fact card', !!c && c.kind === 'fact');
   check('the face is the whole first sentence, with the figure intact',
     !!c && c.title === 'You have R217,766.25 you can reach, across 8 of your 12 accounts', c && c.title);
@@ -80,7 +84,21 @@ if (moneyCard) {
     !!c && !(c.detail.facts || []).some((f) => /^\d/.test(String(f))), c && JSON.stringify(c.detail.facts).slice(0, 80));
   check('the card carries the whole answer', !!c && (c.detail.facts || []).join(' ').includes('R7,566.60'));
   check('the card names the tap that produced it', !!c && /tap_have_now/.test(c.detail.engine));
+
+  /* BUILD 433. Boss, 3 Dec 2026, 08:28: "when is open the shelf item it opens similar like the songs ons the
+     shelf in a new ciew with the complete data breakdown." The sentence is the answer; the breakdown is the
+     record behind it, so it must carry the lake's own columns and the currency the record holds. */
+  const bd = (c && c.detail && c.detail.breakdown) || [];
+  check('the card carries a breakdown', Array.isArray(bd) && bd.length > 0, String(bd.length));
+  const keys = bd.map((x) => String(x.k));
+  check('the breakdown keeps the lake own column names', keys.includes('spendable_cash'), keys.join(','));
+  check('the breakdown carries the currency the record holds', keys.includes('currencies'), keys.join(','));
+  check('the breakdown carries the cut', keys.includes('as_at'), keys.join(','));
+  check('every breakdown row has a value', bd.every((x) => x.v !== undefined && x.v !== null && String(x.v) !== ''));
 }
+
+/* the view must actually draw the breakdown, not merely receive it */
+check('the card view renders a breakdown', /d\.breakdown/.test(src) && /the breakdown/i.test(src));
 
 console.log('\n' + (fails ? fails + ' FAILED' : 'ALL PASSED'));
 process.exit(fails ? 1 : 0);

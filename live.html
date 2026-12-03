@@ -613,7 +613,7 @@ const FN = 'https://base44.app/api/apps/6a9992461f0a08877ba0f3a1/functions/eiLiv
 const VOICES = ['Kore', 'Charon', 'Puck', 'Zephyr', 'Leda', 'Fenrir'];
 
 const BUILD = '2026-12-02T18:05';
-const BUILD_NO = 432;
+const BUILD_NO = 433;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -13032,6 +13032,32 @@ function openFact(it) {
   body.style.cssText = 'font-size:13.5px;line-height:1.6;color:#ded5c2;white-space:pre-wrap';
   body.textContent = facts.join('\n\n');
   box.appendChild(h); box.appendChild(s); box.appendChild(body);
+  /* BUILD 433. The record behind the sentence. A figure with the lake's own column name beside it can be
+     checked against the tap that produced it; a figure alone cannot. Drawn from d.breakdown, so a card with
+     no figure (a blocked answer) shows no table rather than an empty one. */
+  const bd = Array.isArray(d.breakdown) ? d.breakdown : [];
+  if (bd.length) {
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'margin-top:15px;padding-top:12px;border-top:1px solid #2a261f';
+    const lab = document.createElement('div');
+    lab.textContent = 'the breakdown';
+    lab.style.cssText = 'font-size:10px;letter-spacing:.13em;color:#8f8577;margin-bottom:6px';
+    wrap.appendChild(lab);
+    for (const one of bd.slice(0, 24)) {
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;gap:10px;justify-content:space-between;font-size:12.5px;line-height:1.55;'
+        + 'padding:4px 0;border-bottom:1px solid rgba(58,53,45,.5)';
+      const kk = document.createElement('span');
+      kk.textContent = String(one.k);
+      kk.style.cssText = 'color:#9d9284;word-break:break-word';
+      const vv = document.createElement('span');
+      vv.textContent = String(one.v);
+      vv.style.cssText = 'color:#e8dfcc;text-align:right;white-space:nowrap';
+      row.appendChild(kk); row.appendChild(vv);
+      wrap.appendChild(row);
+    }
+    box.appendChild(wrap);
+  }
   /* Build 222. The sources, as links he can open. The card said "with links to sources" before there were
      any; this is the panel that has to make the sentence true. */
   const srcs = srcLinks(d);
@@ -13989,6 +14015,15 @@ function moneyCard(ask, m) {
     const parts = [said];
     const figure = (m && m.figure) || {};
     const tap = String((m && m.tap) || (m && m.verdict) || 'the lake');
+    /* BUILD 433. THE COMPLETE BREAKDOWN, IN THE LAKE'S OWN COLUMN NAMES. Boss, 3 Dec 2026, 08:28: "when is
+       open the shelf item it opens similar like the songs ons the shelf in a new ciew with the complete data
+       breakdown." The sentence is the answer; this is the record behind it. It carries the tap's own columns
+       rather than a hand-written list of labels, so a new column appears in the view the day the tap gains it
+       and nothing here has to be rebuilt. The currency travels as a column too, which is why "currencies" and
+       "currency_count" sit in the breakdown rather than a symbol invented for the card. */
+    const breakdown = Object.keys(figure)
+      .filter((k) => figure[k] !== null && figure[k] !== undefined && String(figure[k]) !== '')
+      .map((k) => ({ k, v: String(figure[k]) }));
     return {
       kind: 'fact',
       title: String(face).slice(0, 220),
@@ -13999,6 +14034,7 @@ function moneyCard(ask, m) {
         facts: parts.slice(0, 12),
         engine: 'the lake \u00b7 ' + tap + (m && m.intent ? ' \u00b7 ' + m.intent : ''),
         as_of: String(figure.as_at || ''),
+        breakdown,
       },
     };
   } catch (e) { return null; }
