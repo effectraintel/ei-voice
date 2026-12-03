@@ -2,6 +2,16 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 436,
+   "at": "2026-12-03T12:26",
+   "file": "v436.html",
+   "title": "one gate for everything, and the world is not mapped yet",
+   "summary": "the world lookup is an act, so it goes through the gate before it searches; no mapped act means he hears the same no-action sentence money speaks, and nothing is searched.",
+   "detail": [
+    "BUILD 436. ONE GATE FOR EVERYTHING. THE WORLD IS AN ACT AND IT IS NOT MAPPED YET.\n     3 Dec 2026, 12:06, Boss: \"At the moment I simply want the same mechanism for everything. and at the moment that\n     counts as an action that needs a to be answered.. If we have not map one, that is what we should hear back. How\n     we registered it is how we choose and for now that is still not decided as we are still busy with the build.\"\n\n     WHAT WAS WRONG, AND IT WAS TWO FAULTS WEARING ONE NAME. First, answer_world stood in this table as\n     ['question', 'facts', 'source'] - three things a search supplies by construction - so the gate could only ever\n     fail when the search itself failed. It was a formality wearing a gate's clothes. Second, and worse, its verdict\n     was assigned to mayAnswer at the end of the world handler and mayAnswer appears nowhere else in this file, so\n     the answer went out whether the gate allowed it or not. That is how the flight question came back at 11:50 with\n     \"economy flights from O.R. Tambo to New York start around 15,000 Rand today\", a figure with nothing recorded\n     under it, while money was saying there is no action it can perform. Money could refuse and the world could not,\n     because money's verdict is read and the world's was decoration.\n\n     SO: the world act is not mapped, on his word, and the gate now runs at the top of the world handler BEFORE a\n     single search is made. No mapped act means no search, and he hears the same sentence money already speaks,\n     carrying the reason. The weather, the moon and the fare go quiet together. That is the size of the change, and\n     he was told so before he asked for it.\n\n     THE HONEST LIMIT, stated now rather than discovered later: the gate fires where the world is actually reached,\n     which is the lookup tool. If the mouth answers a world question out of its own head without calling the tool,\n     nothing here sees it, and that is a THINK fault to be caught at the routing, not a gate fault. And this is not\n     the catalogue: song and pay still have no acts registered, and the test still fails those, by his own ruling\n     that registration is undecided while the build is busy."
+   ]
+  },
+  {
    "n": 435,
    "at": "2026-12-03T09:41",
    "file": "v435.html",

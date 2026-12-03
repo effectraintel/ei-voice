@@ -612,8 +612,8 @@
 const FN = 'https://base44.app/api/apps/6a9992461f0a08877ba0f3a1/functions/eiLiveToken';
 const VOICES = ['Kore', 'Charon', 'Puck', 'Zephyr', 'Leda', 'Fenrir'];
 
-const BUILD = '2026-12-03T11:52';
-const BUILD_NO = 435;
+const BUILD = '2026-12-03T12:26';
+const BUILD_NO = 436;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -5103,7 +5103,31 @@ function knowSupplies(input) {
 
 /* The contract each act declares. An act that is not here cannot be judged, so it is never allowed. */
 const ACT_NEEDS = {
-  answer_world: ['question', 'facts', 'source'],
+  /* BUILD 436. ONE GATE FOR EVERYTHING. THE WORLD IS AN ACT AND IT IS NOT MAPPED YET.
+     3 Dec 2026, 12:06, Boss: "At the moment I simply want the same mechanism for everything. and at the moment that
+     counts as an action that needs a to be answered.. If we have not map one, that is what we should hear back. How
+     we registered it is how we choose and for now that is still not decided as we are still busy with the build."
+
+     WHAT WAS WRONG, AND IT WAS TWO FAULTS WEARING ONE NAME. First, answer_world stood in this table as
+     ['question', 'facts', 'source'] - three things a search supplies by construction - so the gate could only ever
+     fail when the search itself failed. It was a formality wearing a gate's clothes. Second, and worse, its verdict
+     was assigned to mayAnswer at the end of the world handler and mayAnswer appears nowhere else in this file, so
+     the answer went out whether the gate allowed it or not. That is how the flight question came back at 11:50 with
+     "economy flights from O.R. Tambo to New York start around 15,000 Rand today", a figure with nothing recorded
+     under it, while money was saying there is no action it can perform. Money could refuse and the world could not,
+     because money's verdict is read and the world's was decoration.
+
+     SO: the world act is not mapped, on his word, and the gate now runs at the top of the world handler BEFORE a
+     single search is made. No mapped act means no search, and he hears the same sentence money already speaks,
+     carrying the reason. The weather, the moon and the fare go quiet together. That is the size of the change, and
+     he was told so before he asked for it.
+
+     THE HONEST LIMIT, stated now rather than discovered later: the gate fires where the world is actually reached,
+     which is the lookup tool. If the mouth answers a world question out of its own head without calling the tool,
+     nothing here sees it, and that is a THINK fault to be caught at the routing, not a gate fault. And this is not
+     the catalogue: song and pay still have no acts registered, and the test still fails those, by his own ruling
+     that registration is undecided while the build is busy. */
+  /* answer_world: ['question', 'facts', 'source'],  <- not mapped yet, by his word */
   keep_fact: ['facts', 'source'],
   make_song: ['subject', 'style', 'words'],
   share_song: ['song', 'to'],
@@ -6849,6 +6873,35 @@ async function handleWorldCall(call) {
   const kind = String(args.kind || 'auto');
   let result = '';
   const t0 = Date.now();
+  /* BUILD 436. THE WORLD IS AN ACT, SO IT GOES THROUGH THE GATE BEFORE IT IS PERFORMED.
+     Boss, 3 Dec 2026 12:06: "At the moment I simply want the same mechanism for everything. and at the moment that
+     counts as an action that needs a to be answered.. If we have not map one, that is what we should hear back."
+     THE FAULT THIS REPLACES. actGate('answer_world') was called at the END of this handler, after the search had
+     already run, and its verdict was assigned to mayAnswer - a name that appears nowhere else in this whole file.
+     So the gate ran, logged act.allowed, and the answer went out regardless. At 11:50 on 3 Dec the flight question
+     returned "economy flights from O.R. Tambo to New York start around 15,000 Rand today" with the gate's
+     permission unread, and it carried a figure with nothing recorded under it. A verdict nobody reads is not a gate.
+     So the gate runs FIRST now, and no mapped act means no search at all. He hears the same sentence money already
+     speaks, carrying the reason, and the world is never asked. The weather, the moon and the fare go quiet together,
+     which is the size of the change and he was told it before he asked for it. */
+  {
+    const gate = actGate('answer_world');
+    if (!gate.allowed) {
+      const why = 'no act is mapped for reading the world yet, so nothing was searched and nothing is on his shelf';
+      const line = 'Boss, there is no action I can perform on that: ' + why + '.';
+      logLine('act.refused', 'answer_world \u00b7 missing ' + (gate.missing || []).join(', ')
+        + ' \u00b7 the search was not run \u00b7 ' + String(ask).slice(0, 60), { level: 'warn', target: 'act' });
+      try { turnClaim('the world'); } catch (e) {}
+      try { mouthLicence('the gate refused the world act'); } catch (e) {}
+      try {
+        ws.send(JSON.stringify({
+          toolResponse: { functionResponses: [{ id: call.id, name: call.name,
+            response: { result: 'Say exactly this, in one line, and nothing else: "' + line + '"' } }] },
+        }));
+      } catch (e) { /* the socket is gone; the turn will end on its own */ }
+      return;
+    }
+  }
   if (askIsAboutTheDoor(ask) || askIsAboutTheDoor(lastHeardText)) {
     result = 'That is a question about the door itself, and the web knows nothing about it, so nothing was searched and nothing '
       + 'was put on his shelf. Answer only from what you actually did this conversation: which tool you called and what it '
@@ -7019,7 +7072,8 @@ async function handleWorldCall(call) {
       commitKnowing('world', String(facts).slice(0, 240), 'the world \u00b7 ' + String(r.engine || 'a lookup'));
       /* BUILD 373. THE FACT IS COMMITTED TO THE SESSION'S KNOWLEDGE, AND THE ANSWER IS AN ACT THAT STANDS ON IT. */
       knowCommit(ask, [String(facts).slice(0, 240)], 'the world \u00b7 ' + String(r.engine || 'a lookup'));
-      const mayAnswer = actGate('answer_world');
+      /* BUILD 436. The verdict that used to be taken here and thrown away now runs at the top of this handler,
+         before a single search is made, and it refuses. Nothing is judged twice. */
       /* ONLY IF WE KNOW CAN WE KEEP IT. A card is an act: it puts a thing in his world and it stays there. */
       const mayKeep = mayAct('world', 'keeping the looked-up fact');
       const foundCard = (quietShelf || !mayKeep) ? null : worldCard(ask, r);
