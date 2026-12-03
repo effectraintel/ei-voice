@@ -1,0 +1,514 @@
+"""EI door · speech relay.
+
+The door page cannot call Google's streaming recognition directly: it is a bidirectional gRPC call and a browser
+speaks HTTP and websockets. This relay closes that gap. The page streams microphone frames to it over a websocket,
+the relay holds the gRPC stream to Google, and text comes back.
+
+Contract (the door page is the only caller):
+  wss://<relay>/stt            binary frames = 16-bit little-endian PCM, mono, 16 kHz
+                               text frame {"t":"end"} finishes the stream
+  back to the page             {"t":"partial","text":...}
+                               {"t":"final","text":...,"conf":0.0,"lang":"en-US"}
+                               {"t":"end"}
+                               {"t":"error","why":...}
+  wss://<relay>/stt?dbg=1      the same, plus {"t":"dbg","step":...} markers
+  wss://<relay>/stt?enrol=1    ENROLMENT, not listening: the frames are his voice sample, nothing goes to Google,
+                               and the answer is {"t":"voiceprint","ok":true,"v":[...],"secs":..}
+  on every final               {"vp":0.0..1.0} - how much this turn sounds like the enrolled voice. The relay only
+                               measures; the DOOR decides what to do about it.
+
+English is fixed in the request, not hinted, because the point is that the recogniser may not decide his word was
+another language (18 Nov 2026: "da capo from Ace of Base" came back as "カップ from Ace of Base").
+
+Nothing is stored. No audio written, no transcript logged, no body kept. The relay is a pipe. The one exception is
+the length of one turn, which is held in memory for the few milliseconds it takes to measure the voice (see
+voiceprint.py) and then dropped.
+
+WHY THE GOOGLE CALL RUNS IN A THREAD: the async client's streaming_recognize returns a coroutine that never
+returned on the live service (build 00003: it hung after "called" and no words ever came back). The synchronous
+client with a blocking request generator is the path Google's own sample uses, so the gRPC stream lives in one
+worker thread and results are handed back to the websocket through the event loop.
+"""
+import asyncio
+import json
+import os
+import queue
+import threading
+import time
+import traceback
+from datetime import timedelta
+
+from aiohttp import web, WSMsgType
+from google.cloud import speech_v2
+from google.cloud.speech_v2.types import cloud_speech
+
+import voiceprint as vp
+
+PROJECT = os.environ.get("GOOGLE_CLOUD_PROJECT") or os.environ.get("PROJECT_ID") or ""
+LOCATION = os.environ.get("STT_LOCATION", "global")
+LANGUAGE = os.environ.get("STT_LANGUAGE", "en-US")
+MODEL = os.environ.get("STT_MODEL", "latest_long")
+SAMPLE_RATE = int(os.environ.get("STT_SAMPLE_RATE", "16000"))
+ALLOWED_ORIGIN = os.environ.get("ALLOWED_ORIGIN", "https://door.effectra.ai")
+RELAY_TOKEN = os.environ.get("RELAY_TOKEN", "")
+MAX_STREAM_SECONDS = int(os.environ.get("MAX_STREAM_SECONDS", "600"))
+
+# THE DOOR'S OWN WORDS, SO THE RECOGNISER LEANS TOWARD THEM.
+# 19 Nov 2026, 01:06: he said "start fresh" and the ear returned "Stored fresh." at 0.669 - above the door's confidence
+# line, so nothing caught it and the welcome-back question went unanswered. These are the phrases the door itself uses,
+# not a guess at his vocabulary: the two answers to its own question, the two journeys, the payment ask, and the
+# sentence he repeats most. A phrase set is a lean, never a rule: he can still say anything he likes.
+PHRASES = [
+    "start fresh", "carry on", "carry on where we left off", "start a fresh session",
+    "make a song", "create a song", "share a song", "make a payment request", "payment request",
+    "what is the weather", "what's the weather", "in ballito", "put it on my shelf", "play it",
+    "yes please", "no thank you", "that's right", "not that one", "which song", "which one",
+    "what should the song say", "what kind of music", "do you want a cover picture",
+    "one hundred rand", "two hundred rand", "five hundred rand", "one thousand rand",
+    # 19 Nov 2026, 23:4x: he asked about the ATP Finals and the ear returned "80 EP" - an acronym it spells as numbers,
+    # because nothing had told it that this acronym is a word he says. The door also puts it back after the fact
+    # (repairAcronyms), but a phrase here stops the mishearing happening at all, which is the better place for it.
+    "ATP", "ATP Finals", "Nitto ATP Finals", "the ATP Finals", "EI", "Effectra",
+    # 20 Nov 2026, 14:58: "Keeps on hearing test as taste!" In South African English "test" and "taste" sit very close
+    # together and the recogniser prefers the commoner word, so his own line read "I'm going to taste it on a different
+    # version" when he was talking about a test. The door puts it back after the fact (WORD_REPAIRS, build 404), but a
+    # phrase here stops the mishearing happening at all, which is the better place for it.
+    "test", "test it", "test the door", "test build", "testing",
+]
+IDLE_SECONDS = int(os.environ.get("IDLE_SECONDS", "30"))
+# THE VOICE. 19 Nov 2026, 12:49: "At the end there the engine heard voices... I eventually got it to stand down."
+VP_ON = os.environ.get("VP_ON", "1") == "1"
+VP_FLOOR = float(os.environ.get("VP_FLOOR", "0.90"))       # the door's line, published so it can be seen
+MAX_TURN_AUDIO = SAMPLE_RATE * 2 * 45                      # a turn longer than this is not a turn
+SOCKET_IDLE_SECONDS = int(os.environ.get("SOCKET_IDLE_SECONDS", "900"))
+# THE VOICE ACTIVITY TIMEOUT. Boss, 3 Dec 2026: "voice_activity_timeout, needs to at last have a value for now."
+# The message carries TWO timeouts, and both are set, because they answer the two ways a stream sits idle:
+#   speech_end_timeout   - how long after he stops speaking Google closes the stream. The door's own ear closes a
+#                          turn at 1.8s of silence, so 10s can never cut a normal turn, and it turns Google's
+#                          confused "Stream timed out after receiving no more client requests" abort into a clean end.
+#   speech_start_timeout - how long Google waits for speech to start at all. 20s, so a turn opened on a stray frame
+#                          closes on its own instead of hanging until the relay's own deadline.
+VAD_END_MS = int(os.environ.get("STT_VAD_END_MS", "10000"))
+VAD_START_MS = int(os.environ.get("STT_VAD_START_MS", "20000"))
+# STEP ONE (Boss's route, 3 Dec 2026 20:37): ask Google for five readings of the same audio instead of one.
+# Not a fix and not a guess: it answers whether the language-model prior overwrites the whole beam, or whether
+# the right reading is sitting at rank two or three where nobody has ever looked. Strings only - Google puts
+# word confidence on the top result alone, so alternatives can never be scored, only compared.
+ALTS = int(os.environ.get("STT_ALTS", "5"))
+
+
+def _duration_ms(ms):
+    """A google.protobuf.Duration as proto-plus wants it: seconds and nanos, nothing invented."""
+    ms = max(0, int(ms))
+    return {"seconds": ms // 1000, "nanos": (ms % 1000) * 1000000}
+# THE FALLBACK. A flag Google refuses must never be able to take the ear down: on a refusal the relay logs it and
+# the next turn runs on the known-good config. FEATURES_OFF is the switch, and /alive publishes it.
+FEATURES_OFF = False
+
+
+def log(*a):
+    print("stt:", *a, flush=True)
+
+
+def recognizer_path():
+    """The v2 API wants the recognizer named. `_` is the built-in default; English is fixed inline below."""
+    return "projects/%s/locations/%s/recognizers/_" % (PROJECT, LOCATION)
+
+
+def sync_client():
+    endpoint = None if LOCATION in ("", "global") else "%s-speech.googleapis.com" % LOCATION
+    return speech_v2.SpeechClient(client_options={"api_endpoint": endpoint} if endpoint else None)
+
+
+def streaming_config(extended=None):
+    """The recognition config, in two shapes.
+
+    BASE is the known-good shape the relay has run since 20 Nov. EXTENDED adds the three switches Boss ruled on
+    3 Dec 2026, and it is what the door uses. `extended=None` means "whichever the relay is currently on", so a
+    fallback after a refusal reaches the next turn without anything else changing.
+
+    NOT ADDED, on his own words: transcript_normalization.entries ("so it would manufacture the fault it repairs.
+    - Agreed"). A blind search and replace would turn a genuine "sing me a song" into "send me a song", so the
+    replacement list stays out of the config entirely.
+    """
+    if extended is None:
+        extended = not FEATURES_OFF
+    features = cloud_speech.RecognitionFeatures(enable_automatic_punctuation=True)
+    streaming = cloud_speech.StreamingRecognitionFeatures(interim_results=True)
+    if extended:
+        # word confidence: the doubt moves from the line to the word, so the door can ask about THAT word
+        features.enable_word_confidence = True
+        # five hypotheses, so the door can see whether the true reading is one of them
+        if ALTS > 1:
+            features.max_alternatives = ALTS
+        # Google's own voice activity: it separates "the audio arrived and nothing was recognised" from
+        # "the audio never arrived", which is the silence nobody could prove on 3 Dec
+        streaming.enable_voice_activity_events = True
+        if VAD_END_MS > 0 or VAD_START_MS > 0:
+            # built as a dict because the field is a message of its own, not a bare Duration
+            tmo = {}
+            if VAD_END_MS > 0:
+                tmo["speech_end_timeout"] = _duration_ms(VAD_END_MS)
+            if VAD_START_MS > 0:
+                tmo["speech_start_timeout"] = _duration_ms(VAD_START_MS)
+            streaming.voice_activity_timeout = tmo
+    return cloud_speech.StreamingRecognitionConfig(
+        config=cloud_speech.RecognitionConfig(
+            explicit_decoding_config=cloud_speech.ExplicitDecodingConfig(
+                encoding=cloud_speech.ExplicitDecodingConfig.AudioEncoding.LINEAR16,
+                sample_rate_hertz=SAMPLE_RATE,
+                audio_channel_count=1,
+            ),
+            language_codes=[LANGUAGE],
+            model=MODEL,
+            features=features,
+            adaptation=cloud_speech.SpeechAdaptation(
+                phrase_sets=[cloud_speech.SpeechAdaptation.AdaptationPhraseSet(
+                    inline_phrase_set=cloud_speech.PhraseSet(
+                        phrases=[cloud_speech.PhraseSet.Phrase(value=p, boost=12.0) for p in PHRASES]
+                    )
+                )]
+            ),
+        ),
+        streaming_features=streaming,
+    )
+
+
+def looks_like_config_refusal(payload):
+    """Did Google refuse the CONFIG rather than fail the audio? A refusal names the argument."""
+    p = str(payload or "").lower()
+    if "stream timed out" in p or "no more client requests" in p:
+        return False
+    if "invalid_argument" in p or "invalid argument" in p:
+        return True
+    return ("not supported" in p) or ("unsupported" in p) or ("unknown field" in p)
+
+
+class StreamCount:
+    """What this relay actually received on one stream.
+
+    Boss, 3 Dec 2026: "It is our own relay counting what it received on each stream: bytes in, frames in, first and
+    last timestamp - BUT we need to have the rest as well." So the count travels to the door on every turn, empty or
+    not: a stream of zero frames is the proof that the audio never left the page, and a stream of 32 seconds that
+    produced no words is the proof that the audio arrived and was not recognised. Those are different faults and
+    until now they looked identical.
+    """
+    def __init__(self):
+        self.frames = 0
+        self.bytes = 0
+        self.dropped = 0
+        self.first = 0.0
+        self.last = 0.0
+
+    def take(self, n):
+        now = time.time()
+        if not self.first:
+            self.first = now
+        self.last = now
+        self.frames += 1
+        self.bytes += int(n or 0)
+
+    def drop(self):
+        self.dropped += 1
+
+    def seconds(self):
+        return round(self.bytes / float(SAMPLE_RATE * 2), 3) if self.bytes else 0.0
+
+    def frame(self):
+        return {"t": "stream", "frames": self.frames, "bytes": self.bytes, "drop": self.dropped,
+                "secs": self.seconds(), "first": round(self.first, 3), "last": round(self.last, 3)}
+
+
+def result_frame(r, vp_score=None, language=LANGUAGE):
+    """One result, as the door reads it. Nothing is invented when Google sends nothing."""
+    alts = list(getattr(r, "alternatives", None) or [])
+    alt = alts[0] if alts else cloud_speech.SpeechRecognitionAlternative()
+    frame = {"t": "final" if r.is_final else "partial", "text": alt.transcript}
+    if r.is_final and len(alts) > 1:
+        # STEP ONE: every reading Google returned, in Google's own order, as plain strings.
+        # Deliberately strings and not objects: per-word confidence exists on rank one only, so an object
+        # carrying scores would invite a comparison the API cannot support.
+        frame["alts"] = [str(getattr(a, "transcript", "") or "") for a in alts]
+    stab = getattr(r, "stability", None)
+    if stab:
+        frame["stab"] = round(float(stab), 3)
+    if r.is_final:
+        frame["conf"] = round(float(getattr(alt, "confidence", 0.0) or 0.0), 3)
+        frame["lang"] = (r.language_code or language)
+        words = getattr(alt, "words", None)
+        if words:
+            frame["words"] = [{"w": w.word, "c": round(float(getattr(w, "confidence", 0.0) or 0.0), 3)}
+                              for w in words]
+        if "alts" not in frame:
+            # one hypothesis still carries the field so the door never has to test for it, but an EMPTY
+            # result carries an empty list: [""] would be a reading Google never sent.
+            frame["alts"] = [frame["text"]] if alts else []
+        if vp_score:
+            # the vector travels so the door can compare it with the one it keeps; the relay keeps nothing
+            frame["vpv"] = vp_score["v"]
+            frame["vps"] = vp_score["secs"]
+    return frame
+
+
+def vad_frame(resp):
+    """Google's own voice activity, as one frame. Absent when the response carries no event."""
+    t = getattr(resp, "speech_event_type", None)
+    if not t:
+        return None
+    try:
+        name = cloud_speech.StreamingRecognizeResponse.SpeechEventType(t).name
+    except Exception:
+        return None
+    event = {"SPEECH_ACTIVITY_BEGIN": "begin", "SPEECH_ACTIVITY_END": "end",
+             "END_OF_SINGLE_UTTERANCE": "single"}.get(name)
+    if not event:
+        return None
+    out = {"t": "vad", "event": event}
+    off = getattr(resp, "speech_event_offset", None)
+    if off is not None:
+        try:
+            out["off"] = int(round(off.total_seconds() * 1000))
+        except Exception:
+            pass
+    return out
+
+
+async def alive(request):
+    return web.json_response({
+        "ok": bool(PROJECT),
+        "project": PROJECT or None,
+        "location": LOCATION,
+        "recognizer": recognizer_path() if PROJECT else None,
+        "language": LANGUAGE,
+        "model": MODEL,
+        "sample_rate": SAMPLE_RATE,
+        # the door's phrase set, so a deploy can be seen from outside rather than assumed
+        "phrases": len(PHRASES),
+        # the voiceprint, so a deploy can be seen from outside rather than assumed
+        "voiceprint": VP_ON,
+        "vp_floor": VP_FLOOR,
+        "vp_dim": 30,
+        # the three switches Boss ruled on 3 Dec 2026, published so a deploy can be seen from outside
+        "word_confidence": not FEATURES_OFF,
+        "voice_activity_events": not FEATURES_OFF,
+        "vad_end_ms": VAD_END_MS if not FEATURES_OFF else 0,
+        "vad_start_ms": VAD_START_MS if not FEATURES_OFF else 0,
+        "features_off": FEATURES_OFF,
+        "max_alternatives": ALTS if not FEATURES_OFF else 1,
+        "counts": True,
+    })
+
+
+def google_worker(audio, out, loop, cfg):
+    """One gRPC stream, one thread, blocking generator. Results go back through the loop."""
+
+    def requests():
+        yield cloud_speech.StreamingRecognizeRequest(
+            recognizer=recognizer_path(), streaming_config=cfg
+        )
+        while True:
+            chunk = audio.get()
+            if chunk is None:
+                return
+            yield cloud_speech.StreamingRecognizeRequest(audio=chunk)
+
+    try:
+        client = sync_client()
+        for resp in client.streaming_recognize(requests=requests()):
+            loop.call_soon_threadsafe(out.put_nowait, ("resp", resp))
+    except Exception as e:
+        loop.call_soon_threadsafe(out.put_nowait, ("err", "%s: %s" % (type(e).__name__, str(e)[:300])))
+        log("google failed:", type(e).__name__, str(e)[:300])
+    finally:
+        loop.call_soon_threadsafe(out.put_nowait, ("done", None))
+
+
+async def stt(request):
+    origin = request.headers.get("Origin", "")
+    if ALLOWED_ORIGIN and origin and origin != ALLOWED_ORIGIN:
+        return web.Response(status=403, text="origin not allowed")
+    if RELAY_TOKEN and request.query.get("t") != RELAY_TOKEN:
+        return web.Response(status=403, text="token refused")
+    if not PROJECT:
+        return web.Response(status=500, text="no project set on the service")
+
+    ws = web.WebSocketResponse(heartbeat=20.0, max_msg_size=4 * 1024 * 1024)
+    await ws.prepare(request)
+    dbg = request.query.get("dbg") == "1"
+    enrol = request.query.get("enrol") == "1"
+    loop = asyncio.get_running_loop()
+
+    async def say(obj):
+        try:
+            await ws.send_str(json.dumps(obj))
+        except Exception:
+            pass
+
+    try:
+        cfg = streaming_config()
+    except Exception as e:
+        log("config failed", type(e).__name__, str(e)[:200])
+        await say({"t": "error", "why": "config: %s: %s" % (type(e).__name__, str(e)[:180])})
+        await ws.close()
+        return ws
+
+    log("open recognizer=%s" % recognizer_path())
+    await say({"t": "dbg", "step": "open", "recognizer": recognizer_path()})
+
+    # ONE SOCKET, MANY TURNS. The door keeps this connection for the whole sitting and marks the end of each
+#       utterance with {"t":"end"}; the relay finishes that turn's gRPC stream, says {"t":"end"} back, and waits for
+#       the next one on the same socket.
+    while not ws.closed:
+        audio = queue.Queue(maxsize=400)
+        out = asyncio.Queue()
+        worker = None
+        closed = False
+        heard = bytearray()          # this turn's sound, for the voiceprint only; dropped at the end of the turn
+        counts = StreamCount()       # what this relay actually received this turn, sent back even when it is nothing
+        cfg = streaming_config()     # rebuilt per turn so a refused flag falls back on the next one
+        # read his frames until he finishes this turn. NO STREAM UNTIL THERE IS AUDIO: Google aborts a stream that
+        # sits with nothing on it ("409 Stream timed out after receiving no more client requests"), and that abort
+        # used to reach the page as if the ear had refused something he said.
+        while True:
+            try:
+                msg = await asyncio.wait_for(ws.receive(), timeout=SOCKET_IDLE_SECONDS)
+            except asyncio.TimeoutError:
+                closed = True
+                break
+            if msg.type == WSMsgType.BINARY:
+                if VP_ON and len(heard) < MAX_TURN_AUDIO:
+                    heard.extend(msg.data)
+                if enrol:
+                    continue          # an enrolment is measured here and never sent to Google
+                if worker is None:
+                    worker = threading.Thread(target=google_worker, args=(audio, out, loop, cfg), daemon=True)
+                    worker.start()
+                counts.take(len(msg.data))
+                try:
+                    audio.put_nowait(msg.data)
+                except queue.Full:
+                    counts.drop()
+            elif msg.type == WSMsgType.TEXT:
+                try:
+                    frame = json.loads(msg.data or "{}")
+                except Exception:
+                    continue
+                if frame.get("t") == "end":
+                    break
+            else:
+                closed = True
+                break
+        if enrol:
+            # ENROLMENT. He has read the line and stopped; the sound of it becomes the record of his voice.
+            sig = None
+            try:
+                whole = vp.signature(bytes(heard))
+                half = len(heard) // 2
+                parts = [whole]
+                if half > 0:
+                    parts.append(vp.signature(bytes(heard[:half])))
+                    parts.append(vp.signature(bytes(heard[half:])))
+                parts = [p for p in parts if p]
+                if parts:
+                    sig = {"v": vp.centroid_of(parts), "secs": whole["secs"] if whole else 0.0}
+            except Exception as e:
+                log("enrol measure failed:", type(e).__name__, str(e)[:200])
+            if sig and sig.get("v"):
+                await say({"t": "voiceprint", "ok": True, "v": sig["v"], "secs": sig["secs"],
+                           "vp_dim": len(sig["v"])})
+                log("enrolled a voiceprint: %ss" % sig["secs"])
+            else:
+                await say({"t": "voiceprint", "ok": False,
+                           "why": "that was too short or too quiet to measure"})
+                log("enrolment refused: nothing measurable")
+            heard = bytearray()
+            await say({"t": "end"})
+            if closed:
+                break
+            continue
+        if worker is None:
+            # he marked the end of a turn in which nothing was said: nothing to ask Google, nothing to say back.
+            # The count still travels, because "no frames arrived" and "frames arrived and nothing was heard" are
+            # two different faults and the door must be able to tell them apart.
+            await say(counts.frame())
+            await say({"t": "end"})
+            if closed:
+                break
+            continue
+        try:
+            audio.put_nowait(None)
+        except queue.Full:
+            pass
+        # THE VOICE IS MEASURED ONCE, HERE, BEFORE GOOGLE'S WORDS GO BACK. It costs a few milliseconds and it is
+        # attached to every final of this turn, so the door can decide whether this was him or the room.
+        vp_score = None
+        if VP_ON and heard:
+            try:
+                sig = vp.signature(bytes(heard))
+                if sig:
+                    vp_score = {"secs": sig["secs"], "voiced": sig["voiced"]}
+                    vp_score["v"] = sig["v"]
+            except Exception as e:
+                log("measure failed:", type(e).__name__, str(e)[:160])
+        heard = bytearray()
+        # forward what Google made of it, then close the turn
+        turn_deadline = time.time() + 12
+        while True:
+            try:
+                kind, payload = await asyncio.wait_for(out.get(), timeout=6)
+            except asyncio.TimeoutError:
+                break
+            if kind == "done":
+                break
+            if kind == "err":
+                # A stream Google aborts because nothing was said on it is not a refusal of anything he said.
+                quiet = "no more client requests" in payload or "Stream timed out" in payload
+                if quiet:
+                    log("stream idle abort, ignored:", payload[:120])
+                    break
+                # A FLAG GOOGLE REFUSES MUST NOT TAKE THE EAR DOWN. Say so once, put the relay back on the
+                # known-good config, and let the next turn run on it.
+                global FEATURES_OFF
+                if not FEATURES_OFF and looks_like_config_refusal(payload):
+                    FEATURES_OFF = True
+                    log("config refused, falling back to the base config:", payload[:200])
+                    await say({"t": "dbg", "step": "config.fallback", "why": payload[:160]})
+                await say({"t": "error", "why": payload})
+                closed = True
+                break
+            resp = payload
+            if dbg:
+                await say({"t": "dbg", "step": "resp", "results": len(resp.results)})
+            # Google's own voice activity, so the door can tell "he spoke and nothing was recognised" from
+            # "nothing arrived at all". This is the silence that could not be proved on 3 Dec.
+            v = vad_frame(resp)
+            if v:
+                await say(v)
+            for r in resp.results:
+                if not r.alternatives:
+                    continue
+                await say(result_frame(r, vp_score))
+            if time.time() > turn_deadline:
+                break
+        await say(counts.frame())
+        await say({"t": "end"})
+        if closed:
+            break
+    try:
+        await ws.close()
+    except Exception:
+        pass
+    return ws
+
+
+def main():
+    if not PROJECT:
+        log("WARNING: GOOGLE_CLOUD_PROJECT is not set; every stream will refuse")
+    app = web.Application()
+    app.router.add_get("/alive", alive)
+    app.router.add_get("/stt", stt)
+    web.run_app(app, host="0.0.0.0", port=int(os.environ.get("PORT", "8080")), print=None)
+
+
+if __name__ == "__main__":
+    main()
