@@ -2,6 +2,16 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 452,
+   "at": "2026-12-03T20:26",
+   "file": "v452.html",
+   "title": "the probe was sending noise",
+   "summary": "downsample returns float32, so build 451's probe sent 4-byte floats labelled as 16-bit PCM and Google transcribed nothing. Converted to int16 before sending, and the probe now says so if it closes.",
+   "detail": [
+    "BUILD 452. A probe that dies must not die silently: the 20:12 run's silence was indistinguishable from\n         a probe that had closed."
+   ]
+  },
+  {
    "n": 451,
    "at": "2026-12-03T20:20",
    "file": "v451.html",

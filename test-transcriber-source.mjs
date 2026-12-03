@@ -74,7 +74,7 @@ check('the source marker is one of ear, gemini or both', /'both'/.test(src) && /
 /* BUILD 451 · THE THIRD ROUTE. A transcription-only session beside the ear, which is an instrument and must
    never become a second decider. Boss: "I'm leaning towards the 3rd" then "Ok let's do it". */
 const probeBody = (src.match(/function probeOpen\(d\) \{[\s\S]*?\n\}/) || [''])[0];
-const probePcmBody = (src.match(/function probePcm\(i16, voiced\) \{[\s\S]*?\n\}/) || [''])[0];
+const probePcmBody = (src.match(/function probePcm\([^)]*\) \{[\s\S]*?\n\}/) || [''])[0];
 const earFeedBody = (src.match(/function earFeed\(data, rms, ours\) \{[\s\S]*?\n\}/) || [''])[0];
 
 console.log('\nTHE THIRD ROUTE · a transcriber that may never answer\n');
@@ -88,6 +88,7 @@ check('the probe is given an end boundary', /activityEnd/.test(probePcmBody));
 check('THE PROBE NEVER FEEDS THE TURN', !/heardFragment\(|heardSettle\(|heardBuf/.test(probeBody + probePcmBody));
 check('the ear feeds the probe beside it', /probePcm\(pcm16, voiced\)/.test(earFeedBody));
 check('the ear still feeds itself', /earPcm\(pcm16\)/.test(earFeedBody));
+check('THE PROBE CONVERTS THE SAMPLES, because downsample returns float32', /new Int16Array/.test(probePcmBody) && /0x7fff/.test(probePcmBody));
 check('hear.source carries the probe reading', /probe: \(probeAt/.test(flushBody));
 check('a probe that cannot open only says so', /hear\.probe\.off/.test(src));
 check('the probe model is named, not guessed', /gemini-3\.5-transcribe-live/.test(src) || /p\.model/.test(probeBody));

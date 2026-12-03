@@ -656,8 +656,8 @@ function reciteActs(list) {
   return lead + parts.join('; ') + tail + '. Nothing is being done.';
 }
 
-const BUILD = '2026-12-03T20:20';
-const BUILD_NO = 451;
+const BUILD = '2026-12-03T20:26';
+const BUILD_NO = 452;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -16390,17 +16390,41 @@ function probeOpen(d) {
       logLine('hear.probe', t, { level: 'info', target: 'hear', probe: t, at_ms: probeAt });
     };
     s.onerror = () => { logLine('hear.probe.fail', 'the probe socket errored', { level: 'warn', target: 'hear' }); probeWs = null; };
-    s.onclose = () => { if (probeWs === s) probeWs = null; };
+    s.onclose = (ev) => {
+      if (probeWs !== s) return;
+      probeWs = null;
+      /* BUILD 452. A probe that dies must not die silently: the 20:12 run's silence was indistinguishable from
+         a probe that had closed. */
+      logLine('hear.probe.closed', 'the probe stopped listening \u00b7 code ' + String(ev && ev.code),
+        { level: 'warn', target: 'hear', code: ev && ev.code });
+    };
   } catch (e) { probeWs = null; }
 }
-function probePcm(i16, voiced) {
+function probePcm(f32, voiced) {
   try {
     const s = probeWs;
     if (!s || !probeReady || s.readyState !== 1) return;
     const now = Date.now();
     if (voiced && !probeTurn) { probeTurn = true; s.send(JSON.stringify({ realtimeInput: { activityStart: {} } })); }
     if (probeTurn) {
-      const bytes = new Uint8Array(i16.buffer, i16.byteOffset, i16.byteLength);
+      /* BUILD 452. THE PROBE WAS SENDING NOISE, AND THIS IS WHY.
+         Build 451 sent `new Uint8Array(i16.buffer, ...)` straight from downsample's return value, and downsample
+         returns a Float32Array, not 16-bit samples. So every frame went to Google as 4-byte floats labelled
+         audio/pcm at 16 kHz: twice the sample count at half the duration, and numerically wrong. Google heard
+         noise and transcribed nothing, which is exactly what the 20:12 run shows - the probe opened, logged
+         hear.probe.open, and then said not one word for four turns while the ear beside it worked.
+         The ear never had this fault because earPcm sends the same float buffer to OUR relay, and the relay does
+         the conversion. Google has no such relay, so the conversion has to happen here.
+         Found by measuring, not by reading: a synthesised note through the constrained endpoint with an
+         ephemeral token returned the sentence perfectly, so the token, the endpoint, the model and the idle
+         session were all innocent, and the only thing left was the bytes. */
+      const n = f32.length;
+      const pcm = new Int16Array(n);
+      for (let i = 0; i < n; i++) {
+        const v = Math.max(-1, Math.min(1, f32[i]));
+        pcm[i] = v < 0 ? v * 0x8000 : v * 0x7fff;
+      }
+      const bytes = new Uint8Array(pcm.buffer);
       let bin = '';
       for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
       s.send(JSON.stringify({ realtimeInput: { audio: { data: btoa(bin), mimeType: 'audio/pcm;rate=16000' } } }));
