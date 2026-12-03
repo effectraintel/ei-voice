@@ -2,6 +2,16 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 445,
+   "at": "2026-12-03T15:12",
+   "file": "v445.html",
+   "title": "the door reads back what it read, in its own voice",
+   "summary": "a turn holding an act the door cannot do is now read back even when it is a single act, spoken as 'I read that as asking for ...' with the reader's note as a noun phrase, so a mishearing like send heard as sing is caught by you in the moment.",
+   "detail": [
+    "BUILD 445. THE DOOR READS BACK WHAT IT READ, IN ITS OWN VOICE.\n     3 Dec 2026, 14:55, Boss: \"Agree. Always read back before executing a command for now.\"\n     THE TURN THAT EARNED IT. At 14:52:59 he said \"All right. Can you SEND people to the Moon?\" The ear handed over\n     \"sing\" at 0.886, so the routing decision read a song request and refused it. Nothing was said back, so the\n     wrong word could only be caught in the trace afterwards.\n     TWO FAULTS IN THIS FUNCTION, and Boss heard both at once: it pasted the reader's note in verbatim, capital\n     letter and all, so a correct reading arrived sounding like the door announcing a decision; and it hung\n     \", which the door has no act for\" off the end of the note's own sentence, producing a comma splice. He read the\n     result as \"there is a song for everything i say now\".\n     SO: the note is a NOUN PHRASE (the reader is told so, and that is the contract), and the door speaks it inside\n     its own frame - \"I read that as asking for ...\" - so what he hears is a reading he can correct, never a label\n     the door appears to have decided. The reader's own words stay in the act.list line, where the log keeps them."
+   ]
+  },
+  {
    "n": 444,
    "at": "2026-12-03T15:02",
    "file": "v444.html",

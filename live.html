@@ -618,22 +618,38 @@ const VOICES = ['Kore', 'Charon', 'Puck', 'Zephyr', 'Leda', 'Fenrir'];
    list and recite them and print them and take it from there." Nothing is executed. This is the ACT stated,
    which is the whole scope: he wants to SEE what PERCEIVE read. */
 function reciteActs(list) {
+  /* BUILD 445. THE DOOR READS BACK WHAT IT READ, IN ITS OWN VOICE.
+     3 Dec 2026, 14:55, Boss: "Agree. Always read back before executing a command for now."
+     THE TURN THAT EARNED IT. At 14:52:59 he said "All right. Can you SEND people to the Moon?" The ear handed over
+     "sing" at 0.886, so the routing decision read a song request and refused it. Nothing was said back, so the
+     wrong word could only be caught in the trace afterwards.
+     TWO FAULTS IN THIS FUNCTION, and Boss heard both at once: it pasted the reader's note in verbatim, capital
+     letter and all, so a correct reading arrived sounding like the door announcing a decision; and it hung
+     ", which the door has no act for" off the end of the note's own sentence, producing a comma splice. He read the
+     result as "there is a song for everything i say now".
+     SO: the note is a NOUN PHRASE (the reader is told so, and that is the contract), and the door speaks it inside
+     its own frame - "I read that as asking for ..." - so what he hears is a reading he can correct, never a label
+     the door appears to have decided. The reader's own words stay in the act.list line, where the log keeps them. */
+  const items = (list || []).filter(Boolean);
+  const one = items.length === 1;
   const order = ['first', 'then', 'then', 'then', 'then', 'then'];
-  const parts = (list || []).map((a, i) => {
-    const route = String((a && a.route) || 'talk');
-    const note = String((a && a.note) || '').trim().replace(/[.!]+$/, '');
-    const head = order[i] || 'then';
-    if (route === 'talk') return head + ' a remark, nothing to do';
-    if (route === 'ask') return head + ' a question to me about your money';
-    if (route === 'unmapped') return head + ' ' + (note || 'something the door has no act for')
-      + ', which the door has no act for';
-    return head + ' ' + (note || 'an act');
+  const anyUnmapped = items.some((x) => String((x && x.route) || 'talk') === 'unmapped');
+  const parts = items.map((x, i) => {
+    const route = String((x && x.route) || 'talk');
+    const note = String((x && x.note) || '').trim().replace(/[.!?]+$/, '').toLowerCase();
+    const head = one ? '' : (order[i] || 'then') + ' ';
+    if (route === 'talk') return head + 'a remark, nothing to do';
+    if (route === 'ask') return head + 'a question about your money';
+    const said = head + 'asking for ' + (note || 'something the door has no act for');
+    return said + (one && anyUnmapped ? ', and the door has no act for that' : '');
   });
-  return 'Boss, I read ' + list.length + ' things in that: ' + parts.join('; ') + '. Nothing is being done.';
+  const lead = one ? 'Boss, I read that as ' : 'Boss, I read ' + items.length + ' things in that: ';
+  const tail = (!one && anyUnmapped) ? ', which the door has no act for' : '';
+  return lead + parts.join('; ') + tail + '. Nothing is being done.';
 }
 
-const BUILD = '2026-12-03T15:02';
-const BUILD_NO = 444;
+const BUILD = '2026-12-03T15:12';
+const BUILD_NO = 445;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -1387,7 +1403,13 @@ async function heardFlush(why) {
           + ' \u00b7 ' + String((a && a.intent) || '\u2014') + ' \u00b7 ' + String((a && a.note) || ''),
           { level: 'info', target: 'act' });
       });
-      if (actList.length > 1) {
+      /* BUILD 445. ONE ACT IS READ BACK TOO, WHEN THE ACT IS ONE THE DOOR CANNOT DO.
+         Boss, 14:55: "Always read back before executing a command for now." A breath of two was already recited,
+         and the case that escaped was the single act - "Can you sing people to the Moon?" - where a mishearing has
+         no other content to expose it. A resolved money answer is left alone: it names what it read by answering,
+         and a read-back in front of it would be a second line saying the same thing. */
+      const holdsUnmapped = actList.some((x) => String((x && x.route) || '') === 'unmapped');
+      if (actList.length > 1 || holdsUnmapped) {
         const said = reciteActs(actList);
         logLine('act.recite', said, { level: 'info', target: 'act' });
         turnBegin(acted);
