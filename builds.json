@@ -67,7 +67,9 @@
    "file": "v429.html",
    "title": "the lake is asked every turn, because a local word list denied his money",
    "summary": "a second vocabulary disagreed with the real one and matched nothing in his sentence, so the door asks the lake every turn.",
-   "detail": []
+   "detail": [
+    "BUILD 428/429. THE LAKE ANSWERS MONEY QUESTIONS. 2 Dec 2026.\n   Boss: \"Release so that I can test.\" Until now a money question reached the mouth and the mouth said \"this door\n   can't see your bank account\" - honest, and he ratified it, but the answer existed in the lake all along. So every\n   turn is put to the lake FIRST, and the lake's own sentence is what the mouth owes.\n   No model produces a figure: moneyAsk routes the words, names the tap, and BigQuery produces the number.\n\n   BUILD 429 REMOVED THE GATE, and the reason is worth keeping. Build 428 decided locally whether a sentence was\n   about money, with a hand-written word list (bank, account, balance, cash, pay...). At 14:32:49 he asked \"How much\n   do I have now?\" and the list matched NOTHING in it, so the lake was never asked and the door answered \"I cannot\n   see your money, but I can walk your house for keepsakes.\" A second vocabulary that disagrees with the real one is\n   exactly the drift the inlined definitions exist to prevent, so there is no second vocabulary now: the lake is\n   asked every turn and IT decides, because it is the only thing that holds the words.\n\n   The cost is measured and accepted: a refusal is 0.30-0.38s and an answer 0.88s. The two mistakes are not equal\n   in weight - a needless ask costs a third of a second, a missed ask makes the door deny his money."
+   ]
   },
   {
    "n": 428,

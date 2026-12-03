@@ -39,10 +39,10 @@ def main():
 
     # the note, read from the build's own block
     body = None
-    for m in re.finditer(r"BUILD %d[.:]" % n, src):
+    for m in re.finditer(r"BUILD (?:\d+/)?%d[.:]" % n, src):
         start = src.rfind("/*", 0, m.start()); end = src.find("*/", m.end())
         if start < 0 or end < 0: continue
-        b = src[start + 2:end]; cut = b.find("BUILD %d" % n)
+        b = src[start + 2:end]; cut = re.search(r"BUILD (?:\\d+/)?%d" % n, b).start() if re.search(r"BUILD (?:\\d+/)?%d" % n, b) else -1
         if cut < 0: continue
         b = b[cut:].strip()
         if len(b) >= 60: body = b; break
