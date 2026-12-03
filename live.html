@@ -612,8 +612,8 @@
 const FN = 'https://base44.app/api/apps/6a9992461f0a08877ba0f3a1/functions/eiLiveToken';
 const VOICES = ['Kore', 'Charon', 'Puck', 'Zephyr', 'Leda', 'Fenrir'];
 
-const BUILD = '2026-12-02T18:05';
-const BUILD_NO = 434;
+const BUILD = '2026-12-03T11:52';
+const BUILD_NO = 435;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -1347,7 +1347,25 @@ async function heardFlush(why) {
         const pointer = kept
           ? 'It is on your shelf, Boss.'
           : 'I could not put it on your shelf, Boss, so nothing was said aloud.';
-        return doorNote('Say exactly this, in one line, and nothing else: "' + pointer + '"', true);
+        /* BUILD 435. THE VOICE ECHOES THE ACT, NOT THE ANSWER.
+           Boss, 3 Dec 2026 11:39: "Just report the ACT in the logs and in the voice reply - it will echo it back to
+           me by saying 'Boss I'm going to perform this action now with this inputs and expecting this outputs'
+           That is it... If PERCEIVE manage to consistently product the CORRECT ACTIONS - we will know that part
+           is working... This is the focus."
+           So the declaration the lake now writes is what he hears, and it carries no figure. The record still holds
+           the answer and the card is still kept, so nothing is lost: the voice only ever says what it is about to
+           do. A declaration that cannot be locked is spoken as the reason it cannot, never as an action, which is
+           what would have caught this morning's share-a-song lock on the single word "forward". */
+        const decl = String((m && m.declaration) || '').trim();
+        if (decl) {
+          const a = (m && m.act) || {};
+          logLine('act.declared', (a.action || 'no act') + ' \u00b7 inputs ' + JSON.stringify(a.inputs || {})
+            + ' \u00b7 expects ' + (a.expected_outputs || 'nothing') + ' \u00b7 ' + (a.declared_in || '')
+            + (a.locked ? '' : ' \u00b7 NOT LOCKED: ' + (a.why_not || '')),
+            { level: a.locked ? 'info' : 'warn', target: 'act' });
+        }
+        const line = decl || pointer;
+        return doorNote('Say exactly this, in one line, and nothing else: "' + line + '"', true);
       }
     } catch (e) {
       logLine('lake.fail', String((e && e.message) || e), { level: 'warn', target: 'lake' });
