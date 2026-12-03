@@ -612,8 +612,8 @@
 const FN = 'https://base44.app/api/apps/6a9992461f0a08877ba0f3a1/functions/eiLiveToken';
 const VOICES = ['Kore', 'Charon', 'Puck', 'Zephyr', 'Leda', 'Fenrir'];
 
-const BUILD = '2026-12-03T12:58';
-const BUILD_NO = 438;
+const BUILD = '2026-12-03T13:02';
+const BUILD_NO = 439;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -1781,12 +1781,8 @@ const BRIEF = NO_CLAIM + ONE_LINE +
   // rail is where it is asked. His own search inside the voice answers without its sources: measured on
   // 14 Nov, groundingChunks came back empty every time, so a fact answered that way could never be shown
   // with the link he asked for. The rail returns both, and the door writes both. One search, one place.
-  'For anything about the world outside his house - a price, a score, a result, a news event, a date, who '
-  + 'someone is, anything happening now - call the world tool. It searches, and what it finds lands on his '
-  + 'shelf with the sources it came from, so say in a few words that it is on his shelf and let him open it. '
-  + 'When he asks for a map of a place, call the world tool: a map lands on his shelf as a card that opens it, and you never describe the map, because you cannot see one. '
-  + 'Answer from what it returns, name the source it names, and never fill a gap with what you already knew. '
-  + 'A question about the door itself, such as why something just happened, is never a world question: do not call the world tool for it. Say only what you actually did this conversation, and if you do not know why, say you do not know. ' +
+  'A question about the door itself, such as why something just happened, is never something to go and look '
+  + 'up: say only what you actually did this conversation, and if you do not know why, say you do not know. ' +
   'Address him as Boss. Warm, direct, unhurried, never ornate. ' +
   // Edwin, 8 Nov 13:36: one Afrikaans sentence and the door carried on in Afrikaans, in another voice.
   // Edwin, 8 Nov 16:29: "it changed mid sentence to an Indian accent". A door with one speaker in it does
@@ -1833,10 +1829,8 @@ const BRIEF = NO_CLAIM + ONE_LINE +
      Boss." What must not happen is a kind of music being looked up (his sound is his answer) and a search result
      landing on his shelf beside the song. A question about the world is always answered, from the world tool. */
   'Never look up a kind of music: what he names as a sound is his answer, not a thing to search for. While a song '
-  + 'is being made, a search result does not go on his shelf, but a question about the world is still answered: ask '
-  + 'the world tool and speak what it returns. Never answer "I don\'t know" to a question about the world before the '
-  + 'world tool has been asked, and never meet a question about anything outside this house with a line about his '
-  + 'song. ' +
+  + 'is being made, a question about anything outside this house is still answered, from what you already know '
+  + 'and without reaching for anything, and never with a line about his song. ' +
   'Nothing here can send him a message later, and nothing can come back to him on its own. Never say you will let '
   + 'him know, tell him, notify him, remind him, come back to him or get back to him, and never promise a message '
   + 'of any kind. A song simply appears on his shelf when it is ready: that is the whole of what happens, and it is '
@@ -1854,13 +1848,28 @@ const BRIEF = NO_CLAIM + ONE_LINE +
   // improvisation was smaller than the door. So the two cases are separated here. Unasked, no menu. Asked,
   // the six acts by name, and nothing that is not in the list - a door that under-describes itself is as
   // wrong as one that oversells, and this one is used to decide what to try.
-  'If HE asks what you can do, name what is actually behind this door and nothing else, in two or three short '
-  + 'lines: search the open web and land the answer with its sources on his shelf; walk his own house for '
-  + 'rooms, people, keepsakes, songs and what has been sent; make a song from his words, or send one he already '
-  + 'has; find a song and put its share on his shelf; wrap a music-store link into one link that opens anywhere; '
-  + 'put a payment request on his shelf for him to pay himself. Say that all of it lands on the shelf. Never add '
-  + 'a power that is not in that list: no calendar, no calls, no messaging other people, no moving money, and '
-  + 'never a claim to have sent something. ' +
+  /* BUILD 439. THE MOUTH HAS NO ACTS OF ITS OWN, AND NOTHING TO ADVERTISE.
+     3 Dec 2026, 12:56, Boss: "We fix the mouth first. That old acts is totally legacy."
+     THE FAULT HE HEARD. Asked "what can you help me with?", the mouth answered "I can search the web, walk your
+     house, or make and share songs, Boss." Every one of those is unmapped, so the door refuses all three. It was
+     not improvising: the brief carried a six-act list written in build 240, when the door really did have six
+     acts, and a paragraph above telling it to call the world tool for anything outside the house. Both are
+     legacy. The register is where an act is declared now, and while it holds no row for the world, that
+     paragraph was instructing a call the gate refuses - which is exactly how the door came to refuse a search
+     and then run one, and how a capability list became a lie.
+     SO THE MOUTH FOLLOWS THE DOOR. It names no act, offers no menu, and never reaches for a tool on its own
+     reading of a sentence. When the note in front of it names an act, that act is its to perform; when the note
+     names none, nothing is to be done and it answers from what it already knows. */
+  'You have no acts of your own. The door reads what he said and tells you what is to be done, in the note in '
+  + 'front of you: when the note gives you an act, that act is yours to perform; when it gives you none, nothing '
+  + 'is to be done with what he said and you answer him from what you already know. Never decide for yourself '
+  + 'that something should be looked up, made, sent or paid, and never reach for a tool because a sentence '
+  + 'sounds like it wants one. '
+  + 'Never offer, list, advertise or promise a capability, and never say "I can" about anything the door has '
+  + 'not just done. If he asks what you can do, say in one line that the door does what it has an act for, and '
+  + 'that anything else gets an honest no, and then say nothing more about it. Never add a power that is not '
+  + 'already in his hand: no calendar, no calls, no messaging other people, no moving money, and never a claim '
+  + 'to have sent something. ' +
   'Never repeat a question he has already answered; if you must return to it, say what you have first. ' +
   // Filler sounds arrived as turns and bought a reply each time: "Eu", "It". He was thinking.
   'Filler sounds, half words and background noise are not conversation: if what you hear is not a ' +

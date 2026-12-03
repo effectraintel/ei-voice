@@ -2,6 +2,16 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 439,
+   "at": "2026-12-03T13:02",
+   "file": "v439.html",
+   "title": "the mouth has no acts of its own",
+   "summary": "the six-act capability list and the instruction to call the world tool are out of the brief, both legacy from when the door really had those acts; the mouth now names no act, offers no menu, and follows the note in front of it, so it can no longer offer a capability the door will refuse.",
+   "detail": [
+    "BUILD 439. THE MOUTH HAS NO ACTS OF ITS OWN, AND NOTHING TO ADVERTISE.\n     3 Dec 2026, 12:56, Boss: \"We fix the mouth first. That old acts is totally legacy.\"\n     THE FAULT HE HEARD. Asked \"what can you help me with?\", the mouth answered \"I can search the web, walk your\n     house, or make and share songs, Boss.\" Every one of those is unmapped, so the door refuses all three. It was\n     not improvising: the brief carried a six-act list written in build 240, when the door really did have six\n     acts, and a paragraph above telling it to call the world tool for anything outside the house. Both are\n     legacy. The register is where an act is declared now, and while it holds no row for the world, that\n     paragraph was instructing a call the gate refuses - which is exactly how the door came to refuse a search\n     and then run one, and how a capability list became a lie.\n     SO THE MOUTH FOLLOWS THE DOOR. It names no act, offers no menu, and never reaches for a tool on its own\n     reading of a sentence. When the note in front of it names an act, that act is its to perform; when the note\n     names none, nothing is to be done and it answers from what it already knows."
+   ]
+  },
+  {
    "n": 438,
    "at": "2026-12-03T12:58",
    "file": "v438.html",
