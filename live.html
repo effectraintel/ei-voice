@@ -656,8 +656,8 @@ function reciteActs(list) {
   return lead + parts.join('; ') + tail + '. Nothing is being done.';
 }
 
-const BUILD = '2026-12-03T22:35';
-const BUILD_NO = 457;
+const BUILD = '2026-12-03T23:00';
+const BUILD_NO = 458;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -1581,6 +1581,10 @@ async function heardFlush(why) {
             + ' \u00b7 expects ' + (a.expected_outputs || 'nothing') + ' \u00b7 ' + (a.declared_in || '')
             + (a.locked ? '' : ' \u00b7 NOT LOCKED: ' + (a.why_not || '')),
             { level: a.locked ? 'info' : 'warn', target: 'act' });
+          /* BUILD 458. The promise is remembered because it is never kept. */
+          standingDeclaration = a.action || decl;
+          logLine('act.standing', standingDeclaration + ' \u00b7 declared and not performed, so it stands until '
+            + 'another declaration replaces it', { level: 'info', target: 'act' });
         }
         const line = decl || pointer;
         return doorNote('Say exactly this, in one line, and nothing else: "' + line + '"', true);
@@ -1690,6 +1694,32 @@ function forwardHisWords(acted, why) {
   } catch (e) { return false; }
 }
 
+/* BUILD 458. THE PROMISE THE DOOR MADE AND NEVER KEPT.
+   Boss, 3 Dec 2026 22:48: "I agree, let's fix that." He was agreeing with the one fault in the 457 run he had
+   not been watching for, because he was not watching the money turns.
+   THE MEASUREMENT, build 457 run 20:43-20:45. He asked for his money three times and got a declaration each
+   time, never a figure. Then two remarks about it were answered with promises:
+   20:43:53 "Yeah, that sounds right." -> "Thank you Boss, I will proceed with that action now. I'll let you know
+   when I have the results." 20:44:13 "You do that now." -> "Understood Boss, I'm working on getting that
+   information for you. I'll present it as soon as it's ready." NOTHING WAS RUNNING.
+   WHY, AND WHOSE FAULT IT IS NOT. Build 435 declares the act and executes nothing, which is Boss's own ruling
+   ("EI must not execute the act yet, only report the perceived act"). That is correct and it is untouched here.
+   The fault is that the declaration was spoken and then forgotten. The next remark reached the mouth as an
+   ordinary remark with no knowledge that a promise had just been made on the door's behalf. The door lied by
+   omission and the mouth lied in words.
+   THE FIX IS THE DOOR'S. It now holds the last declared act in standingDeclaration until another declaration
+   replaces it, because a declaration that never runs never completes. While it stands, the remark note carries
+   it and says three true things - nothing is running, no result will arrive, and if he raises it say plainly
+   that nothing is being done yet - and forbids the three claims the mouth actually made: that it is working on
+   it, that it promises results, that it will report back.
+   WHAT THIS IS NOT: a pattern rule over the mouth's output. Boss's standing instruction is to stop writing
+   hardcoded regex and if statements for every change, so nothing polices phrases like "I'll let you know". The
+   door holds the truth and hands it over; the mouth can then only say what is true.
+   WHAT DID NOT CHANGE: the declaration is still spoken exactly as build 435 speaks it, the route is still held
+   on a talk turn, no tool is reachable there, and the remark note still asks him nothing and offers nothing.
+   THE HONEST LIMIT: this stops the door inventing progress. It does not make the act run. Until the money
+   journey actually executes, every money question will still end in a declaration and an honest "nothing is
+   being done yet". That is the truth being told, not the work being done. */
 /* The one entry a finished utterance takes. */
 /* BUILD 438. A REMARK IS ANSWERED, AND NOTHING IS OFFERED TO DO IT WITH.
    3 Dec 2026. Until this build the door treated a talk route as permission to fall through into its own turn, and
@@ -1720,9 +1750,19 @@ function talkTurn(heard) {
   if (!said) return;
   turnRoute = 'talk';
   try { turnClaim('the routing decision'); } catch (e) {}
+  /* BUILD 458. IF A DECLARATION STANDS, THE MOUTH IS TOLD THE TRUTH ABOUT IT.
+     Not a police rule on the mouth's output - Boss's standing instruction is to stop writing pattern rules for
+     every change - but the truth handed over so the mouth can only say what is true. It is added only while a
+     declaration stands, and it asks for nothing except honesty if he raises it. */
+  let standing = '';
+  if (standingDeclaration) {
+    standing = ' A moment ago the door told him it was going to perform ' + standingDeclaration + '. Nothing is '
+      + 'running and no result will arrive, so never say you are working on it, never promise results and '
+      + 'never say you will report back. If he speaks about it, say plainly that nothing is being done yet.';
+  }
   return doorNote('He said, in his own words: ' + said + '. That is a remark he made to you, not a request '
-    + 'for anything. Reply to what he said, in one or two short sentences, in your own words. No tool is '
-    + 'available to you this turn and you may not call one.', true);
+    + 'for anything. Reply to what he said, in one or two short sentences, in your own words.' + standing
+    + ' No tool is available to you this turn and you may not call one.', true);
 }
 
 function doorTurn(heard) {
@@ -1965,6 +2005,18 @@ const DECLS = [{
    so the route is held here and any call made on a talk turn is refused before a handler sees it. That is one gate
    for everything, which is his own ruling, applied to the one place every act must cross. */
 let turnRoute = '';
+
+/* BUILD 458. THE PROMISE THE DOOR MADE AND NEVER KEPT, HELD SO THE MOUTH CANNOT INVENT PROGRESS.
+   Boss, 3 Dec 2026 22:48: "I agree, let's fix that."
+   Build 435 declares the act and executes nothing, which is his own ruling. That part is right. What was wrong
+   is that the declaration was spoken and then FORGOTTEN: the next remark reached the mouth as an ordinary
+   remark with no knowledge that a promise had just been made on the door's behalf, so the mouth filled the gap
+   with "I'll let you know when I have the results" and "I'm working on getting that information for you" while
+   nothing was running and nothing was ever going to come back.
+   SO THE DOOR HOLDS IT. The last declared act stands here until a new declaration replaces it, because a
+   declaration that never runs never completes. It is the act's own name, not a flag, so the note can say what
+   was promised rather than merely that something was. */
+let standingDeclaration = '';
 
 /* BUILD 440. THE REACH INTO THE WORLD BELONGS TO THE ROUTING DECISION, LIKE EVERY OTHER ACT.
    3 Dec 2026, 12:53, live on 438: "Search the web for me and find out. What is the weather in ballito?" was
