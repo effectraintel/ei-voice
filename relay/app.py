@@ -46,7 +46,18 @@ import voiceprint as vp
 
 PROJECT = os.environ.get("GOOGLE_CLOUD_PROJECT") or os.environ.get("PROJECT_ID") or ""
 LOCATION = os.environ.get("STT_LOCATION", "global")
-LANGUAGE = os.environ.get("STT_LANGUAGE", "en-US")
+# BUILD 454. MORE THAN ONE LANGUAGE CODE, SO IT CAN BE TESTED RATHER THAN ASSUMED.
+# 3 Dec 2026, 21:41: Boss read Google's own table with me, which has no en-ZA row for any model in any
+# location, and then said "let's try it". The one locale-shaped question left is whether latest_long
+# accepts MORE THAN ONE language code in a single request. Nobody has tried it, and Google's docs do not
+# say. So the pin becomes a list: comma-separated in STT_LANGUAGE, sent as the repeated language_codes
+# field. The default is one code and behaves exactly as before, so this changes nothing until an
+# operator sets two.
+# A semicolon separates too, because gcloud reads a comma in --update-env-vars as the start of the next
+# variable, so a comma-separated list cannot be set from the command line without escaping it.
+_LANGS = [c.strip() for c in os.environ.get("STT_LANGUAGE", "en-US").replace(";", ",").split(",") if c.strip()]
+LANGUAGES = _LANGS or ["en-US"]
+LANGUAGE = LANGUAGES[0]
 MODEL = os.environ.get("STT_MODEL", "latest_long")
 SAMPLE_RATE = int(os.environ.get("STT_SAMPLE_RATE", "16000"))
 ALLOWED_ORIGIN = os.environ.get("ALLOWED_ORIGIN", "https://door.effectra.ai")
@@ -159,7 +170,7 @@ def streaming_config(extended=None):
                 sample_rate_hertz=SAMPLE_RATE,
                 audio_channel_count=1,
             ),
-            language_codes=[LANGUAGE],
+            language_codes=LANGUAGES,
             model=MODEL,
             features=features,
             adaptation=cloud_speech.SpeechAdaptation(
@@ -280,6 +291,7 @@ async def alive(request):
         "location": LOCATION,
         "recognizer": recognizer_path() if PROJECT else None,
         "language": LANGUAGE,
+        "languages": LANGUAGES,
         "model": MODEL,
         "sample_rate": SAMPLE_RATE,
         # the door's phrase set, so a deploy can be seen from outside rather than assumed

@@ -196,6 +196,37 @@ part = relay.result_frame(multi_result(["a letter from", "a letter for"], False)
 ok("alts: a partial carries no alternatives, because they populate on finals",
    part.get("alts") is None, repr(part.get("alts")))
 
+# BUILD 454. THE LOCALE QUESTION BOSS SAID "LET'S TRY IT" TO, 3 Dec 2026 21:41.
+# Google's table has no en-ZA row for any model in any location, so the only locale-shaped question left
+# is whether latest_long accepts MORE THAN ONE language code at once. These hold the shape of that test:
+# one code must behave exactly as it always did, and two codes must reach the request as two.
+ok("lang: a single pin is still a one-item list", relay.LANGUAGES == ["en-US"], repr(relay.LANGUAGES))
+ok("lang: LANGUAGE stays the first code, so nothing downstream moved", relay.LANGUAGE == "en-US")
+ok("lang: the request carries exactly the list", list(base.config.language_codes) == relay.LANGUAGES)
+
+import importlib, os as _os
+_prev = _os.environ.get("STT_LANGUAGE")
+try:
+    _os.environ["STT_LANGUAGE"] = "en-US,en-GB"
+    two = importlib.reload(relay)
+    ok("lang: two codes split on the comma", two.LANGUAGES == ["en-US", "en-GB"], repr(two.LANGUAGES))
+    ok("lang: and both reach the request", list(two.streaming_config().config.language_codes) == ["en-US", "en-GB"],
+       repr(list(two.streaming_config().config.language_codes)))
+    _os.environ["STT_LANGUAGE"] = "en-US;en-GB"
+    semi = importlib.reload(relay)
+    ok("lang: a semicolon works too, so gcloud cannot eat the list", semi.LANGUAGES == ["en-US", "en-GB"],
+       repr(semi.LANGUAGES))
+    _os.environ["STT_LANGUAGE"] = " en-US , , af-ZA "
+    three = importlib.reload(relay)
+    ok("lang: spaces and empty items are dropped, not sent as blanks",
+       three.LANGUAGES == ["en-US", "af-ZA"], repr(three.LANGUAGES))
+finally:
+    if _prev is None:
+        _os.environ.pop("STT_LANGUAGE", None)
+    else:
+        _os.environ["STT_LANGUAGE"] = _prev
+    importlib.reload(relay)
+
 print("\n%d checks, %d failed" % (CHECKS[0], len(FAILS)))
 for f in FAILS:
     print("  FAIL:", f)
