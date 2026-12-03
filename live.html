@@ -612,8 +612,8 @@
 const FN = 'https://base44.app/api/apps/6a9992461f0a08877ba0f3a1/functions/eiLiveToken';
 const VOICES = ['Kore', 'Charon', 'Puck', 'Zephyr', 'Leda', 'Fenrir'];
 
-const BUILD = '2026-12-03T12:47';
-const BUILD_NO = 437;
+const BUILD = '2026-12-03T12:58';
+const BUILD_NO = 438;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -1389,6 +1389,16 @@ async function heardFlush(why) {
         if (line) return doorNote('Say exactly this, in one line, and nothing else: "' + line + '"', true);
         return;
       }
+      /* BUILD 438. THE FOURTH ROUTE GETS ITS OWN TURN INSTEAD OF A FALL-THROUGH.
+         This is the line the 12:41 run needed. talk used to fall out of this block and into doorTurn, where the
+         world was reachable, so a remark about the door being quiet was answered as a blocked world act. It now
+         stops here and is answered as conversation, with the funnel refusing every act. */
+      if (String((m && m.route) || '') === 'talk') {
+        logLine('route.talk', 'the routing decision found nothing to do, so he is answered as conversation and no '
+          + 'act is offered · ' + String(acted).slice(0, 70), { level: 'info', target: 'route' });
+        turnBegin(acted);
+        return talkTurn(acted);
+      }
     } catch (e) {
       logLine('lake.fail', String((e && e.message) || e), { level: 'warn', target: 'lake' });
     }
@@ -1463,6 +1473,22 @@ function forwardHisWords(acted, why) {
 }
 
 /* The one entry a finished utterance takes. */
+/* BUILD 438. A REMARK IS ANSWERED, AND NOTHING IS OFFERED TO DO IT WITH.
+   3 Dec 2026. Until this build the door treated a talk route as permission to fall through into its own turn, and
+   the door's turn is where tools live. So the note it sent said "He has changed subject, so the song is put down.
+   Answer his question in ONE short sentence" - a note written for a different kind of turn - and the mouth then did
+   what a mouth with a toolbox does. Talk now has its own turn: the note names what the turn is, the route is held
+   so the funnel refuses any act, and the mouth is asked for one sentence of conversation. */
+function talkTurn(heard) {
+  const said = String(heard || '').trim();
+  if (!said) return;
+  turnRoute = 'talk';
+  try { turnClaim('the routing decision'); } catch (e) {}
+  return doorNote('He said, in his own words: ' + said + '. NOTHING IS TO BE DONE WITH THAT: the routing '
+    + 'decision found no act in it. No tool is available to you this turn and you may not call one. Answer him '
+    + 'as conversation, in one short sentence.', true);
+}
+
 function doorTurn(heard) {
   const said = String(heard || '').trim();
   if (!said) return;
@@ -1692,6 +1718,18 @@ const DECLS = [{
    They sit together now, and the table IS the dispatch, so a name cannot be declared in one place
    and unreachable in another. The corpus case `every-act-the-door-declares-can-be-called` reads
    DECLS and fails if any declared name has no handler here. */
+/* BUILD 438. WHICH ROUTE THE TURN IN FLIGHT IS ON.
+   3 Dec 2026, 12:44, Boss: "Money landed, then there was a moment I couldn't get a response on what I was saying."
+   THE TWO FAULTS WERE ONE. The routing decision returned talk, and the door then fell through into its own turn,
+   where every tool is still bound at the SESSION level (the setup frame declares googleSearch and DECLS, and a
+   socket cannot be re-declared per turn). So a remark could reach the world: at 12:41 the mouth called the lookup
+   on "Okay, that worked quite nicely" carrying turn three's question as its ask, the gate refused it, and the mouth
+   then sat 44 seconds before emitting that refusal. Silence and a wrong sentence, from one leak.
+   THE FIX IS A GATE ON THE FUNNEL, NOT A SECOND ROUTER. Every tool call already passes through dispatchToolCall,
+   so the route is held here and any call made on a talk turn is refused before a handler sees it. That is one gate
+   for everything, which is his own ruling, applied to the one place every act must cross. */
+let turnRoute = '';
+
 const ACT_HANDLERS = {
   world: handleWorldCall,
   house: handleHouseCall,
@@ -1707,6 +1745,16 @@ const ACT_HANDLERS = {
    Sending is his tap on the sheet, never a tool call (10 Nov 2026). */
 function dispatchToolCall(call) {
   const name = String((call && call.name) || '');
+  /* BUILD 438. A TURN WITH NOTHING TO DO OFFERS NO ACT, SO NO ACT MAY RUN ON IT.
+     The routing decision already said there was nothing to be done with what he said. A model that then reaches
+     for a tool is not being helpful, it is answering a different question from the one that was read, and on 3 Dec
+     that is exactly how a remark about the door being quiet turned into a lookup carrying the previous turn's
+     question. So the call is refused here, where every act must cross, and the refusal is a fact in the record. */
+  if (turnRoute === 'talk') {
+    logLine('route.talk.refused', 'the routing decision found nothing to do this turn, so no act is offered · '
+      + name, { level: 'warn', target: 'route' });
+    return refuseCall(call);
+  }
   const fn = ACT_HANDLERS[name];
   if (typeof fn !== 'function') return refuseCall(call);
   return fn(call);
@@ -9497,6 +9545,9 @@ function attributeEngine(text) {
 }
 
 function endTurn(reason) {
+  /* BUILD 438. A ROUTE BELONGS TO ONE TURN. Left standing, a talk turn would go on refusing acts in the turn after
+     it, which is the same fault in the other direction and harder to see. */
+  turnRoute = '';
   mouthSpokeForTurn = false;   // build 410: the next turn earns its own first word
   if (!curTurn) return null;
   curTurn.state_after = doorStateLabel();
@@ -12679,6 +12730,22 @@ function armSilenceWatch(heard) {
     // Nudging here is what produced "I'm still with you, Boss. Is there anything else..." on 10 Nov.
     if (correctedThisTurn || hiddenHold) {
       logLine('turn.silent.held', 'the door chose to say nothing this turn', { level: 'info', target: 'turn' });
+      return;
+    }
+    /* BUILD 438. ON A TALK TURN, A SILENCE IS THE DOOR'S TO FILL.
+       3 Dec 2026, 12:44, Boss: "there was a moment I couldn't get a response on what I was saying." At 12:41:00 he
+       said "Okay, that worked quite nicely", the turn was forwarded to the mouth, and NOTHING came back: the stale
+       watch fired at 8, 9 and 10 seconds, the turn was recorded silent, and the first sound reached him 44 seconds
+       after the note. A nudge that asks a silent mouth for words is no floor at all, because the thing that is
+       broken is the thing being asked. So on a talk turn the door writes the line itself, on his screen and as an
+       owed line for the mouth, and it says what actually happened rather than inventing an answer. Silence is the
+       one failure he cannot forgive, because it looks like the door died. */
+    if (turnRoute === 'talk') {
+      const line = 'Boss, I heard you, and nothing came back on that one.';
+      logLine('route.talk.floor', 'the mouth said nothing on a talk turn, so the door answered itself · '
+        + String(heard).slice(0, 70), { level: 'warn', target: 'route' });
+      try { addTurn('engine', line); } catch (e) {}
+      try { doorNote('Say exactly this, in one line, and nothing else: "' + line + '"', true); } catch (e) {}
       return;
     }
     silenceNudges++;
