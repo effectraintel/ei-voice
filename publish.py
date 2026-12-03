@@ -63,6 +63,17 @@ def main():
             d["latest"] = max(d["latest"], n); d["updated"] = at
         json.dump(d, open(path, "w"), indent=1)
 
+    # 4. build.txt, AND THIS IS THE ONE THAT WAS MISSING.
+    # 3 Dec 2026, 12:50, found by watching a live run on build 438: the door's own update check reads
+    # build.txt (a three-byte file, so an open does not download the page twice), and it logged
+    # "latest is 429, this door is 438" on every load. Nothing in this script ever wrote that file, so it had
+    # been stuck at 429 since whoever wrote it last. The consequence is worse than a wrong log line: an older
+    # page that asks build.txt to see whether to hand over is told 429, and 429 is behind it, so it never hands
+    # over and the person keeps running an old door believing it is current. The version list was right and the
+    # door's own hand-over was blind, which is the same split this script was written to close.
+    with open(os.path.join(HERE, "build.txt"), "w") as f:
+        f.write(str(n) + "\n")
+
     print("published %d at %s · v%d.html · note %s" % (n, at, n, "read" if body else "NOT FOUND"))
 
 if __name__ == "__main__":
