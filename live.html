@@ -612,8 +612,8 @@
 const FN = 'https://base44.app/api/apps/6a9992461f0a08877ba0f3a1/functions/eiLiveToken';
 const VOICES = ['Kore', 'Charon', 'Puck', 'Zephyr', 'Leda', 'Fenrir'];
 
-const BUILD = '2026-12-03T13:12';
-const BUILD_NO = 440;
+const BUILD = '2026-12-03T13:22';
+const BUILD_NO = 441;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -1342,7 +1342,29 @@ async function heardFlush(why) {
         logLine('lake.no.match', 'not one of the lake intents, so the door answers as before · '
           + String(acted).slice(0, 50), { level: 'info', target: 'lake' });
       }
-      if (claims) {
+      /* BUILD 441. A QUESTION IS SPOKEN, NEVER SHELVED.
+         3 Dec 2026, 13:06, live on 440: "What can you tell me about my financial data?" came back as an ask, and
+         the door wrote the QUESTION onto the shelf as a money card - "Are you looking for your current bank
+         balances, recent account activity, or upcoming..." - then told the mouth to say "It is on your shelf,
+         Boss." The shelf-claim guard stripped that sentence, it was the whole line, so the turn closed with no
+         words in it and the screen went blank while the voice said it. Boss: "weird to see it on my shelf like
+         that. It's fine. It doesn't really tell me anything."
+         THE CAUSE WAS ONE BRANCH SERVING TWO OUTCOMES. Build 432's `claims` is true for an ask AND for a
+         resolved answer, so both wrote a card and both pointed at the shelf. A resolved answer has something to
+         shelve. A question does not: it is the one thing that belongs in the voice, because it is asked OF him
+         and it is waiting for him to speak. So the ask is taken first, nothing is written, and the question the
+         lake wrote IS the line he hears. */
+      if (lakeAsks && !lakeResolved) {
+        const q = String((m && m.question) || '').trim();
+        logLine('lake.asked', 'the lake named the question, so it is spoken and nothing is shelved \u00b7 '
+          + q.slice(0, 90), { level: 'info', target: 'lake' });
+        turnBegin(acted);
+        try { turnClaim('the routing decision'); } catch (e) {}
+        try { mouthLicence('the lake asked a question'); } catch (e) {}
+        if (q) return doorNote('Say exactly this, in one line, and nothing else: "' + q + '"', true);
+        return;
+      }
+      if (lakeResolved) {
         /* BUILD 432. THE CARD IS WRITTEN FIRST, AND ITS ANSWER IS AWAITED, BEFORE THE MOUTH IS TOLD ANYTHING.
            "It is on your shelf" is then true by construction and needs no guard, and nothing about his money
            is said aloud. A write that fails is never spoken as a success. */

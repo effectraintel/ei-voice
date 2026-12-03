@@ -2,6 +2,16 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 441,
+   "at": "2026-12-03T13:22",
+   "file": "v441.html",
+   "title": "a question is spoken, never shelved",
+   "summary": "an ask now has its own branch: it writes no money card, never points at the shelf, and the question the lake wrote is the line he hears, so a clarifying question reaches his ear instead of landing on the shelf and blanking the screen.",
+   "detail": [
+    "BUILD 441. A QUESTION IS SPOKEN, NEVER SHELVED.\n         3 Dec 2026, 13:06, live on 440: \"What can you tell me about my financial data?\" came back as an ask, and\n         the door wrote the QUESTION onto the shelf as a money card - \"Are you looking for your current bank\n         balances, recent account activity, or upcoming...\" - then told the mouth to say \"It is on your shelf,\n         Boss.\" The shelf-claim guard stripped that sentence, it was the whole line, so the turn closed with no\n         words in it and the screen went blank while the voice said it. Boss: \"weird to see it on my shelf like\n         that. It's fine. It doesn't really tell me anything.\"\n         THE CAUSE WAS ONE BRANCH SERVING TWO OUTCOMES. Build 432's `claims` is true for an ask AND for a\n         resolved answer, so both wrote a card and both pointed at the shelf. A resolved answer has something to\n         shelve. A question does not: it is the one thing that belongs in the voice, because it is asked OF him\n         and it is waiting for him to speak. So the ask is taken first, nothing is written, and the question the\n         lake wrote IS the line he hears."
+   ]
+  },
+  {
    "n": 440,
    "at": "2026-12-03T13:12",
    "file": "v440.html",
