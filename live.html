@@ -612,8 +612,8 @@
 const FN = 'https://base44.app/api/apps/6a9992461f0a08877ba0f3a1/functions/eiLiveToken';
 const VOICES = ['Kore', 'Charon', 'Puck', 'Zephyr', 'Leda', 'Fenrir'];
 
-const BUILD = '2026-12-03T12:26';
-const BUILD_NO = 436;
+const BUILD = '2026-12-03T12:47';
+const BUILD_NO = 437;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -1366,6 +1366,28 @@ async function heardFlush(why) {
         }
         const line = decl || pointer;
         return doorNote('Say exactly this, in one line, and nothing else: "' + line + '"', true);
+      }
+      /* BUILD 437. EVERYTHING GOES THROUGH THE ROUTING DECISION, AND AN UNMAPPED ACT IS NOT THE DOOR'S TURN.
+         3 Dec 2026, 12:32 and again 12:34, Boss: "Everything goes through the routing decision. Routing decision
+         itself can be a lookup." / "everything goes through the routing decision as I said."
+         THE FAULT THIS REPLACES. This is where the seam had two deciders. moneyAsk was asked, and when it said
+         none the door logged lake.no.match and fell through to turnBegin/doorTurn, where the contracts route
+         decided a second time and the world was searched. Two deciders, and the second one had no gate at all -
+         which is how the flight fare and the migrant-boat news got through while money was refusing properly.
+         So the reading now returns a route and the door has nothing left to decide. Three of the four land here
+         or in the branch above; only 'talk' is allowed past, because a sentence that asked for nothing is a
+         sentence to answer, and refusing it would be the door answering a question nobody asked.
+         NOTHING IS SEARCHED ON AN UNMAPPED ACT, and nothing is shelved: a card saying no action can be performed
+         is noise on a shelf that is meant to hold answers. */
+      if (String((m && m.route) || '') === 'unmapped') {
+        const line = String((m && m.declaration) || '').trim();
+        logLine('route.unmapped', 'the routing decision refused the act, so nothing is searched · '
+          + String(acted).slice(0, 70), { level: 'info', target: 'route' });
+        turnBegin(acted);
+        try { turnClaim('the routing decision'); } catch (e) {}
+        try { mouthLicence('the routing decision refused the act'); } catch (e) {}
+        if (line) return doorNote('Say exactly this, in one line, and nothing else: "' + line + '"', true);
+        return;
       }
     } catch (e) {
       logLine('lake.fail', String((e && e.message) || e), { level: 'warn', target: 'lake' });

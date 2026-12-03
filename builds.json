@@ -2,6 +2,16 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 437,
+   "at": "2026-12-03T12:47",
+   "file": "v437.html",
+   "title": "everything goes through the routing decision",
+   "summary": "the reading now returns the route itself, act, ask, unmapped or talk, so the door has nothing left to decide; an unmapped act speaks the no-action sentence and nothing is searched, and a remark is answered as conversation.",
+   "detail": [
+    "BUILD 437. EVERYTHING GOES THROUGH THE ROUTING DECISION, AND AN UNMAPPED ACT IS NOT THE DOOR'S TURN.\n         3 Dec 2026, 12:32 and again 12:34, Boss: \"Everything goes through the routing decision. Routing decision\n         itself can be a lookup.\" / \"everything goes through the routing decision as I said.\"\n         THE FAULT THIS REPLACES. This is where the seam had two deciders. moneyAsk was asked, and when it said\n         none the door logged lake.no.match and fell through to turnBegin/doorTurn, where the contracts route\n         decided a second time and the world was searched. Two deciders, and the second one had no gate at all -\n         which is how the flight fare and the migrant-boat news got through while money was refusing properly.\n         So the reading now returns a route and the door has nothing left to decide. Three of the four land here\n         or in the branch above; only 'talk' is allowed past, because a sentence that asked for nothing is a\n         sentence to answer, and refusing it would be the door answering a question nobody asked.\n         NOTHING IS SEARCHED ON AN UNMAPPED ACT, and nothing is shelved: a card saying no action can be performed\n         is noise on a shelf that is meant to hold answers."
+   ]
+  },
+  {
    "n": 436,
    "at": "2026-12-03T12:26",
    "file": "v436.html",
