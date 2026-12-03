@@ -648,8 +648,8 @@ function reciteActs(list) {
   return lead + parts.join('; ') + tail + '. Nothing is being done.';
 }
 
-const BUILD = '2026-12-03T15:12';
-const BUILD_NO = 445;
+const BUILD = '2026-12-03T15:20';
+const BUILD_NO = 446;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -1416,6 +1416,27 @@ async function heardFlush(why) {
         try { turnClaim('the routing decision'); } catch (e) {}
         try { mouthLicence('the list of acts'); } catch (e) {}
         return doorNote('Say exactly this, in one line, and nothing else: "' + said + '"', true);
+      }
+      /* BUILD 446. THE CAPABILITY QUESTION IS ANSWERED BY THE DOOR, FROM THE REGISTER.
+         Boss, 3 Dec 2026 15:04: "It only makes sense to answer it as an act. That we can control the same way as the
+         other..." So it goes through the same gate as everything else and the DOOR speaks the answer, built from
+         the rows the register actually answers. The mouth is never asked, which is the whole point: its five tool
+         declarations are what recited "share a song, look up the weather, create a payment request", and no
+         sentence in a brief can out-argue a structure the model can see. Nothing here is written by hand - each
+         name is a row's own `act`, so a row added or retired changes this line with no build. */
+      if (String((m && m.intent) || '') === 'capability.list') {
+        const caps = Array.isArray(m && m.capabilities) ? m.capabilities : [];
+        const names = caps.map((c) => String((c && c.act) || '').trim()).filter(Boolean);
+        const line = names.length
+          ? 'Boss, the door holds ' + names.length + (names.length === 1 ? ' act' : ' acts') + ' today: '
+            + names.join('; ') + '. Everything else is unmapped, and an unmapped act gets an honest no.'
+          : 'Boss, the register names no act I can answer with, so nothing is being done.';
+        logLine('route.capability', 'the door answered what it can do from the register, not from its tools · '
+          + names.join(' | ').slice(0, 140), { level: 'info', target: 'route' });
+        turnBegin(acted);
+        try { turnClaim('the routing decision'); } catch (e) {}
+        try { mouthLicence('the door listed its registered acts'); } catch (e) {}
+        return doorNote('Say exactly this, in one line, and nothing else: "' + line + '"', true);
       }
       if (lakeAsks && !lakeResolved) {
         const q = String((m && m.question) || '').trim();
