@@ -99,6 +99,7 @@ if (moneyCard) {
 
 /* the view must actually draw the breakdown, not merely receive it */
 check('the card view renders a breakdown', /d\.breakdown/.test(src) && /the breakdown/i.test(src));
+check('the cut is rendered as a date, not an epoch number', /whenCut\(/.test(src) && /one\.k === 'as_at'/.test(src));
 
 console.log('\n' + (fails ? fails + ' FAILED' : 'ALL PASSED'));
 process.exit(fails ? 1 : 0);

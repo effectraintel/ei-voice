@@ -613,7 +613,7 @@ const FN = 'https://base44.app/api/apps/6a9992461f0a08877ba0f3a1/functions/eiLiv
 const VOICES = ['Kore', 'Charon', 'Puck', 'Zephyr', 'Leda', 'Fenrir'];
 
 const BUILD = '2026-12-02T18:05';
-const BUILD_NO = 433;
+const BUILD_NO = 434;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -13051,7 +13051,7 @@ function openFact(it) {
       kk.textContent = String(one.k);
       kk.style.cssText = 'color:#9d9284;word-break:break-word';
       const vv = document.createElement('span');
-      vv.textContent = String(one.v);
+      vv.textContent = one.k === 'as_at' ? whenCut(one.v) : String(one.v);
       vv.style.cssText = 'color:#e8dfcc;text-align:right;white-space:nowrap';
       row.appendChild(kk); row.appendChild(vv);
       wrap.appendChild(row);
@@ -13897,6 +13897,21 @@ function clockNow() {
 function whenAt(iso) {
   try { return new Date(iso).toLocaleTimeString('en-ZA', { hour: '2-digit', minute: '2-digit', hour12: false }); }
   catch (e) { return String(iso || ''); }
+}
+
+/* BUILD 434. A CUT IS A DATE, NOT A NUMBER. The lake hands a TIMESTAMP back as epoch seconds, and the first
+   version of the breakdown printed it raw, so the row read "as_at 1.7962284E9" - a number no reader can
+   place, sitting under a sentence that already says "02 Dec 2026 16:20 UTC". Same rule the function's own
+   when() uses: above 1e8 the value is seconds since the epoch. Below it, the value is left exactly as the
+   record gave it, because inventing a date for a value that is not one would be worse than the raw number. */
+function whenCut(v) {
+  const n = Number(v);
+  if (!isFinite(n) || n <= 1e8) return String(v);
+  const d = new Date(n * 1000);
+  const m = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const p = (x) => String(x).padStart(2, '0');
+  return p(d.getUTCDate()) + ' ' + m[d.getUTCMonth()] + ' ' + d.getUTCFullYear()
+    + ' ' + p(d.getUTCHours()) + ':' + p(d.getUTCMinutes()) + ' UTC';
 }
 
 /* BUILD 375. THE SHELVE BUTTON. A lookup is held against the answer it belongs to, and he puts it on his shelf
