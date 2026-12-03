@@ -630,7 +630,15 @@ function reciteActs(list) {
      SO: the note is a NOUN PHRASE (the reader is told so, and that is the contract), and the door speaks it inside
      its own frame - "I read that as asking for ..." - so what he hears is a reading he can correct, never a label
      the door appears to have decided. The reader's own words stay in the act.list line, where the log keeps them. */
-  const items = (list || []).filter(Boolean);
+  /* BUILD 448. A REMARK IS NOT SOMETHING THE DOOR READS BACK.
+     Boss, 3 Dec 2026 15:27: "I want to prevent a read back in conversation... the engine will sound dumb..." and
+     that morning: "Always read back before executing a command for now." So the line is: read back before executing
+     a command, say NOTHING back about a remark. What he heard on 447 was "first a remark, nothing to do; then asking
+     for the weather in ballito, which the door has no act for" - half the sentence was the door narrating that his
+     remark was a remark, and a breath of two remarks got the same ceremony. A conversational act is now dropped from
+     the recital entirely, and a breath of nothing but remarks is answered as conversation with no recital at all. */
+  const items = (list || []).filter((x) => x && String((x && x.route) || 'talk') !== 'talk');
+  if (!items.length) return '';
   const one = items.length === 1;
   const order = ['first', 'then', 'then', 'then', 'then', 'then'];
   const anyUnmapped = items.some((x) => String((x && x.route) || 'talk') === 'unmapped');
@@ -648,8 +656,8 @@ function reciteActs(list) {
   return lead + parts.join('; ') + tail + '. Nothing is being done.';
 }
 
-const BUILD = '2026-12-03T15:34';
-const BUILD_NO = 447;
+const BUILD = '2026-12-03T15:42';
+const BUILD_NO = 448;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -1483,9 +1491,13 @@ async function heardFlush(why) {
         try { mouthLicence('the door listed its registered acts'); } catch (e) {}
         return doorNote('Say exactly this, in one line, and nothing else: "' + line + '"', true);
       }
-      const holdsUnmapped = actList.some((x) => String((x && x.route) || '') === 'unmapped');
-      if (actList.length > 1 || holdsUnmapped) {
-        const said = reciteActs(actList);
+      /* BUILD 448. A BREATH OF REMARKS IS A CONVERSATION, NOT A TURN TO CLOSE.
+         The recital used to fire on count alone, so two remarks in one breath were read back to him as two remarks.
+         It now fires only on what is NOT conversational: one real act the door cannot do, or several real acts. */
+      const realActs = actList.filter((x) => String((x && x.route) || 'talk') !== 'talk');
+      const holdsUnmapped = realActs.some((x) => String((x && x.route) || '') === 'unmapped');
+      if (realActs.length > 1 || holdsUnmapped) {
+        const said = reciteActs(realActs);
         logLine('act.recite', said, { level: 'info', target: 'act' });
         turnBegin(acted);
         try { turnClaim('the routing decision'); } catch (e) {}

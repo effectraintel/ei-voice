@@ -2,6 +2,16 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 448,
+   "at": "2026-12-03T15:42",
+   "file": "v448.html",
+   "title": "a remark is never read back, so conversation sounds like conversation",
+   "summary": "the recital drops every conversational act and a breath of only remarks gets no recital at all, while a real act the door cannot do is still read back on its own.",
+   "detail": [
+    "BUILD 448. A REMARK IS NOT SOMETHING THE DOOR READS BACK.\n     Boss, 3 Dec 2026 15:27: \"I want to prevent a read back in conversation... the engine will sound dumb...\" and\n     that morning: \"Always read back before executing a command for now.\" So the line is: read back before executing\n     a command, say NOTHING back about a remark. What he heard on 447 was \"first a remark, nothing to do; then asking\n     for the weather in ballito, which the door has no act for\" - half the sentence was the door narrating that his\n     remark was a remark, and a breath of two remarks got the same ceremony. A conversational act is now dropped from\n     the recital entirely, and a breath of nothing but remarks is answered as conversation with no recital at all."
+   ]
+  },
+  {
    "n": 447,
    "at": "2026-12-03T15:34",
    "file": "v447.html",
