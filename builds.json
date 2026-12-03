@@ -2,6 +2,16 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 444,
+   "at": "2026-12-03T15:02",
+   "file": "v444.html",
+   "title": "the silence floor judges by what he heard, and looks again",
+   "summary": "the floor stood down because the door had ASKED the mouth for words, treating a directive as an answer, and it only ever fired once. It now stands down only for a real lookup, a note too young to call silence, or sound that actually reached his ear, and a refused watch looks up to six more times.",
+   "detail": [
+    "BUILD 444. THE FLOOR JUDGES BY WHAT HE HEARD, NOT BY WHAT THE DOOR ISSUED.\n     3 Dec 2026, 14:47, Boss: \"Stuck\". At 14:47:01 he finished a remark, the note went at 14:47:10, and at 14:47:13\n     this function stood the floor down with \"the door is already answering this turn\". The mouth never produced a\n     word. Nothing was written for five minutes.\n     THE OLD FIRST LINE WAS `if (directiveOpen) return false`, and its comment gave the fault away: \"the door asked\n     for words and has not had them\". A directive is what the door ISSUED. It is not what he HEARD. And the second\n     blocker, `if (owner || answered) return false`, is the same mistake in another coat: a turn the routing decision\n     claimed is assumed answered, so the floor stands down for a claim.\n     BUILD 410 ALREADY SETTLED THIS ONE LAYER DOWN, in its own words: a sound that arrived is not a word he heard.\n     The record was being stamped by frames that never played and asserted a delivery that did not happen. This is\n     the same fault one level up, so the same answer applies: ASK THE EVIDENCE. Three things may hold the floor, and\n     all three are facts rather than intentions - the note is too young to call it silence, a real lookup is running,\n     or something actually reached his ear since the door asked. A flag records an intention; only heardAt records\n     an arrival, and it is written where a frame plays, never where a directive opens."
+   ]
+  },
+  {
    "n": 443,
    "at": "2026-12-03T14:52",
    "file": "v443.html",

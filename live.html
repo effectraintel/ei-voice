@@ -632,8 +632,8 @@ function reciteActs(list) {
   return 'Boss, I read ' + list.length + ' things in that: ' + parts.join('; ') + '. Nothing is being done.';
 }
 
-const BUILD = '2026-12-03T14:52';
-const BUILD_NO = 443;
+const BUILD = '2026-12-03T15:02';
+const BUILD_NO = 444;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -12768,15 +12768,26 @@ function doorPatience(v) {
    never answered. The clue he gave is exact: the break sits with the "Go on, Boss" line, because that line is this
    same watch firing, and it fired again over his answer. */
 function silenceNudgeAllowed(v) {
-  if (directiveOpen) return false;                                          // the door asked for words and has not had them
-  if (lastNoteSentAt && Date.now() - lastNoteSentAt < 6000) return false;    // a note is still being answered
-  const owner = String((v && v.owner) || '');
-  const answered = !!(v && v.answered);
-  const searching = !!(v && v.searching);
-  const speaking = !!(v && v.speaking);
-  const inflight = !!(v && v.turnInFlight);
-  if (owner || answered) return false;      // someone owns this turn; a nudge competes with a real answer
-  if (searching || speaking || inflight) return false;
+  /* BUILD 444. THE FLOOR JUDGES BY WHAT HE HEARD, NOT BY WHAT THE DOOR ISSUED.
+     3 Dec 2026, 14:47, Boss: "Stuck". At 14:47:01 he finished a remark, the note went at 14:47:10, and at 14:47:13
+     this function stood the floor down with "the door is already answering this turn". The mouth never produced a
+     word. Nothing was written for five minutes.
+     THE OLD FIRST LINE WAS `if (directiveOpen) return false`, and its comment gave the fault away: "the door asked
+     for words and has not had them". A directive is what the door ISSUED. It is not what he HEARD. And the second
+     blocker, `if (owner || answered) return false`, is the same mistake in another coat: a turn the routing decision
+     claimed is assumed answered, so the floor stands down for a claim.
+     BUILD 410 ALREADY SETTLED THIS ONE LAYER DOWN, in its own words: a sound that arrived is not a word he heard.
+     The record was being stamped by frames that never played and asserted a delivery that did not happen. This is
+     the same fault one level up, so the same answer applies: ASK THE EVIDENCE. Three things may hold the floor, and
+     all three are facts rather than intentions - the note is too young to call it silence, a real lookup is running,
+     or something actually reached his ear since the door asked. A flag records an intention; only heardAt records
+     an arrival, and it is written where a frame plays, never where a directive opens. */
+  if (lastNoteSentAt && Date.now() - lastNoteSentAt < 6000) return false;   // too young to be called silence
+  if (v && v.searching) return false;                                      // a real lookup is still running
+  const since = Math.max(lastNoteSentAt || 0, directiveAt || 0);
+  /* A FRAME THE GATE HELD IS NOT A WORD HE HEARD, which is why unheardAt is deliberately NOT read here. If the
+     mouth produced sound and none of it reached him, the turn is still silent and the floor is still his. */
+  if (since && heardAt > since) return false;                              // sound reached him: let it finish
   return true;
 }
 
@@ -12812,16 +12823,30 @@ function engineSpokeNow() {
 function armSilenceWatch(heard) {
   if (silenceWatch) clearTimeout(silenceWatch);
   silenceAt = Date.now();
-  silenceWatch = setTimeout(() => {
+  /* BUILD 444. A FLOOR THAT IS REFUSED ONCE MUST LOOK AGAIN, OR IT IS NOT A FLOOR.
+     The same 14:47 turn proves it: the note went nine seconds into the turn, the guard's own six-second recency
+     check made the watch's ONLY shot too early, and because a refused watch simply returned, nothing ever looked
+     again. One shot that is refused is the same as no shot at all. So the watch now looks up to six times, two
+     seconds apart, and each refusal says plainly that nothing has reached him yet rather than claiming the door is
+     answering. It is bounded because an unbounded floor is a nudge loop, and he left the loop behind. */
+  let looks = 0;
+  const lookAgain = (ms) => {
+    if (looks >= 6) return;
+    looks++;
+    silenceWatch = setTimeout(look, ms);
+  };
+  const look = () => {
     silenceWatch = null;
-    if (Date.now() - silenceAt < 2400) return;                       // something moved on already
+    if (Date.now() - silenceAt < 2400) { lookAgain(1200); return; }   // something moved on already
     if (hiddenHold) return;
     /* BUILD 371. A TURN THE DOOR OWNS IS NOT SILENCE. */
     let owned = '';
     try { owned = String(TURN.owner || ''); } catch (e) {}
     if (!silenceNudgeAllowed({ owner: owned, answered: !!(TURN && TURN.answeredAt),
       searching: !!doorSearching, speaking: !!speaking, turnInFlight: !!turnInFlight })) {
-      logLine('turn.nudge.held', 'the door is already answering this turn, so it is not nudged', { level: 'info', target: 'turn' });
+      logLine('turn.nudge.held', 'nothing has reached him since the note, so the floor looks again',
+        { level: 'info', target: 'turn' });
+      lookAgain(2000);
       return;
     }
     if (typeof ws === 'undefined' || !ws || ws.readyState !== 1) return;
@@ -12858,7 +12883,8 @@ function armSilenceWatch(heard) {
           + 'Reply to what he said in one short line. Do not mention this note.)' }] }], turnComplete: true },
       }));
     } catch (e) { /* one more silence is no worse than the first */ }
-  }, doorPatience({ searching: !!doorSearching }));
+  };
+  silenceWatch = setTimeout(look, doorPatience({ searching: !!doorSearching }));
 }
 
 /* Build 241. What the shelf reader offered, against what the page is holding. Only cards whose kind comes
