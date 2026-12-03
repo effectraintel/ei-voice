@@ -656,8 +656,8 @@ function reciteActs(list) {
   return lead + parts.join('; ') + tail + '. Nothing is being done.';
 }
 
-const BUILD = '2026-12-03T17:35';
-const BUILD_NO = 450;
+const BUILD = '2026-12-03T20:20';
+const BUILD_NO = 451;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -1368,6 +1368,7 @@ async function heardFlush(why) {
       + '" \u00b7 transcript "' + String(gemText).slice(0, 110) + '"',
       { level: 'info', target: 'hear', from: heardFrom || 'unknown',
         ear: String(earSettled).slice(0, 400), gemini: String(gemText).slice(0, 400),
+        probe: (probeAt && Date.now() - probeAt < 8000) ? String(probeText).slice(0, 400) : '',
         heard: heard.slice(0, 400) });
   }
   heardFrom = ''; earSettled = ''; gemText = '';
@@ -4352,6 +4353,8 @@ async function openDoor() {
       } catch (e) {}
       ws = null;
     }
+    /* BUILD 451. The probe opens beside the door, not instead of it. */
+    try { probeOpen(d); } catch (e) {}
     const sock = new WebSocket(d.ws + '?access_token=' + encodeURIComponent(d.token));
     ws = sock;
     sock.onopen = () => {
@@ -16320,6 +16323,96 @@ function earPcm(float32) {
   try { earWs.send(i16.buffer); } catch (e) { earPend.push({ b: i16.buffer, e: sessionEpoch }); }
 }
 
+/* BUILD 451. THE THIRD ROUTE: A TRANSCRIPTION-ONLY SESSION BESIDE THE EAR.
+   Boss, 3 Dec 2026 20:06: "I'm leaning towards the 3rd, but we have the metrics now that explain the route
+   cause, will we loose that?" Then 20:09: "Ok let's do it".
+
+   THE METRICS ARE NOT LOST, and that is why this shape was chosen. Build 347's early return is untouched, so the
+   ear keeps the microphone and every ear.words, ear.stab, ear.vad and ear.stream line keeps flowing. The probe is
+   an ADDITION beside it: the same frames go to a second session that can only transcribe.
+
+   WHY IT CANNOT BECOME A SECOND DECIDER, which is the whole risk of touching the audio path:
+     - automaticActivityDetection is DISABLED, so the model can never decide that he finished a turn;
+     - the model is a transcribe-only live model, and measured on 3 Dec it emitted no audio at all;
+     - its words are logged and NEVER handed to heardFragment or heardSettle, so they cannot reach a turn.
+   Nothing here is read by the door. It is an instrument, and the test asserts exactly that.
+
+   THE BOUNDARY IT NEEDS, measured rather than guessed: with activity detection disabled and no activityStart,
+   the transcribe model returned nothing at all; with the activityStart/activityEnd pair around the same audio it
+   returned the whole utterance. So the probe is given the same boundary the ear was given.
+
+   THE HONEST LIMIT: the probe's reading usually lands a moment AFTER the door's turn has flushed, so `probe` in
+   hear.source is only filled when it arrived within the last eight seconds. Both readings carry their own line and
+   their own time, so alignment is done from the trace, never assumed. */
+let probeWs = null, probeReady = false, probeTurn = false, probeText = '', probeAt = 0, probeSilent = 0;
+function probeOpen(d) {
+  try {
+    const p = (d && d.probe) || null;
+    if (!p || !p.token || !p.ws) {
+      logLine('hear.probe.off', 'no probe token was minted, so only the ear is listening this session',
+        { level: 'warn', target: 'hear' });
+      return;
+    }
+    const s = new WebSocket(p.ws + '?access_token=' + encodeURIComponent(p.token));
+    probeWs = s;
+    s.onopen = () => {
+      if (probeWs !== s) return;
+      try {
+        s.send(JSON.stringify({ setup: {
+          model: 'models/' + p.model,
+          inputAudioTranscription: {},
+          realtimeInputConfig: { automaticActivityDetection: { disabled: true } },
+        } }));
+      } catch (e) { probeWs = null; }
+    };
+    s.onmessage = async (ev) => {
+      if (probeWs !== s) return;
+      let txt = typeof ev.data === 'string' ? ev.data : '';
+      if (!txt && ev.data && typeof ev.data.text === 'function') { try { txt = await ev.data.text(); } catch (e) { return; } }
+      if (!txt) return;
+      let m; try { m = JSON.parse(txt); } catch (e) { return; }
+      if (m.setupComplete) {
+        probeReady = true;
+        logLine('hear.probe.open', 'the probe is listening beside the ear \u00b7 ' + p.model,
+          { level: 'info', target: 'hear', model: p.model });
+        return;
+      }
+      if (m.error) {
+        logLine('hear.probe.fail', JSON.stringify(m.error).slice(0, 200), { level: 'warn', target: 'hear' });
+        probeWs = null; try { s.close(); } catch (e) {}
+        return;
+      }
+      const sc = m.serverContent;
+      if (!sc || !sc.inputTranscription || !sc.inputTranscription.text) return;
+      const t = String(sc.inputTranscription.text).trim();
+      if (!t) return;
+      probeText = t; probeAt = Date.now();
+      logLine('hear.probe', t, { level: 'info', target: 'hear', probe: t, at_ms: probeAt });
+    };
+    s.onerror = () => { logLine('hear.probe.fail', 'the probe socket errored', { level: 'warn', target: 'hear' }); probeWs = null; };
+    s.onclose = () => { if (probeWs === s) probeWs = null; };
+  } catch (e) { probeWs = null; }
+}
+function probePcm(i16, voiced) {
+  try {
+    const s = probeWs;
+    if (!s || !probeReady || s.readyState !== 1) return;
+    const now = Date.now();
+    if (voiced && !probeTurn) { probeTurn = true; s.send(JSON.stringify({ realtimeInput: { activityStart: {} } })); }
+    if (probeTurn) {
+      const bytes = new Uint8Array(i16.buffer, i16.byteOffset, i16.byteLength);
+      let bin = '';
+      for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+      s.send(JSON.stringify({ realtimeInput: { audio: { data: btoa(bin), mimeType: 'audio/pcm;rate=16000' } } }));
+    }
+    if (voiced) probeSilent = now;
+    if (probeTurn && !voiced && now - probeSilent > 900) {
+      probeTurn = false;
+      s.send(JSON.stringify({ realtimeInput: { activityEnd: {} } }));
+    }
+  } catch (e) { /* a probe that breaks must never break the door */ }
+}
+
 function earFeed(data, rms, ours) {
   const now = Date.now();
   /* BUILD 360. BUILD 359 IS WITHDRAWN. It made the ear deaf while the mouth was audible, and it took the mouth's own
@@ -16340,7 +16433,9 @@ function earFeed(data, rms, ours) {
   }
   if (voiced || earSpeech) {
     if (!earOn()) earOpen();
-    earPcm(downsample(data, micCtx.sampleRate, 16000));
+    const pcm16 = downsample(data, micCtx.sampleRate, 16000);
+    earPcm(pcm16);
+    probePcm(pcm16, voiced);                 /* BUILD 451: the same frames, beside the ear, never into it */
   }
   if (earSpeech && !voiced && !earClosed && now - earLastVoiced > EAR_END_MS) {
     /* BUILD 403: a segment too short to be a word is a click, a cough or a chair. It ends here, silently, and it

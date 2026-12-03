@@ -70,6 +70,28 @@ check('the markers are cleared after a flush',
 /* the source marker must be a closed set of words, not free text */
 check('the source marker is one of ear, gemini or both', /'both'/.test(src) && /'gemini'/.test(src) && /'ear'/.test(src));
 
+
+/* BUILD 451 · THE THIRD ROUTE. A transcription-only session beside the ear, which is an instrument and must
+   never become a second decider. Boss: "I'm leaning towards the 3rd" then "Ok let's do it". */
+const probeBody = (src.match(/function probeOpen\(d\) \{[\s\S]*?\n\}/) || [''])[0];
+const probePcmBody = (src.match(/function probePcm\(i16, voiced\) \{[\s\S]*?\n\}/) || [''])[0];
+const earFeedBody = (src.match(/function earFeed\(data, rms, ours\) \{[\s\S]*?\n\}/) || [''])[0];
+
+console.log('\nTHE THIRD ROUTE · a transcriber that may never answer\n');
+check('the probe opener exists', probeBody.length > 0);
+check('the probe opens its own socket', /new WebSocket\(p\.ws/.test(probeBody));
+check('the probe asks for input transcription', /inputAudioTranscription: \{\}/.test(probeBody));
+check('the probe cannot decide a turn: activity detection disabled',
+  /automaticActivityDetection: \{ disabled: true \}/.test(probeBody));
+check('the probe is given a start boundary', /activityStart/.test(probePcmBody));
+check('the probe is given an end boundary', /activityEnd/.test(probePcmBody));
+check('THE PROBE NEVER FEEDS THE TURN', !/heardFragment\(|heardSettle\(|heardBuf/.test(probeBody + probePcmBody));
+check('the ear feeds the probe beside it', /probePcm\(pcm16, voiced\)/.test(earFeedBody));
+check('the ear still feeds itself', /earPcm\(pcm16\)/.test(earFeedBody));
+check('hear.source carries the probe reading', /probe: \(probeAt/.test(flushBody));
+check('a probe that cannot open only says so', /hear\.probe\.off/.test(src));
+check('the probe model is named, not guessed', /gemini-3\.5-transcribe-live/.test(src) || /p\.model/.test(probeBody));
+
 console.log('');
 if (fails) { console.log(fails + ' FAILED'); process.exit(1); }
 console.log('ALL PASSED');
