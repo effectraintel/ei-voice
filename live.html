@@ -656,8 +656,8 @@ function reciteActs(list) {
   return lead + parts.join('; ') + tail + '. Nothing is being done.';
 }
 
-const BUILD = '2026-12-03T22:12';
-const BUILD_NO = 456;
+const BUILD = '2026-12-03T22:35';
+const BUILD_NO = 457;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -1697,14 +1697,32 @@ function forwardHisWords(acted, why) {
    Answer his question in ONE short sentence" - a note written for a different kind of turn - and the mouth then did
    what a mouth with a toolbox does. Talk now has its own turn: the note names what the turn is, the route is held
    so the funnel refuses any act, and the mouth is asked for one sentence of conversation. */
+/* BUILD 457. THE NOTE ON A REMARK TELLS THE MOUTH TO ANSWER.
+   Boss, 3 Dec 2026 22:23: "I kept on talking... then after a while the voice went quiet." He was right and the cause
+   was not the ear, not the probe, and not the silence.
+   THE MEASUREMENT, build 456 run 20:16-20:22: EIGHT mouth.diverged in six minutes, every one the same shape. The note
+   sent to the mouth read "He said, in his own words: <his words>. NOTHING IS TO BE DONE WITH THAT: the routing decision
+   found no act in it. No tool is available to you this turn and you may not call one. Answer him as conversation, in
+   one short sentence." and the mouth answered "That is correct, Boss.", "I understand, Boss.", "I have that noted,
+   Boss.", "Thank you for clarifying, Boss." Six different acknowledgements across eight turns, never an answer.
+   WHY: the note carried the DOOR's verdict about the turn. A verdict is the door's business, and the mouth was handed
+   "nothing is to be done", in capitals, ahead of the instruction to answer, so it obeyed the verdict. The brief said the
+   same thing a second time ("nothing is to be done with what he said"), so the mouth heard it twice.
+   WHAT CHANGED, both places, one principle: a note names what the turn is and what to do with it, and never carries the
+   routing decision's reasoning. The remark note now says what the turn is (a remark, not a request), what to do (reply
+   to what he said, in one or two short sentences, in its own words) and keeps the tool fence whole. The brief now
+   separates having nothing to DO from having something to SAY.
+   WHAT DID NOT CHANGE: the route is still held so the funnel refuses any act, the turn is still claimed for the routing
+   decision, and no tool is reachable on a talk turn. This build changes what the mouth is told, not what it may do.
+   Boss's own rule kept whole: a remark is never read back. Answering a remark is not reading it back. */
 function talkTurn(heard) {
   const said = String(heard || '').trim();
   if (!said) return;
   turnRoute = 'talk';
   try { turnClaim('the routing decision'); } catch (e) {}
-  return doorNote('He said, in his own words: ' + said + '. NOTHING IS TO BE DONE WITH THAT: the routing '
-    + 'decision found no act in it. No tool is available to you this turn and you may not call one. Answer him '
-    + 'as conversation, in one short sentence.', true);
+  return doorNote('He said, in his own words: ' + said + '. That is a remark he made to you, not a request '
+    + 'for anything. Reply to what he said, in one or two short sentences, in your own words. No tool is '
+    + 'available to you this turn and you may not call one.', true);
 }
 
 function doorTurn(heard) {
@@ -2100,8 +2118,8 @@ const BRIEF = NO_CLAIM + ONE_LINE +
      reading of a sentence. When the note in front of it names an act, that act is its to perform; when the note
      names none, nothing is to be done and it answers from what it already knows. */
   'You have no acts of your own. The door reads what he said and tells you what is to be done, in the note in '
-  + 'front of you: when the note gives you an act, that act is yours to perform; when it gives you none, nothing '
-  + 'is to be done with what he said and you answer him from what you already know. Never decide for yourself '
+  + 'front of you: when the note gives you an act, that act is yours to perform; when it gives you none there is '
+  + 'nothing to DO, and there is still something to SAY: answer him from what you already know. Never decide for yourself '
   + 'that something should be looked up, made, sent or paid, and never reach for a tool because a sentence '
   + 'sounds like it wants one. '
   + 'Never offer, list, advertise or promise a capability, and never claim an ability the door has '
