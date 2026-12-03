@@ -657,7 +657,7 @@ function reciteActs(list) {
 }
 
 const BUILD = '2026-12-03T20:52';
-const BUILD_NO = 453;
+const BUILD_NO = 455;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -1274,13 +1274,15 @@ function heardFragment(text) {
 /* BUILD 447. THE SETTLE WINDOW. A committed final is held for a moment to see whether the rest of the same breath
    arrives behind it, then joined and committed once. It never runs on an intermediate fragment and never exceeds the
    ceiling, so the door cannot be made to wait indefinitely by a man who simply keeps talking. */
-function heardSettle(text, why) {
+function heardSettle(text, why, from, earOwn) {
   const t = String(text || '').trim();
   if (!t) return;
   /* BUILD 450. Kept here because earFinish() clears earText before it calls this, so this is the last place the
      ear's own words exist. Without it the two readings cannot be compared. */
-  earSettled = t;
-  heardMarkSource('ear');
+  /* Part of build 455: earSettled is ALWAYS the ear's own reading, so the two transcriber's words stay comparable in the
+     trace even when the probe supplied the words the turn acted on. */
+  earSettled = String(earOwn || t).trim();
+  heardMarkSource(from || 'ear');
   heardBuf = (heardBuf && t.indexOf(heardBuf) === 0) ? t : (heardBuf ? (heardBuf + ' ' + t) : t);
   if (!heardFirstAt) heardFirstAt = Date.now();
   const waited = Date.now() - heardFirstAt;
@@ -16362,6 +16364,8 @@ function earPcm(float32) {
    hear.source is only filled when it arrived within the last eight seconds. Both readings carry their own line and
    their own time, so alignment is done from the trace, never assumed. */
 let probeWs = null, probeReady = false, probeTurn = false, probeText = '', probeAt = 0, probeSilent = 0;
+/* Part of build 455: when this turn began, so a probe reading can be tied to the utterance it heard. */
+let earTurnStartAt = 0;
 function probeOpen(d) {
   try {
     const p = (d && d.probe) || null;
@@ -16462,7 +16466,7 @@ function earFeed(data, rms, ours) {
      the mouth still speaks, not by guesswork at half past one. */
   if (ours) return;                          // the speaker is in the air: the microphone is hearing us, not him
   const voiced = rms > OPEN_RMS;
-  if (voiced) { earSpeech = true; earLastVoiced = now; earVoicedFrames++; }
+  if (voiced) { if (!earSpeech) earTurnStartAt = Date.now(); earSpeech = true; earLastVoiced = now; earVoicedFrames++; }
   /* BUILD 370. THE TAIL OF A SENTENCE IS NOT A SECOND SENTENCE. After {t:'end'} the door kept feeding audio, the
      relay opened a new segment on the last words of the same sentence, and that fragment became a turn. While a
      segment is finishing the microphone is not fed; if he genuinely carries on speaking, it reopens and the turn
@@ -16596,6 +16600,28 @@ function vpBlocks(text) {
   } catch (e) { return false; }
 }
 
+/* BUILD 455. THE EAR KEEPS THE CLOCK AND THE PROBE SUPPLIES THE WORDS.
+   Boss, 3 Dec 2026 21:58, choosing the shape: "the ear keeps the clock and the probe supplies the words...Let's give it"
+   WHY THIS SHAPE: the ear's endpointing is measured working and the probe's is not (build 451 turned activity detection
+   off precisely because the probe cannot decide a turn), so the ear keeps the clock. The probe is the better reader of
+   names inside a sentence, so the probe supplies the words. Neither is replaced.
+   THE ONE RULE, and it is about TIME, never about which reading looks better: a probe reading belongs to a turn only if
+   it landed at or after that turn began and is not stale. Comparing the two readings to choose between them would be the
+   door deciding which words to believe, which is exactly what we are trying to stop doing.
+   KEPT AS A PURE FUNCTION so the contract can be run rather than pattern-matched in the test. */
+function hearPickWords(earText, probeText, probeAt, turnStartAt, now) {
+  const FRESH_MS = 15000;
+  const ear = String(earText || '').trim();
+  const probe = String(probeText || '').trim();
+  const fresh = !!probe && !!probeAt && probeAt >= (turnStartAt || 0) && (now - probeAt) < FRESH_MS;
+  if (fresh) return { text: probe, from: 'probe', why: 'the probe read this turn and the ear kept the clock' };
+  if (ear) {
+    return { text: ear, from: 'ear',
+      why: probe ? 'the probe had no reading for this turn, so the ear\'s words stand' : 'the probe said nothing this turn' };
+  }
+  return { text: '', from: 'none', why: 'neither transcriber produced words' };
+}
+
 function earFinish(why) {
   if (earWatch) { try { clearTimeout(earWatch); } catch (e) {} earWatch = 0; }
   const text = String(earText || earLive || '').trim();
@@ -16659,9 +16685,17 @@ function earFinish(why) {
       { level: 'warn', target: 'hear' });
     return;
   }
-  logLine('ear.turn', why + ' \u00b7 ' + text.slice(0, 200), { level: 'info', target: 'hear' });
-  if (looksLikeOurOwnWords(text)) {
-    logLine('ear.self', 'that is the door\u2019s own line coming back, not his words: ' + text.slice(0, 80)
+  /* BUILD 455. WHOSE WORDS THIS TURN CARRIES. The ear still decided WHEN the turn ended, two lines above. */
+  const pick = hearPickWords(text, probeText, probeAt, earTurnStartAt, Date.now());
+  const chosen = pick.text || text;
+  earTurnStartAt = 0;
+  logLine('hear.turn', why + ' \u00b7 ' + text.slice(0, 200), { level: 'info', target: 'hear' });
+  if (pick.from !== 'ear') {
+    logLine('hear.pick', pick.why + ' \u00b7 the turn carries "' + String(chosen).slice(0, 140) + '"',
+      { level: 'info', target: 'hear', from: pick.from, ear: String(text).slice(0, 300), probe: String(probeText).slice(0, 300) });
+  }
+  if (looksLikeOurOwnWords(chosen)) {
+    logLine('ear.self', 'that is the door\u2019s own line coming back, not his words: ' + String(chosen).slice(0, 80)
       + ' \u00b7 after "' + String(lastEngineLine).slice(0, 60) + '"', { level: 'warn', target: 'hear' });
     return;
   }
@@ -16706,7 +16740,7 @@ function earFinish(why) {
   /* BUILD 351. Nothing is owed to a turn the model never heard: this flag is cleared when the model starts
      answering, which is the other half of the deadlock above. */
   turnInFlight = false; awaitingFirstAudio = false;
-  try { heardSettle(text, why); }
+  try { heardSettle(chosen, why, pick.from, text); }
   catch (e) { logLine('ear.turn.fail', String((e && e.message) || e), { level: 'error', target: 'hear' }); }
 }
 
