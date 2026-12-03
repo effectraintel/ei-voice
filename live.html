@@ -656,8 +656,8 @@ function reciteActs(list) {
   return lead + parts.join('; ') + tail + '. Nothing is being done.';
 }
 
-const BUILD = '2026-12-03T15:42';
-const BUILD_NO = 448;
+const BUILD = '2026-12-03T16:45';
+const BUILD_NO = 449;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -16103,6 +16103,32 @@ function earTakesFinal(raw, conf) {
 }
 function earHearingsClear() { earHearings = []; }
 let earFails = 0, earWatch = 0, earOpenedAt = 0, earPend = [], earEndPending = false, earBeat = 0;
+/* BUILD 449. THE EAR'S OWN NUMBERS, IN THE TRACE.
+   Boss, 3 Dec 2026 16:25, in his own words: word confidence is a "definitive yes, for now we need to log it and
+   have it available in our traces so that we can troubleshoot and train against it"; stability "also log it in our
+   traces"; voice activity events "yes enable"; and the relay's count of what it received, "BUT we need to have the
+   rest as well. There is a good reason why it is there.. We are not the first ones to build this."
+
+   FOUR LINES, and each answers a question the log could not answer before:
+     ear.words   WHICH word was doubtful, not just that the line was confident. "send" heard as "sing" inside a
+                 0.958 line was invisible; now the word that carried the doubt is named and its score is kept.
+     ear.stab    how settled the reading was while he was still speaking. It already arrived on every result and
+                 the relay threw it away.
+     ear.vad     whether Google itself heard speech begin and end. This is what separates "he spoke and nothing was
+                 recognised" from "nothing ever arrived", which looked identical in the 32-second silence.
+     ear.stream  what the relay actually received: frames, bytes, seconds of audio, drops, and the span they covered.
+                 A stream of zero frames is the proof that the audio never left the page.
+
+   NOTHING HERE DECIDES ANYTHING. The ear is measured, not changed: no threshold reads these numbers, the voiceprint
+   gate and the turn boundary are untouched, and a door running against an older relay simply logs nothing new. */
+let earStabMin = null, earStabMax = null, earStabN = 0;
+function earStabNote(v) {
+  if (typeof v !== 'number' || isNaN(v)) return;
+  earStabN++;
+  if (earStabMin === null || v < earStabMin) earStabMin = v;
+  if (earStabMax === null || v > earStabMax) earStabMax = v;
+}
+function earStabReset() { earStabMin = null; earStabMax = null; earStabN = 0; }
 
 function earOn() { return !!(earWs && earWs.readyState === 1); }
 
@@ -16142,8 +16168,30 @@ function earOpen() {
       let f = null;
       try { f = JSON.parse(ev.data); } catch (e) { return; }
       if (!f) return;
+      /* BUILD 449. GOOGLE'S OWN VOICE ACTIVITY. He spoke, or he did not: this is the only line that can say which
+         when the transcript is empty. Nothing acts on it. */
+      if (f.t === 'vad') {
+        const at = (typeof f.off === 'number') ? (f.off / 1000).toFixed(2) + 's' : '?';
+        const what = f.event === 'begin' ? 'speech began' : (f.event === 'end' ? 'speech ended' : 'the utterance closed');
+        logLine('ear.vad', 'Google heard ' + what + ' at ' + at,
+          { level: 'info', target: 'hear', event: String(f.event || ''), off: f.off });
+        if (f.event === 'begin') earStabReset();
+        return;
+      }
+      /* BUILD 449. WHAT THE RELAY RECEIVED. Zero frames and a long stretch of frames are two different faults, and
+         until now the log could not tell them apart. */
+      if (f.t === 'stream') {
+        const frames = Number(f.frames || 0);
+        const span = (typeof f.first === 'number' && typeof f.last === 'number' && f.last > f.first)
+          ? (f.last - f.first) : 0;
+        logLine('ear.stream', frames + ' frame(s) \u00b7 ' + Number(f.secs || 0) + 's of audio \u00b7 '
+          + Number(f.drop || 0) + ' dropped \u00b7 over ' + span.toFixed(1) + 's',
+          { level: frames ? 'info' : 'warn', target: 'hear', frames: frames, bytes: Number(f.bytes || 0),
+            drop: Number(f.drop || 0), secs: Number(f.secs || 0), span: Number(span.toFixed(2)) });
+        return;
+      }
       /* A partial is what the ear thinks so far, and it is never the turn. The finals are the turn. */
-      if (f.t === 'partial') { if (f.text) earLive = repairAcronyms(String(f.text)); return; }
+      if (f.t === 'partial') { if (f.text) earLive = repairAcronyms(String(f.text)); earStabNote(f.stab); return; }
       if (f.t === 'final') {
         if (Array.isArray(f.vpv) && f.vpv.length) earVp = f.vpv.map(Number);
         const raw = String(f.text || '').trim();
@@ -16156,6 +16204,28 @@ function earOpen() {
         earConf = (typeof f.conf === 'number' ? f.conf : null);
         logLine('ear.final', t + ' \u00b7 conf ' + (f.conf == null ? '?' : f.conf) + ' \u00b7 ' + (f.lang || ''),
           { level: 'info', target: 'hear' });
+        /* BUILD 449. HOW SETTLED IT WAS. The low mark is the interesting one: a reading that was still moving when
+           he stopped is a reading worth doubting, whatever the line's own confidence says. */
+        earStabNote(f.stab);
+        if (earStabN) {
+          logLine('ear.stab', 'settled ' + earStabMax.toFixed(2) + ' \u00b7 lowest ' + earStabMin.toFixed(2)
+            + ' \u00b7 ' + earStabN + ' result(s)',
+            { level: (earStabMin < 0.5 ? 'warn' : 'info'), target: 'hear',
+              stab_min: earStabMin, stab_max: earStabMax, results: earStabN });
+          earStabReset();
+        }
+        /* BUILD 449. WHICH WORD CARRIED THE DOUBT. The whole list travels in the record, because the point of this
+           line is to be trained against later, and a summary cannot be trained against. */
+        if (Array.isArray(f.words) && f.words.length) {
+          const ws = f.words.map((w) => ({ w: String((w && w.w) || ''), c: Number((w && w.c) || 0) }));
+          const low = ws.slice().sort((a, b) => a.c - b.c)[0];
+          const mean = ws.reduce((a, b) => a + b.c, 0) / ws.length;
+          logLine('ear.words', 'lowest "' + low.w + '" ' + low.c.toFixed(2) + ' \u00b7 mean ' + mean.toFixed(2)
+            + ' \u00b7 ' + ws.length + ' word(s)',
+            { level: (low.c < 0.75 ? 'warn' : 'info'), target: 'hear',
+              words: ws, word_low: low.w, word_low_c: Number(low.c.toFixed(3)),
+              word_mean: Number(mean.toFixed(3)) });
+        }
         return;
       }
       if (f.t === 'end') { earFinish('the ear finished the turn'); return; }
