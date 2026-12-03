@@ -648,8 +648,8 @@ function reciteActs(list) {
   return lead + parts.join('; ') + tail + '. Nothing is being done.';
 }
 
-const BUILD = '2026-12-03T15:20';
-const BUILD_NO = 446;
+const BUILD = '2026-12-03T15:34';
+const BUILD_NO = 447;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -734,6 +734,20 @@ let lastAsked = '';            // the one question the door is waiting on an ans
 let thinkLast = null;          // the last thinking object, kept for the record
 let heardBuf = '';             // his words, accumulated while he speaks
 let heardQuiet = 0;            // the last-resort flush
+/* BUILD 447. A PAUSE IS NOT THE END OF A SENTENCE. Boss, 3 Dec 2026 15:23: "The rest one we can lock in and build."
+   THE FAULT, FROM HIS OWN RUN: three of his seven utterances arrived as TWO finals in the same second, because the
+   ear closes a segment at 1.8s of silence and a pause between clauses is longer than that. The door committed the
+   FIRST final the instant it arrived, so the rest of the same breath landed as turn.extended bolted onto a turn
+   already being answered - "so, I'll ask you to" then "look at what's the weather in ballito". He read that as
+   discrepancies in what gets printed and put it down to his accent. It is not his accent.
+   THE WINDOW SITS ENTIRELY ABOVE THE SEAM. EAR_END_MS and the ear are untouched; the ear still closes segments
+   exactly as it does, every fragment is still recorded, and this only decides WHEN the door commits a breath.
+   THREE LIMITS, because a window is latency and latency is his: a few hundred ms only, never on an intermediate
+   fragment; a hard ceiling measured from the FIRST fragment so a man who keeps talking is never starved of an
+   answer; and a flush for any other reason resets the window, so a real follow-up still opens its own turn. */
+const SETTLE_MS = 400;          // how long a final waits for the rest of the same breath
+const SETTLE_CEILING_MS = 1500; // measured from the first fragment, never from the last
+let heardFirstAt = 0;
 const THINK_ON = true;         // one switch, so this can be turned off in a line if he does not like it
 
 const THINK_ABOUT_SONGS = /\b(?:song|songs|track|tracks|tune|music)\b|\bshare\b/i;
@@ -1225,6 +1239,33 @@ function heardFragment(text) {
   heardQuiet = setTimeout(() => { try { heardFlush('he stopped speaking'); } catch (e) {} }, 1400);
 }
 
+/* BUILD 447. THE SETTLE WINDOW. A committed final is held for a moment to see whether the rest of the same breath
+   arrives behind it, then joined and committed once. It never runs on an intermediate fragment and never exceeds the
+   ceiling, so the door cannot be made to wait indefinitely by a man who simply keeps talking. */
+function heardSettle(text, why) {
+  const t = String(text || '').trim();
+  if (!t) return;
+  heardBuf = (heardBuf && t.indexOf(heardBuf) === 0) ? t : (heardBuf ? (heardBuf + ' ' + t) : t);
+  if (!heardFirstAt) heardFirstAt = Date.now();
+  const waited = Date.now() - heardFirstAt;
+  const room = SETTLE_CEILING_MS - waited;
+  if (heardQuiet) { try { clearTimeout(heardQuiet); } catch (e) {} heardQuiet = 0; }
+  if (room <= SETTLE_MS) {
+    logLine('turn.settled', 'the ceiling was reached after ' + waited + 'ms, so the breath is committed now rather '
+      + 'than making him wait', { level: 'info', target: 'hear' });
+    heardFirstAt = 0;
+    return heardFlush(why);
+  }
+  heardQuiet = setTimeout(() => {
+    try {
+      logLine('turn.settled', 'the window closed with no more words, so ' + String(heardBuf || '').split(/\s+/)
+        .filter(Boolean).length + ' words are committed as one breath', { level: 'info', target: 'hear' });
+      heardFirstAt = 0;
+      heardFlush(why);
+    } catch (e) {}
+  }, SETTLE_MS);
+}
+
 /* BUILD 346. A WORD THE RECOGNISER COULD NOT SPELL IN ENGLISH IS NOT A NAME.
    18 Nov 2026, 20:16:32, live: he said "da capo from Ace of Base" and the transcript came back "カップ from Ace of
    Base" - katakana, because the recogniser decided that word was Japanese. The session pins en-US and still did it, so
@@ -1280,6 +1321,7 @@ async function lakeAsk(sentence) {
 
 async function heardFlush(why) {
   if (heardQuiet) { try { clearTimeout(heardQuiet); } catch (e) {} heardQuiet = 0; }
+  heardFirstAt = 0;
   const heard = String(heardBuf || '').trim();
   heardBuf = '';
   if (!heard) return;
@@ -1408,6 +1450,39 @@ async function heardFlush(why) {
          and the case that escaped was the single act - "Can you sing people to the Moon?" - where a mishearing has
          no other content to expose it. A resolved money answer is left alone: it names what it read by answering,
          and a read-back in front of it would be a second line saying the same thing. */
+      /* BUILD 446. THE CAPABILITY QUESTION IS ANSWERED BY THE DOOR, FROM THE REGISTER.
+         Boss, 3 Dec 2026 15:04: "It only makes sense to answer it as an act. That we can control the same way as the
+         other..." So it goes through the same gate as everything else and the DOOR speaks the answer, built from
+         the rows the register actually answers. The mouth is never asked, which is the whole point: its five tool
+         declarations are what recited "share a song, look up the weather, create a payment request", and no
+         sentence in a brief can out-argue a structure the model can see. Nothing here is written by hand - each
+         name is a row's own `act`, so a row added or retired changes this line with no build. */
+      /* THE BREATH IS ASKED AS WELL AS THE READING. A two-act breath carries its top-level intent today, but a
+         reading that names the capability act only in the list would otherwise be recited away again. */
+      const holdsCapability = actList.some((x) => String((x && x.intent) || '') === 'capability.list');
+      if (String((m && m.intent) || '') === 'capability.list' || holdsCapability) {
+        const caps = Array.isArray(m && m.capabilities) ? m.capabilities : [];
+        const names = caps.map((c) => String((c && c.act) || '').trim()).filter(Boolean);
+        /* BUILD 447. THE ANSWER IS NOT SWALLOWED BY THE RECITAL, AND THE REST OF THE BREATH IS STILL NAMED.
+           3 Dec 2026, 15:15:19: "Okay, cool. I'm glad. Yeah, let's see what you can do." read as TWO acts, the
+           recital returned on any breath of more than one, and the capability branch - built twenty minutes
+           earlier for exactly this question - never ran. He heard "Nothing is being done" instead of the two acts
+           the door holds. So the answering branch now stands AHEAD of the recital, and any other act in the same
+           breath is named rather than dropped, because the list exists so an act is never silently discarded. */
+        const rest = actList.filter((x) => String((x && x.intent) || '') !== 'capability.list').length;
+        const line = (names.length
+          ? 'Boss, the door holds ' + names.length + (names.length === 1 ? ' act' : ' acts') + ' today: '
+            + names.join('; ') + '. Everything else is unmapped, and an unmapped act gets an honest no.'
+          : 'Boss, the register names no act I can answer with, so nothing is being done.')
+          + (rest ? ' The other ' + (rest === 1 ? 'act' : 'acts') + ' in that breath ' + (rest === 1 ? 'is' : 'are')
+            + ' not being acted on.' : '');
+        logLine('route.capability', 'the door answered what it can do from the register, not from its tools · '
+          + names.join(' | ').slice(0, 140), { level: 'info', target: 'route' });
+        turnBegin(acted);
+        try { turnClaim('the routing decision'); } catch (e) {}
+        try { mouthLicence('the door listed its registered acts'); } catch (e) {}
+        return doorNote('Say exactly this, in one line, and nothing else: "' + line + '"', true);
+      }
       const holdsUnmapped = actList.some((x) => String((x && x.route) || '') === 'unmapped');
       if (actList.length > 1 || holdsUnmapped) {
         const said = reciteActs(actList);
@@ -1416,27 +1491,6 @@ async function heardFlush(why) {
         try { turnClaim('the routing decision'); } catch (e) {}
         try { mouthLicence('the list of acts'); } catch (e) {}
         return doorNote('Say exactly this, in one line, and nothing else: "' + said + '"', true);
-      }
-      /* BUILD 446. THE CAPABILITY QUESTION IS ANSWERED BY THE DOOR, FROM THE REGISTER.
-         Boss, 3 Dec 2026 15:04: "It only makes sense to answer it as an act. That we can control the same way as the
-         other..." So it goes through the same gate as everything else and the DOOR speaks the answer, built from
-         the rows the register actually answers. The mouth is never asked, which is the whole point: its five tool
-         declarations are what recited "share a song, look up the weather, create a payment request", and no
-         sentence in a brief can out-argue a structure the model can see. Nothing here is written by hand - each
-         name is a row's own `act`, so a row added or retired changes this line with no build. */
-      if (String((m && m.intent) || '') === 'capability.list') {
-        const caps = Array.isArray(m && m.capabilities) ? m.capabilities : [];
-        const names = caps.map((c) => String((c && c.act) || '').trim()).filter(Boolean);
-        const line = names.length
-          ? 'Boss, the door holds ' + names.length + (names.length === 1 ? ' act' : ' acts') + ' today: '
-            + names.join('; ') + '. Everything else is unmapped, and an unmapped act gets an honest no.'
-          : 'Boss, the register names no act I can answer with, so nothing is being done.';
-        logLine('route.capability', 'the door answered what it can do from the register, not from its tools · '
-          + names.join(' | ').slice(0, 140), { level: 'info', target: 'route' });
-        turnBegin(acted);
-        try { turnClaim('the routing decision'); } catch (e) {}
-        try { mouthLicence('the door listed its registered acts'); } catch (e) {}
-        return doorNote('Say exactly this, in one line, and nothing else: "' + line + '"', true);
       }
       if (lakeAsks && !lakeResolved) {
         const q = String((m && m.question) || '').trim();
@@ -16395,7 +16449,7 @@ function earFinish(why) {
   /* BUILD 351. Nothing is owed to a turn the model never heard: this flag is cleared when the model starts
      answering, which is the other half of the deadlock above. */
   turnInFlight = false; awaitingFirstAudio = false;
-  try { heardBuf = text; heardFlush(why); }
+  try { heardSettle(text, why); }
   catch (e) { logLine('ear.turn.fail', String((e && e.message) || e), { level: 'error', target: 'hear' }); }
 }
 
