@@ -2,6 +2,16 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 456,
+   "at": "2026-12-03T22:12",
+   "file": "v456.html",
+   "title": "Back to 453: the ear reads, the probe watches",
+   "summary": "The probe stops carrying the turn and the ear reads every turn again, with the probe still logging beside it so the comparison keeps running.",
+   "detail": [
+    "BUILD 456. BACK TO 453: THE EAR READS, THE PROBE WATCHES.\n   Boss, 3 Dec 2026 22:09, three words after the run: \"I think 453?\"\n   HE IS RIGHT AND THIS IS THE ROLLBACK. Build 455 made the probe supply every turn's words and the run showed why that\n   is wrong for now: of twelve turns, six carried something the probe got badly wrong or lost. At 20:03:21 it returned\n   \"ein Leiter von Zeug\", German, a pure hallucination, and the door recited it back to him aloud. At 20:03:12 a fragment\n   \"it right this time\" with the sentence's beginning gone. At 20:04:04 a turn was lost entirely. At 20:02:29 \"surname\n   surname\" replaced a sentence that had just been read correctly. THE STRUCTURAL FAULT, which no one-line fix reaches:\n   making the probe the only reader removed the ear as an accidental sanity net. Before 455 a hallucination like that was\n   impossible, because the ear always came back in English. And build 346's hearScriptLost guard cannot catch German,\n   because German is Latin script.\n   WHAT 453 IS, and why it is the right place to stand: the ear reads every turn, so the door always gets words it can act\n   on, and the probe runs beside it as an instrument, logging hear.probe and never feeding the turn. That is the state that\n   produced the evidence we now have - the probe right on the name in 4 of 8 attempts against the ear's 0 of 8 - without\n   letting the probe's bad edges into the room. 453 also logs the ear's N-best as ear.alts, which is what proved the prior\n   overwrites the whole beam.\n   WHAT SURVIVES FROM 455, and is not thrown away by this rollback: the measurement. The probe's readings are still logged\n   beside the ear's on every turn, so the comparison that 455 was built to answer keeps running. What is withdrawn is only\n   the probe CARRYING the turn. hearPickWords is gone with it.\n   THE HONEST LIMIT, stated so nobody mistakes this for a fix: the ear still mangles the name. \"Aletta van Zyl\" still comes\n   back as \"a letter from sale\". This build returns the door to working, not to correct, and the name problem is exactly as\n   open as it was at 453.\n   Boss's own words, kept: \"We went backwards in my view...\" then \"I think 453?\""
+   ]
+  },
+  {
    "n": 455,
    "at": "2026-12-03T20:52",
    "file": "v455.html",
