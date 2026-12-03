@@ -93,6 +93,26 @@ check('hear.source carries the probe reading', /probe: \(probeAt/.test(flushBody
 check('a probe that cannot open only says so', /hear\.probe\.off/.test(src));
 check('the probe model is named, not guessed', /gemini-3\.5-transcribe-live/.test(src) || /p\.model/.test(probeBody));
 
+
+/* STEP ONE, Boss's route 3 Dec 2026 20:37: "ask for the alternatives. max_alternatives = 5, log the strings.
+   One line on the relay, one trace facility, no audio kept, no new model. It settles something we cannot
+   currently know: whether all five hypotheses share 'a letter' because the prior is that strong, or whether
+   'Aletta van Zyl' sits at rank three."
+
+   WHAT THIS ASSERTS: the door reads the field the relay now sends, logs it as its own facility, and NEVER
+   lets it touch the turn. The turn still comes from the ear's rank one, because the repair rule (doctrine v7)
+   says the words are never silently rewritten. The alternatives are evidence, not a correction. */
+const altsBlock = (src.match(/\/\* BUILD 453[\s\S]*?logLine\('ear\.alts'[\s\S]*?\n\s*\}/) || [''])[0];
+check('STEP ONE: the door reads the alternatives the relay now sends', /f\.alts/.test(src));
+check('STEP ONE: it logs them as its own facility', /logLine\('ear\.alts'/.test(src));
+check('STEP ONE: only when there is more than one reading, so an old relay stays silent',
+  /length > 1/.test(altsBlock), altsBlock.slice(0, 80));
+check('STEP ONE: the alternatives never feed the turn',
+  !/heardFragment\(|heardSettle\(|heardBuf|earTakesFinal\(/.test(altsBlock), altsBlock.slice(0, 120));
+check('STEP ONE: the log names how many readings came back', /length/.test(altsBlock) && /alts/i.test(altsBlock));
+check('STEP ONE: the log says rank one is what the turn actually got',
+  /rank 1|rank one/i.test(altsBlock), altsBlock.slice(0, 160));
+
 console.log('');
 if (fails) { console.log(fails + ' FAILED'); process.exit(1); }
 console.log('ALL PASSED');

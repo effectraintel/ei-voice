@@ -2,6 +2,16 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 453,
+   "at": "2026-12-03T20:52",
+   "file": "v453.html",
+   "title": "ask for the alternatives",
+   "summary": "max_alternatives 5 on the relay, and the door logs ear.alts with every reading in Google's order. Evidence only: rank 1 still feeds the turn, and an old relay stays silent.",
+   "detail": [
+    "BUILD 453. STEP ONE: THE ALTERNATIVES, AS EVIDENCE AND NEVER AS A CORRECTION.\n           Boss's route, 3 Dec 2026 20:37: ask Google for five readings of the same audio and log the strings.\n           It answers the one thing we cannot currently know - whether every hypothesis collapses to \"a letter\"\n           because the language-model prior overwrites the whole beam, or whether \"Aletta van Zyl\" has been\n           sitting at rank two or three where nobody has ever looked.\n           WHAT IT MAY NOT DO: change the turn. The turn is still the ear's rank one, because the repair rule\n           (doctrine v7) says a mishearing is never silently rewritten and the words can only come from him.\n           So these strings go to the trace and nowhere else: they never enter the words the door acts on.\n           A relay that sends no alts stays silent here, so an old build reads exactly as it did before."
+   ]
+  },
+  {
    "n": 452,
    "at": "2026-12-03T20:26",
    "file": "v452.html",

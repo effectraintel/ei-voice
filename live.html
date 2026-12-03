@@ -656,8 +656,8 @@ function reciteActs(list) {
   return lead + parts.join('; ') + tail + '. Nothing is being done.';
 }
 
-const BUILD = '2026-12-03T20:26';
-const BUILD_NO = 452;
+const BUILD = '2026-12-03T20:52';
+const BUILD_NO = 453;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -16246,6 +16246,23 @@ function earOpen() {
         earConf = (typeof f.conf === 'number' ? f.conf : null);
         logLine('ear.final', t + ' \u00b7 conf ' + (f.conf == null ? '?' : f.conf) + ' \u00b7 ' + (f.lang || ''),
           { level: 'info', target: 'hear' });
+        /* BUILD 453. STEP ONE: THE ALTERNATIVES, AS EVIDENCE AND NEVER AS A CORRECTION.
+           Boss's route, 3 Dec 2026 20:37: ask Google for five readings of the same audio and log the strings.
+           It answers the one thing we cannot currently know - whether every hypothesis collapses to "a letter"
+           because the language-model prior overwrites the whole beam, or whether "Aletta van Zyl" has been
+           sitting at rank two or three where nobody has ever looked.
+           WHAT IT MAY NOT DO: change the turn. The turn is still the ear's rank one, because the repair rule
+           (doctrine v7) says a mishearing is never silently rewritten and the words can only come from him.
+           So these strings go to the trace and nowhere else: they never enter the words the door acts on.
+           A relay that sends no alts stays silent here, so an old build reads exactly as it did before. */
+        if (Array.isArray(f.alts) && f.alts.length > 1) {
+          logLine('ear.alts', f.alts.length + ' readings of one utterance \u00b7 rank 1 (the turn): "'
+            + String(f.alts[0] || '').slice(0, 80) + '"'
+            + (f.alts[1] ? ' \u00b7 rank 2: "' + String(f.alts[1]).slice(0, 80) + '"' : '')
+            + (f.alts[2] ? ' \u00b7 rank 3: "' + String(f.alts[2]).slice(0, 80) + '"' : '')
+            + (f.alts.length > 3 ? ' \u00b7 and ' + (f.alts.length - 3) + ' more' : ''),
+            { level: 'info', target: 'hear', alts: f.alts, alts_n: f.alts.length });
+        }
         /* BUILD 449. HOW SETTLED IT WAS. The low mark is the interesting one: a reading that was still moving when
            he stopped is a reading worth doubting, whatever the line's own confidence says. */
         earStabNote(f.stab);
