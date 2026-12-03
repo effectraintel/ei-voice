@@ -2,6 +2,16 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 450,
+   "at": "2026-12-03T17:35",
+   "file": "v450.html",
+   "title": "which transcriber fed the turn",
+   "summary": "Both readings of one utterance are logged beside the source that supplied the words, so the field test Boss asked for is read off the record rather than argued from one anecdote.",
+   "detail": [
+    "BUILD 450. WHICH TRANSCRIBER FED THE TURN, MADE VISIBLE.\n   Boss, 3 Dec 2026 17:29: \"The transcriber should be what we feed the Perception. So whichever is the most\n   accurate...\" Then 17:31: \"yes let's run a field test first before we make the final decision...\"\n\n   THE COMPARISON DID NOT EXIST, AND THAT IS WHY THE QUESTION COULD NOT BE ANSWERED. Read from this file: the ear's\n   reading arrives at earFinish() and reaches the turn through heardSettle() (line 16534); Gemini's own reading\n   arrives at sc.inputTranscription and reaches the turn through heardFragment(); BOTH write heardBuf, which\n   heardFlush() reads, so whichever arrives first can win the utterance. Nothing in the record ever said which one\n   supplied the words the door acted on, and the loser left no trace at all. So the one anecdote we have (the ear\n   mangling \"Aletta van Zyl\" while the auto-detecting transcription got it first time) is contaminated: on a healthy\n   run the ear won the flush and Gemini's version of the same sentence was never written down.\n\n   THIS CHANGES NOTHING ABOUT WHAT THE DOOR HEARS. It is an instrument, not a fix. One line, hear.source, carries\n   both readings of the same utterance and names the source that supplied the words, so one run gives the field\n   test Boss asked for and the accuracy question is answered by the record instead of by opinion."
+   ]
+  },
+  {
    "n": 449,
    "at": "2026-12-03T16:45",
    "file": "v449.html",

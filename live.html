@@ -656,8 +656,8 @@ function reciteActs(list) {
   return lead + parts.join('; ') + tail + '. Nothing is being done.';
 }
 
-const BUILD = '2026-12-03T16:45';
-const BUILD_NO = 449;
+const BUILD = '2026-12-03T17:35';
+const BUILD_NO = 450;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -740,6 +740,27 @@ const THINK_DEADLINE_MS = 25000;        // build 381: a world lookup is running;
 let thinkSeq = 0;              // the newest thinking call; an older answer is discarded, not obeyed
 let lastAsked = '';            // the one question the door is waiting on an answer to
 let thinkLast = null;          // the last thinking object, kept for the record
+/* BUILD 450. WHICH TRANSCRIBER FED THE TURN, MADE VISIBLE.
+   Boss, 3 Dec 2026 17:29: "The transcriber should be what we feed the Perception. So whichever is the most
+   accurate..." Then 17:31: "yes let's run a field test first before we make the final decision..."
+
+   THE COMPARISON DID NOT EXIST, AND THAT IS WHY THE QUESTION COULD NOT BE ANSWERED. Read from this file: the ear's
+   reading arrives at earFinish() and reaches the turn through heardSettle() (line 16534); Gemini's own reading
+   arrives at sc.inputTranscription and reaches the turn through heardFragment(); BOTH write heardBuf, which
+   heardFlush() reads, so whichever arrives first can win the utterance. Nothing in the record ever said which one
+   supplied the words the door acted on, and the loser left no trace at all. So the one anecdote we have (the ear
+   mangling "Aletta van Zyl" while the auto-detecting transcription got it first time) is contaminated: on a healthy
+   run the ear won the flush and Gemini's version of the same sentence was never written down.
+
+   THIS CHANGES NOTHING ABOUT WHAT THE DOOR HEARS. It is an instrument, not a fix. One line, hear.source, carries
+   both readings of the same utterance and names the source that supplied the words, so one run gives the field
+   test Boss asked for and the accuracy question is answered by the record instead of by opinion. */
+let heardFrom = '', earSettled = '', gemText = '';
+function heardMarkSource(which) {
+  if (!heardFrom) heardFrom = which;
+  else if (heardFrom !== which) heardFrom = 'both';
+}
+
 let heardBuf = '';             // his words, accumulated while he speaks
 let heardQuiet = 0;            // the last-resort flush
 /* BUILD 447. A PAUSE IS NOT THE END OF A SENTENCE. Boss, 3 Dec 2026 15:23: "The rest one we can lock in and build."
@@ -1241,6 +1262,9 @@ function obeyThinking(o, said) {
 function heardFragment(text) {
   const t = String(text || '').trim();
   if (!t) return;
+  /* BUILD 450. This is Gemini's own reading of the audio, and it is the only other source the turn can have. */
+  gemText = t;
+  heardMarkSource('gemini');
   /* A frame is either the utterance so far or a new piece of it. Either way `heardBuf` is what he has said. */
   heardBuf = (heardBuf && t.indexOf(heardBuf) === 0) ? t : (heardBuf ? (heardBuf + ' ' + t) : t);
   if (heardQuiet) { try { clearTimeout(heardQuiet); } catch (e) {} heardQuiet = 0; }
@@ -1253,6 +1277,10 @@ function heardFragment(text) {
 function heardSettle(text, why) {
   const t = String(text || '').trim();
   if (!t) return;
+  /* BUILD 450. Kept here because earFinish() clears earText before it calls this, so this is the last place the
+     ear's own words exist. Without it the two readings cannot be compared. */
+  earSettled = t;
+  heardMarkSource('ear');
   heardBuf = (heardBuf && t.indexOf(heardBuf) === 0) ? t : (heardBuf ? (heardBuf + ' ' + t) : t);
   if (!heardFirstAt) heardFirstAt = Date.now();
   const waited = Date.now() - heardFirstAt;
@@ -1332,6 +1360,17 @@ async function heardFlush(why) {
   heardFirstAt = 0;
   const heard = String(heardBuf || '').trim();
   heardBuf = '';
+  /* BUILD 450. WHICH TRANSCRIBER FED THIS TURN. Both readings of one utterance travel together, so the field test
+     is read off the record: `from` names the source whose words were acted on, and the two readings sit beside it
+     for comparison. An utterance that never became a turn is not attributed at all. */
+  if (heard) {
+    logLine('hear.source', 'from ' + (heardFrom || 'unknown') + ' \u00b7 ear "' + String(earSettled).slice(0, 110)
+      + '" \u00b7 transcript "' + String(gemText).slice(0, 110) + '"',
+      { level: 'info', target: 'hear', from: heardFrom || 'unknown',
+        ear: String(earSettled).slice(0, 400), gemini: String(gemText).slice(0, 400),
+        heard: heard.slice(0, 400) });
+  }
+  heardFrom = ''; earSettled = ''; gemText = '';
   if (!heard) return;
   if (isNoise(heard)) {
     appendLive('noise', heard);
