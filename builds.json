@@ -2,6 +2,16 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 440,
+   "at": "2026-12-03T13:12",
+   "file": "v440.html",
+   "title": "the rescue paths go through the routing decision",
+   "summary": "both paths that call the world lookup directly - the search he asked for, and the unchecked world claim - are now gated on a verdict from the routing decision, so the door can no longer refuse a search and then run one; a held search is recorded as world.held instead of happening quietly.",
+   "detail": [
+    "BUILD 440. CLEARED FIRST, SET ONLY BY THE DECISION. A failed read leaves the flag false, which means no\n         search, which is the safe direction: a door that says nothing is better than one that acts on a guess."
+   ]
+  },
+  {
    "n": 439,
    "at": "2026-12-03T13:02",
    "file": "v439.html",

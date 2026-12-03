@@ -612,8 +612,8 @@
 const FN = 'https://base44.app/api/apps/6a9992461f0a08877ba0f3a1/functions/eiLiveToken';
 const VOICES = ['Kore', 'Charon', 'Puck', 'Zephyr', 'Leda', 'Fenrir'];
 
-const BUILD = '2026-12-03T13:02';
-const BUILD_NO = 439;
+const BUILD = '2026-12-03T13:12';
+const BUILD_NO = 440;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -1304,7 +1304,13 @@ async function heardFlush(why) {
      There is no local test any more: the lake is the vocabulary, so it is asked every time. */
   {
     try {
+      /* BUILD 440. CLEARED FIRST, SET ONLY BY THE DECISION. A failed read leaves the flag false, which means no
+         search, which is the safe direction: a door that says nothing is better than one that acts on a guess. */
+      lastRoute = '';
+      worldReachAllowed = false;
       const m = await lakeAsk(acted);
+      lastRoute = String((m && m.route) || '');
+      worldReachAllowed = (lastRoute === 'act' && String((m && m.intent) || '') === 'answer_world');
       /* BUILD 430. THE LAKE NOW ANSWERS WITH A READING, NOT A MATCH, and this is where each outcome is honoured:
            resolved  it knows the intent - claim, because the lake holds both the words and the figure
            ask       plainly his money but not which - claim, and the question it wrote IS the line he hears
@@ -1729,6 +1735,21 @@ const DECLS = [{
    so the route is held here and any call made on a talk turn is refused before a handler sees it. That is one gate
    for everything, which is his own ruling, applied to the one place every act must cross. */
 let turnRoute = '';
+
+/* BUILD 440. THE REACH INTO THE WORLD BELONGS TO THE ROUTING DECISION, LIKE EVERY OTHER ACT.
+   3 Dec 2026, 12:53, live on 438: "Search the web for me and find out. What is the weather in ballito?" was
+   routed unmapped and the refusal was spoken at 12:54:00. In that same second the log reads world.searched, and
+   at 12:54:07 world.rescue fed Google facts into the next turn. THE DOOR REFUSED AND THEN SEARCHED.
+   Boss saw it himself - "Yes I was going to mention it" - and his ruling already covers it: everything goes
+   through the routing decision, and the routing decision itself can be a lookup. Build 436 gated the world TOOL,
+   but two paths below call the lookup DIRECTLY and never reach the tool, so the gate never saw them. They were a
+   second decider reading his sentence with a regex while the first had already said no.
+   SO THE REACH IS A VERDICT, NOT A HUNCH. It is cleared before the routing decision is asked and set only when
+   that decision routed the turn to the world act. While the world is unmapped - which is where it stands - the
+   flag is never set, so both rescues are dead, and that is the correct behaviour rather than a gap: the door
+   refuses and does not search. The day the world is registered the same flag comes alive with no second build. */
+let lastRoute = '';
+let worldReachAllowed = false;
 
 const ACT_HANDLERS = {
   world: handleWorldCall,
@@ -15186,7 +15207,11 @@ function handleFrame(text) {
       const askedRaw = String(lastHeardText || '').trim();
       const wantsSearch = /\b(?:search|look\s+(?:it|that)?\s*up|look\s*up|go\s+and\s+(?:search|look|find|check)|find\s+out|check\s+(?:it|that|again))\b/i.test(askedRaw);
       const lookedNow = (Date.now() - worldLookedAt < 30000) || worldGrounding || !!looked;
-      if (askedRaw && wantsSearch && !lookedNow) {
+      if (askedRaw && wantsSearch && !lookedNow && !worldReachAllowed) {
+        logLine('world.held', 'he asked for a search, and the routing decision did not send this turn to the '
+          + 'world, so nothing is searched \u00b7 ' + String(askedRaw).slice(0, 70), { level: 'warn', target: 'world' });
+      }
+      if (askedRaw && wantsSearch && !lookedNow && worldReachAllowed) {
         const latest = (() => { try { return knowLatest(); } catch (e) { return null; } })();
         const subject = (askedRaw.split(/\s+/).filter(Boolean).length <= 9 && latest && latest.q) ? latest.q : askedRaw;
         logLine('world.searched', 'he asked for a search, so the door searched "' + String(subject).slice(0, 90) + '"',
@@ -15230,7 +15255,12 @@ function handleFrame(text) {
       // A door tool that answered this turn counts as looking: his own shelf, a payment, a song. Only an
       // answer with no lookup of any kind is a claim about the world that nobody checked.
       const lookedThisTurn = (Date.now() - worldLookedAt < 30000) || worldGrounding || !!looked;
-      if (!greeting && claim && worldShape && !lookedThisTurn) {
+      if (!greeting && claim && worldShape && !lookedThisTurn && !worldReachAllowed) {
+        logLine('world.held', 'the mouth stated a world fact and nothing looked it up, but the routing decision '
+          + 'did not send this turn to the world, so nothing is searched \u00b7 ' + claim.slice(0, 90),
+          { level: 'warn', target: 'world' });
+      }
+      if (!greeting && claim && worldShape && !lookedThisTurn && worldReachAllowed) {
         logLine('world.claim', 'stated a world fact with no lookup behind it: "' + claim.slice(0, 140) + '"',
           { level: 'warn', target: 'world' });
         const ask = String(lastHeardText || '').slice(0, 200);
