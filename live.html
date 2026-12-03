@@ -1581,7 +1581,8 @@ async function heardFlush(why) {
             + ' \u00b7 expects ' + (a.expected_outputs || 'nothing') + ' \u00b7 ' + (a.declared_in || '')
             + (a.locked ? '' : ' \u00b7 NOT LOCKED: ' + (a.why_not || '')),
             { level: a.locked ? 'info' : 'warn', target: 'act' });
-          /* BUILD 458. The promise is remembered because it is never kept. */
+          /* THE PROMISE IS REMEMBERED BECAUSE IT IS NEVER KEPT. The full reason sits in this build's own
+             note further down, so the record has one note and not two competing ones. */
           standingDeclaration = a.action || decl;
           logLine('act.standing', standingDeclaration + ' \u00b7 declared and not performed, so it stands until '
             + 'another declaration replaces it', { level: 'info', target: 'act' });
