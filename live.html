@@ -613,7 +613,7 @@ const FN = 'https://base44.app/api/apps/6a9992461f0a08877ba0f3a1/functions/eiLiv
 const VOICES = ['Kore', 'Charon', 'Puck', 'Zephyr', 'Leda', 'Fenrir'];
 
 const BUILD = '2026-12-02T18:05';
-const BUILD_NO = 431;
+const BUILD_NO = 432;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -1337,13 +1337,17 @@ async function heardFlush(why) {
           + String(acted).slice(0, 50), { level: 'info', target: 'lake' });
       }
       if (claims) {
-        const line = String(m.said || '').replace(/"/g, "'").trim();
-        if (line) {
-          pendingMouth = []; pendingMouthAt = 0;
-          mouthLicenceUntil = Date.now() + 25000;
-          turnBegin(acted);
-          return doorNote('Say exactly this, in one line, and nothing else: "' + line + '"', true);
-        }
+        /* BUILD 432. THE CARD IS WRITTEN FIRST, AND ITS ANSWER IS AWAITED, BEFORE THE MOUTH IS TOLD ANYTHING.
+           "It is on your shelf" is then true by construction and needs no guard, and nothing about his money
+           is said aloud. A write that fails is never spoken as a success. */
+        pendingMouth = []; pendingMouthAt = 0;
+        mouthLicenceUntil = Date.now() + 25000;
+        turnBegin(acted);
+        const kept = await keepMoneyCard(acted, m);
+        const pointer = kept
+          ? 'It is on your shelf, Boss.'
+          : 'I could not put it on your shelf, Boss, so nothing was said aloud.';
+        return doorNote('Say exactly this, in one line, and nothing else: "' + pointer + '"', true);
       }
     } catch (e) {
       logLine('lake.fail', String((e && e.message) || e), { level: 'warn', target: 'lake' });
@@ -13958,6 +13962,74 @@ function keepFound(it) {
     }).catch(() => logLine('shelf.keep', 'the keep call did not answer: ' + what.slice(0, 90),
       { level: 'warn', target: 'shelfKeep' }));
   } catch (e) { /* a shelf that keeps nothing is still a shelf */ }
+}
+
+/* BUILD 432. THE SHELF IS THE ANSWER, AND THE VOICE ONLY POINTS AT IT.
+   3 Dec 2026, 07:55, Boss's ruling: "shelf is the whole answer and the voice simply states it is on your
+   shelf". Three faults it closes at once, all of them measured in the morning's own trace: the mouth took
+   24 to 29 seconds to say a sixty-word money answer against an eight-second patience, so the first one at
+   07:39:40 expired unspoken after 37s and the third was cut at "across 8 of"; the mouth claimed "That
+   information is on your shelf" at 07:44:03 when no row had been written, and the guard stripped the claim
+   after the audio had already gone out, leaving a blank turn on his screen; and a figure spoken aloud is a
+   figure anyone in the room hears.
+   The card is a 'fact' card, the kind built for a looked-up answer with no page to open, and it is kept by
+   the QUESTION so asking the same thing again updates one card rather than stacking another. Its first
+   sentence is the face, because that is the sentence he asked for; the rest of the honest line, the cut and
+   which tap produced it ride in the detail. */
+function moneyCard(ask, m) {
+  try {
+    const said = String((m && m.said) || '').replace(/\s+/g, ' ').trim();
+    if (!said) return null;
+    /* THE FIGURES DECIDE WHERE A SENTENCE ENDS, NOT THE FULL STOP. The first version split on [.!?] and cut
+       "R217,766.25" in half, so the card's face read "You have R217,766" and the rest of the number became a
+       second fact starting "25 you can reach". A decimal point inside a number is not a sentence end, so the
+       boundary is a full stop followed by whitespace or the end of the line. The whole honest line is kept as
+       one fact rather than split at all, because a split that can cut a figure is a split that will. */
+    const face = String((said.match(/^.*?[.!?](?=\s|$)/) || [said])[0] || said).replace(/[.!?]+$/, '').trim();
+    const parts = [said];
+    const figure = (m && m.figure) || {};
+    const tap = String((m && m.tap) || (m && m.verdict) || 'the lake');
+    return {
+      kind: 'fact',
+      title: String(face).slice(0, 220),
+      sub: 'the lake \u00b7 ' + clockNow(),
+      code: factCode(ask),
+      detail: {
+        ask: String(ask || '').slice(0, 300),
+        facts: parts.slice(0, 12),
+        engine: 'the lake \u00b7 ' + tap + (m && m.intent ? ' \u00b7 ' + m.intent : ''),
+        as_of: String(figure.as_at || ''),
+      },
+    };
+  } catch (e) { return null; }
+}
+
+/* The write, awaited. keepFound() is deliberately fire-and-forget because a lookup must never be held up by
+   the shelf; a money answer is the opposite case, because the only thing the mouth will say is that it
+   landed. If the record does not take it, the door says so and says nothing about money at all. */
+async function keepMoneyCard(ask, m) {
+  const card = moneyCard(ask, m);
+  if (!card) return false;
+  try {
+    const r = await fetch(FNBASE + 'shelfKeep', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ kind: card.kind, title: card.title, url: '', sub: card.sub,
+        code: card.code, detail: card.detail }),
+    });
+    const d = await r.json();
+    const ok = !!(d && d.ok);
+    shelfWriteAt = Date.now();
+    if (ok) shelfWriteKind = 'fact';
+    logLine('shelf.money', (ok ? ((d && d.already) ? 'already kept ' : 'kept ') : 'not kept ')
+      + card.title.slice(0, 80), { level: ok ? 'info' : 'warn', target: 'shelfKeep',
+      intent: String((m && m.intent) || '') });
+    if (ok) { try { seedShelf(); } catch (e) {} }
+    return ok;
+  } catch (e) {
+    logLine('shelf.money', 'the keep call did not answer: ' + String((e && e.message) || e).slice(0, 90),
+      { level: 'warn', target: 'shelfKeep' });
+    return false;
+  }
 }
 
 // Web results arrive with their own URIs. They go to the shelf, and now also into the record.
