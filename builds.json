@@ -2,6 +2,84 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 435,
+   "at": "2026-12-03T09:41",
+   "file": "v435.html",
+   "title": "the voice echoes the act, not the answer",
+   "summary": "the voice says what act it is about to perform, with its inputs and its expected outputs, and never a figure.",
+   "detail": [
+    "BUILD 435. THE VOICE ECHOES THE ACT, NOT THE ANSWER.\n           Boss, 3 Dec 2026 11:39: \"Just report the ACT in the logs and in the voice reply - it will echo it back to\n           me by saying 'Boss I'm going to perform this action now with this inputs and expecting this outputs'\n           That is it... If PERCEIVE manage to consistently product the CORRECT ACTIONS - we will know that part\n           is working... This is the focus.\"\n           So the declaration the lake now writes is what he hears, and it carries no figure. The record still holds\n           the answer and the card is still kept, so nothing is lost: the voice only ever says what it is about to\n           do. A declaration that cannot be locked is spoken as the reason it cannot, never as an action, which is\n           what would have caught this morning's share-a-song lock on the single word \"forward\"."
+   ]
+  },
+  {
+   "n": 434,
+   "at": "2026-12-03T06:30",
+   "file": "v434.html",
+   "title": "a cut is a date, not a number",
+   "summary": "the breakdown renders the cut as a date instead of an epoch number.",
+   "detail": [
+    "BUILD 434. A CUT IS A DATE, NOT A NUMBER. The lake hands a TIMESTAMP back as epoch seconds, and the first\n   version of the breakdown printed it raw, so the row read \"as_at 1.7962284E9\" - a number no reader can\n   place, sitting under a sentence that already says \"02 Dec 2026 16:20 UTC\". Same rule the function's own\n   when() uses: above 1e8 the value is seconds since the epoch. Below it, the value is left exactly as the\n   record gave it, because inventing a date for a value that is not one would be worse than the raw number."
+   ]
+  },
+  {
+   "n": 433,
+   "at": "2026-12-03T06:29",
+   "file": "v433.html",
+   "title": "a money card opens in its own view with the complete breakdown",
+   "summary": "tapping the card shows title, engine and cut, the answer sentence, and a table read from the tap's own columns.",
+   "detail": [
+    "BUILD 433. The record behind the sentence. A figure with the lake's own column name beside it can be\n     checked against the tap that produced it; a figure alone cannot. Drawn from d.breakdown, so a card with\n     no figure (a blocked answer) shows no table rather than an empty one."
+   ]
+  },
+  {
+   "n": 432,
+   "at": "2026-12-03T05:56",
+   "file": "v432.html",
+   "title": "the shelf is the whole answer, and the voice only points at it",
+   "summary": "the card is written and awaited before the mouth speaks, and no figure is said aloud.",
+   "detail": [
+    "BUILD 432. THE CARD IS WRITTEN FIRST, AND ITS ANSWER IS AWAITED, BEFORE THE MOUTH IS TOLD ANYTHING.\n           \"It is on your shelf\" is then true by construction and needs no guard, and nothing about his money\n           is said aloud. A write that fails is never spoken as a success."
+   ]
+  },
+  {
+   "n": 431,
+   "at": "2026-12-02T20:47",
+   "file": "v431.html",
+   "title": "a resolved money question is his question, whatever its first word is",
+   "summary": "the lake claims a resolved question and hands the mouth its exact line, so the mouth can speak the gap and never widen it.",
+   "detail": [
+    "BUILD 431. A RESOLVED MONEY QUESTION IS HIS QUESTION, WHATEVER ITS FIRST WORD IS.\n         2 Dec 2026, 20:41:55: he said \"Okay, let's see what's going on in my bank accounts.\" The lake read it\n         correctly as movement.account_activity.recent and answered honestly - \"I cannot answer that yet. I am\n         missing transactions.\" - and this line left the turn to the door, because askingAboutIt() tests the\n         FIRST WORD and his first word was \"Okay\". The mouth then improvised \"I can't see your bank accounts,\n         Boss, but I can put a payment request on your shelf\", which denied a capability the door has, and two\n         turns later the same door answered R217,766.25.\n         The old test was belt and braces on a reading the lake had already made. Every one of the 41 classes is\n         a QUESTION, not an act, so a resolved class can only mean he asked one; an instruction such as \"pay R500\n         to Peter\" resolves to none and still belongs to the door's own journey. So the lake claims a resolved\n         question and hands the mouth its exact line, which is the whole point: the mouth may speak the gap the\n         record names, and may never widen it."
+   ]
+  },
+  {
+   "n": 430,
+   "at": "2026-12-02T15:47",
+   "file": "v430.html",
+   "title": "the lake answers with a reading, not a match",
+   "summary": "three outcomes replace one flag, because a flag has one way to be wrong and an outcome has three ways to be right.",
+   "detail": [
+    "BUILD 430. THE LAKE NOW ANSWERS WITH A READING, NOT A MATCH, and this is where each outcome is honoured:\n           resolved  it knows the intent - claim, because the lake holds both the words and the figure\n           ask       plainly his money but not which - claim, and the question it wrote IS the line he hears\n           none      not its business - stay silent so the door's own journeys answer as they always have\n         The old test asked for m.matched, a field the reader stopped returning, so the lake was asked every turn\n         and its answer was thrown away. A field renamed on one side of a seam and not the other fails silently:\n         nothing errors, the answer simply goes in the bin. That is why this is written as three outcomes rather\n         than one flag - a flag has one way to be wrong, an outcome has three ways to be right."
+   ]
+  },
+  {
+   "n": 429,
+   "at": "2026-12-02T14:35",
+   "file": "v429.html",
+   "title": "the lake is asked every turn, because a local word list denied his money",
+   "summary": "a second vocabulary disagreed with the real one and matched nothing in his sentence, so the door asks the lake every turn.",
+   "detail": []
+  },
+  {
+   "n": 428,
+   "at": "2026-12-02T14:29",
+   "file": "v428.html",
+   "title": "the lake answers money questions, or names the gap",
+   "summary": "a money question is answered from the lake, or the gap is named.",
+   "detail": [
+    "BUILD 428. THE LAKE ANSWERS MONEY QUESTIONS. 2 Dec 2026.\n   Boss: \"Release so that I can test.\" Until now a money question reached the mouth and the mouth said \"this door\n   can't see your bank account\" - honest, and he ratified it, but the answer existed in the lake all along. So a\n   sentence about money is put to the lake FIRST, and the lake's own sentence is what the mouth owes.\n   No model produces a figure: moneyAsk routes the words, names the tap, and BigQuery produces the number.\n\n   THE CHEAP TEST FIRST. This only decides whether to ask; moneyAsk makes the real decision. An ordinary question\n   never pays for a function call."
+   ]
+  },
+  {
    "n": 427,
    "at": "2026-11-30T17:13",
    "file": "v427.html",
@@ -386,7 +464,7 @@
    "title": "a line about a lookup belongs to the answer that produced it",
    "summary": "the landing line was never spoken and the chip with its Shelve button was drawn into the wrong turn.",
    "detail": [
-    "19 Nov 2026, 12:23: he asked for Back in Black, the rail landed it, the landing line was never spoken, and the \"looked up: sharing · naming\" chip with its SHELVE button was drawn 12 seconds later under \"Glad you think so, Boss.\" - an answer about something else entirely. `looked` and the held card outlive their turn unless the next turn takes them with it."
+    "19 Nov 2026, 12:23: he asked for Back in Black, the rail landed it, the landing line was never spoken, and the \"looked up: sharing \u00b7 naming\" chip with its SHELVE button was drawn 12 seconds later under \"Glad you think so, Boss.\" - an answer about something else entirely. `looked` and the held card outlive their turn unless the next turn takes them with it."
    ]
   },
   {
@@ -601,10 +679,10 @@
    "at": "2026-11-19T04:15",
    "file": "v366.html",
    "title": "an open question belongs to whoever asked it",
-   "summary": "19 Nov 2026, 00:01: the cover question was open (\"journey · picture · still open\"), he said \"I didn't say anything.\", and the sharing branch claimed the turn and asked \"Which song, Boss?",
+   "summary": "19 Nov 2026, 00:01: the cover question was open (\"journey \u00b7 picture \u00b7 still open\"), he said \"I didn't say anything.\", and the sharing branch claimed the turn and asked \"Which song, Boss?",
    "detail": [
     "AN OPEN QUESTION BELONGS TO WHOEVER ASKED IT.",
-    "19 Nov 2026, 00:01: the cover question was open (\"journey · picture · still open\"), he said \"I didn't say anything.\", and the sharing branch claimed the turn and asked \"Which song, Boss? The title and who sings it.\" - while the making was still waiting on its own question. The making has an open beat, so the sharing branch may not answer at all until that beat is settled or the journey is closed."
+    "19 Nov 2026, 00:01: the cover question was open (\"journey \u00b7 picture \u00b7 still open\"), he said \"I didn't say anything.\", and the sharing branch claimed the turn and asked \"Which song, Boss? The title and who sings it.\" - while the making was still waiting on its own question. The making has an open beat, so the sharing branch may not answer at all until that beat is settled or the journey is closed."
    ]
   },
   {
@@ -704,7 +782,7 @@
    "summary": "19 Nov 2026, 00:41:55: the rail answered \"store\" for Home (feat.",
    "detail": [
     "A SONG IS ON THE SHELF WHEN THE RECORD SAYS SO, NOT WHEN THE PAGE DRAWS IT.",
-    "19 Nov 2026, 00:41:55: the rail answered \"store\" for Home (feat. Michael Bublé), the page drew the card and the door said it was on his shelf - and no row was ever written, so it was gone at the next read. Voulez-Vous survived because \"wrapped\" writes its own row on the rail.",
+    "19 Nov 2026, 00:41:55: the rail answered \"store\" for Home (feat. Michael Bubl\u00e9), the page drew the card and the door said it was on his shelf - and no row was ever written, so it was gone at the next read. Voulez-Vous survived because \"wrapped\" writes its own row on the rail.",
     "A store landing writes one here, and if it cannot, the door says so instead of claiming it."
    ]
   },
@@ -821,10 +899,10 @@
    "at": "2026-11-18T22:26",
    "file": "v346.html",
    "title": "a word the recogniser could not spell in english is not a name",
-   "summary": "18 Nov 2026, 20:16:32, live: he said \"da capo from Ace of Base\" and the transcript came back \"カップ from Ace of Base\" - katakana, because the recogniser decided that word was Japanese.",
+   "summary": "18 Nov 2026, 20:16:32, live: he said \"da capo from Ace of Base\" and the transcript came back \"\u30ab\u30c3\u30d7 from Ace of Base\" - katakana, because the recogniser decided that word was Japanese.",
    "detail": [
     "A WORD THE RECOGNISER COULD NOT SPELL IN ENGLISH IS NOT A NAME.",
-    "18 Nov 2026, 20:16:32, live: he said \"da capo from Ace of Base\" and the transcript came back \"カップ from Ace of Base\" - katakana, because the recogniser decided that word was Japanese. The session pins en-US and still did it, so the door has to defend its own side of the line: a token that has letters but no Latin letter is not a word of his. The hearing is logged exactly as it arrived, and what is left of the sentence is still read."
+    "18 Nov 2026, 20:16:32, live: he said \"da capo from Ace of Base\" and the transcript came back \"\u30ab\u30c3\u30d7 from Ace of Base\" - katakana, because the recogniser decided that word was Japanese. The session pins en-US and still did it, so the door has to defend its own side of the line: a token that has letters but no Latin letter is not a word of his. The hearing is logged exactly as it arrived, and what is left of the sentence is still read."
    ]
   },
   {
@@ -1068,7 +1146,7 @@
    "summary": "18 Nov 2026, 13:44:01, live on 322: the mouth said 'I have \"Don't Fear The Reaper\" by Blue Oyster Cult.",
    "detail": [
     "THE SONG IS NEVER CUT AWAY BY THE QUESTION AROUND IT.",
-    "18 Nov 2026, 13:44:01, live on 322: the mouth said 'I have \"Don't Fear The Reaper\" by Blue Oyster Cult. Is that the one you mean, Boss, or another one?' and the reader returned NOTHING, because the strip below removes everything up to \"you mean\" - and that sentence puts the song before it. He answered \"That's the one.\" and the door had no name in hand (\"share · he settled it, but no name is in hand\"), asked the rail anyway, and took a second prompt to land a song he had already named.",
+    "18 Nov 2026, 13:44:01, live on 322: the mouth said 'I have \"Don't Fear The Reaper\" by Blue Oyster Cult. Is that the one you mean, Boss, or another one?' and the reader returned NOTHING, because the strip below removes everything up to \"you mean\" - and that sentence puts the song before it. He answered \"That's the one.\" and the door had no name in hand (\"share \u00b7 he settled it, but no name is in hand\"), asked the rail anyway, and took a second prompt to land a song he had already named.",
     "A piece that already carries a quote or a \"by\" is a song, and the sentence around it is not allowed to eat it."
    ]
   },
@@ -1080,7 +1158,7 @@
    "summary": "18 Nov 2026, 13:34:55, live on 321: he said \"anyone by Justin Bieber\" straight after \"I want to share a song\", the door had offered nothing yet, so `answering` was false and his answer was f",
    "detail": [
     "A TITLE AND AN ARTIST IS HIS ANSWER EVEN BEFORE THERE IS A LIST.",
-    "18 Nov 2026, 13:34:55, live on 321: he said \"anyone by Justin Bieber\" straight after \"I want to share a song\", the door had offered nothing yet, so `answering` was false and his answer was filed as more narrowing - \"share · narrowing it with the mouth · anyone by Justin Bieber\" - and it took a second prompt (\"anyone\") to make the same song land. The 01:10 rule it tripped over is about a BARE title offered into an open question, and that rule stands. An artist is not a topic: a title plus an artist is a name, and a name settles."
+    "18 Nov 2026, 13:34:55, live on 321: he said \"anyone by Justin Bieber\" straight after \"I want to share a song\", the door had offered nothing yet, so `answering` was false and his answer was filed as more narrowing - \"share \u00b7 narrowing it with the mouth \u00b7 anyone by Justin Bieber\" - and it took a second prompt (\"anyone\") to make the same song land. The 01:10 rule it tripped over is about a BARE title offered into an open question, and that rule stands. An artist is not a topic: a title plus an artist is a name, and a name settles."
    ]
   },
   {
@@ -1141,7 +1219,7 @@
    "summary": "18 Nov 2026, 10:37, live on 315: he was asked \"Carry on where we left off, or start fresh?\", the microphone heard \"Stout fish\", and the door wrote it down as him carrying on AND fed it to th",
    "detail": [
     "A MICROPHONE MISHEARING IS NOT A SONG TITLE.",
-    "18 Nov 2026, 10:37, live on 315: he was asked \"Carry on where we left off, or start fresh?\", the microphone heard \"Stout fish\", and the door wrote it down as him carrying on AND fed it to the song hunt as a clue (\"share · narrowing it with the mouth · Stout fish\") while the mouth answered \"Fresh it is, Boss\". Two readings of one turn. A hearing this close to one of the two answers is that answer, so the choice is settled by how it sounds, not only by how it is spelled."
+    "18 Nov 2026, 10:37, live on 315: he was asked \"Carry on where we left off, or start fresh?\", the microphone heard \"Stout fish\", and the door wrote it down as him carrying on AND fed it to the song hunt as a clue (\"share \u00b7 narrowing it with the mouth \u00b7 Stout fish\") while the mouth answered \"Fresh it is, Boss\". Two readings of one turn. A hearing this close to one of the two answers is that answer, so the choice is settled by how it sounds, not only by how it is spelled."
    ]
   },
   {
@@ -1152,7 +1230,7 @@
    "summary": "18 Nov 2026, 08:32:55, live: he said \"Women by Dave Lippman\" (the artist is Def Leppard); the door settled on the song it had offered and asked the rail once for \"Women by Def Leppard\", and",
    "detail": [
     "THE SCREEN SHOWED HIS WRONG ARTIST WHILE THE RIGHT SONG PLAYED.",
-    "18 Nov 2026, 08:32:55, live: he said \"Women by Dave Lippman\" (the artist is Def Leppard); the door settled on the song it had offered and asked the rail once for \"Women by Def Leppard\", and the SAME turn also wrote \"share · narrowing it with the mouth · Women by Dave Lippman\" and told the mouth nothing had been asked of the stores. So the card played Def Leppard while the line above it said Dave Lippman. One turn, two descriptions."
+    "18 Nov 2026, 08:32:55, live: he said \"Women by Dave Lippman\" (the artist is Def Leppard); the door settled on the song it had offered and asked the rail once for \"Women by Def Leppard\", and the SAME turn also wrote \"share \u00b7 narrowing it with the mouth \u00b7 Women by Dave Lippman\" and told the mouth nothing had been asked of the stores. So the card played Def Leppard while the line above it said Dave Lippman. One turn, two descriptions."
    ]
   },
   {
@@ -1174,7 +1252,7 @@
    "summary": "18 Nov 2026, 10:13, live: he was settling \"My Way by Calvin Harris\" and the mouth asked the world for Britney Spears songs, so a list card (\"from Wikipedia and Apple Music\") landed on his sh",
    "detail": [
     "THE SCREEN SAID BRITNEY WHILE THE VOICE SAID CALVIN HARRIS.",
-    "18 Nov 2026, 10:13, live: he was settling \"My Way by Calvin Harris\" and the mouth asked the world for Britney Spears songs, so a list card (\"from Wikipedia and Apple Music\") landed on his shelf and the door's own line underneath it read \"share · narrowing · nothing was searched\". Two screens, two answers, one of them invented. A song never comes from the web while he is settling one: the ask is refused before it is searched, and no lookup of his is ever shelved while a hunt is open."
+    "18 Nov 2026, 10:13, live: he was settling \"My Way by Calvin Harris\" and the mouth asked the world for Britney Spears songs, so a list card (\"from Wikipedia and Apple Music\") landed on his shelf and the door's own line underneath it read \"share \u00b7 narrowing \u00b7 nothing was searched\". Two screens, two answers, one of them invented. A song never comes from the web while he is settling one: the ask is refused before it is searched, and no lookup of his is ever shelved while a hunt is open."
    ]
   },
   {
@@ -1194,10 +1272,10 @@
    "at": "2026-11-18T10:03",
    "file": "v311.html",
    "title": "\"my way\" is a song, not a feeling",
-   "summary": "18 Nov 2026, 08:01: he said \"My Way by Calvin Harris\" and the door answered \"share · held · that was a wish, not a title\", because the person-shape rule matched the bare word \"my\".",
+   "summary": "18 Nov 2026, 08:01: he said \"My Way by Calvin Harris\" and the door answered \"share \u00b7 held \u00b7 that was a wish, not a title\", because the person-shape rule matched the bare word \"my\".",
    "detail": [
     "\"MY WAY\" IS A SONG, NOT A FEELING.",
-    "18 Nov 2026, 08:01: he said \"My Way by Calvin Harris\" and the door answered \"share · held · that was a wish, not a title\", because the person-shape rule matched the bare word \"my\". A possessive belongs to a feeling only when it carries a feeling (my heart, my head, my life is...), so the guard now needs the noun and not just the pronoun."
+    "18 Nov 2026, 08:01: he said \"My Way by Calvin Harris\" and the door answered \"share \u00b7 held \u00b7 that was a wish, not a title\", because the person-shape rule matched the bare word \"my\". A possessive belongs to a feeling only when it carries a feeling (my heart, my head, my life is...), so the guard now needs the noun and not just the pronoun."
    ]
   },
   {
@@ -1467,7 +1545,7 @@
    "summary": "17 Nov 2026, 20:17. He said \"Let's find a song\" and then \"Bryan Adams\", and the rail answered with four of his songs.",
    "detail": [
     "17 Nov 2026, 20:17. He said \"Let's find a song\" and then \"Bryan Adams\", and the rail answered with four of his songs. He then asked \"Isn't there a song like Please Forgive Me?\" and said \"Please forgive me.\" - and the door searched that title with no artist, so the rail returned \"Forgive me\" by DJ UNIVXRSEL and \"forgive me...\" by nohssiwi.",
-    "Searching the same words WITH the artist he had already given returns \"Please Forgive Me (Classic Version) · Bryan Adams\" first try, which is the whole fault: the hunt forgot who he had named one turn earlier. It is remembered now, and every search inside the hunt carries it."
+    "Searching the same words WITH the artist he had already given returns \"Please Forgive Me (Classic Version) \u00b7 Bryan Adams\" first try, which is the whole fault: the hunt forgot who he had named one turn earlier. It is remembered now, and every search inside the hunt carries it."
    ]
   },
   {

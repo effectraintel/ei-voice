@@ -1,8 +1,48 @@
 {
- "latest": 427,
- "updated": "2026-11-30T17:13",
+ "latest": 435,
+ "updated": "2026-12-03T11:52",
  "note": "written when a build is published. the door reads this to answer a version in the address.",
  "builds": [
+  {
+   "n": 435,
+   "file": "v435.html",
+   "at": "2026-12-03T09:41"
+  },
+  {
+   "n": 434,
+   "file": "v434.html",
+   "at": "2026-12-03T06:30"
+  },
+  {
+   "n": 433,
+   "file": "v433.html",
+   "at": "2026-12-03T06:29"
+  },
+  {
+   "n": 432,
+   "file": "v432.html",
+   "at": "2026-12-03T05:56"
+  },
+  {
+   "n": 431,
+   "file": "v431.html",
+   "at": "2026-12-02T20:47"
+  },
+  {
+   "n": 430,
+   "file": "v430.html",
+   "at": "2026-12-02T15:47"
+  },
+  {
+   "n": 429,
+   "file": "v429.html",
+   "at": "2026-12-02T14:35"
+  },
+  {
+   "n": 428,
+   "file": "v428.html",
+   "at": "2026-12-02T14:29"
+  },
   {
    "n": 427,
    "file": "v427.html",
@@ -314,12 +354,6 @@
    "note": "the turn is a thing, and it carries its session"
   },
   {
-   "n": 361,
-   "file": "v361.html",
-   "at": "2026-11-19T00:08",
-   "note": "rolled back from 366 on his word, 19 Nov 02:12: 362-366 traded one turn fault for another"
-  },
-  {
    "n": 366,
    "file": "v366.html",
    "at": "2026-11-19T04:15"
@@ -343,6 +377,12 @@
    "n": 362,
    "file": "v362.html",
    "at": "2026-11-19T03:10"
+  },
+  {
+   "n": 361,
+   "file": "v361.html",
+   "at": "2026-11-19T00:08",
+   "note": "rolled back from 366 on his word, 19 Nov 02:12: 362-366 traded one turn fault for another"
   },
   {
    "n": 360,
