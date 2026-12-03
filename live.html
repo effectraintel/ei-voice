@@ -612,8 +612,28 @@
 const FN = 'https://base44.app/api/apps/6a9992461f0a08877ba0f3a1/functions/eiLiveToken';
 const VOICES = ['Kore', 'Charon', 'Puck', 'Zephyr', 'Leda', 'Fenrir'];
 
-const BUILD = '2026-12-03T13:22';
-const BUILD_NO = 441;
+/* BUILD 442. ONE LINE FOR THE TURN, HOWEVER MANY ACTS ARE IN IT.
+   Two acts are one breath, so the recital never announces them separately: a talk act gets no preamble of its
+   own, it is folded into the single line that names what the turn held. Boss, 3 Dec 2026: "we can start with the
+   list and recite them and print them and take it from there." Nothing is executed. This is the ACT stated,
+   which is the whole scope: he wants to SEE what PERCEIVE read. */
+function reciteActs(list) {
+  const order = ['first', 'then', 'then', 'then', 'then', 'then'];
+  const parts = (list || []).map((a, i) => {
+    const route = String((a && a.route) || 'talk');
+    const note = String((a && a.note) || '').trim().replace(/[.!]+$/, '');
+    const head = order[i] || 'then';
+    if (route === 'talk') return head + ' a remark, nothing to do';
+    if (route === 'ask') return head + ' a question to me about your money';
+    if (route === 'unmapped') return head + ' ' + (note || 'something the door has no act for')
+      + ', which the door has no act for';
+    return head + ' ' + (note || 'an act');
+  });
+  return 'Boss, I read ' + list.length + ' things in that: ' + parts.join('; ') + '. Nothing is being done.';
+}
+
+const BUILD = '2026-12-03T14:42';
+const BUILD_NO = 442;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -1354,6 +1374,27 @@ async function heardFlush(why) {
          shelve. A question does not: it is the one thing that belongs in the voice, because it is asked OF him
          and it is waiting for him to speak. So the ask is taken first, nothing is written, and the question the
          lake wrote IS the line he hears. */
+      /* BUILD 442. THE LIST IS PRINTED AND RECITED.
+         Boss, 3 Dec 2026 14:35: "So when I run the next test, I want to see the options in the list printed and
+         recited to me. Build"
+         So every act PERCEIVE reported is printed, one line each, whether the turn holds one or five. And when the
+         breath held more than one, the door RECITES the list instead of picking a route for it: that is the whole
+         point of the list, because picking one was the silent decision this build removes. Nothing is executed and
+         nothing is searched, which is the standing scope - only the act is stated. */
+      const actList = (m && Array.isArray(m.acts)) ? m.acts : [];
+      actList.forEach((a, i) => {
+        logLine('act.list', (i + 1) + '/' + actList.length + ' \u00b7 ' + String((a && a.route) || '?')
+          + ' \u00b7 ' + String((a && a.intent) || '\u2014') + ' \u00b7 ' + String((a && a.note) || ''),
+          { level: 'info', target: 'act' });
+      });
+      if (actList.length > 1) {
+        const said = reciteActs(actList);
+        logLine('act.recite', said, { level: 'info', target: 'act' });
+        turnBegin(acted);
+        try { turnClaim('the routing decision'); } catch (e) {}
+        try { mouthLicence('the list of acts'); } catch (e) {}
+        return doorNote('Say exactly this, in one line, and nothing else: "' + said + '"', true);
+      }
       if (lakeAsks && !lakeResolved) {
         const q = String((m && m.question) || '').trim();
         logLine('lake.asked', 'the lake named the question, so it is spoken and nothing is shelved \u00b7 '

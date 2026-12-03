@@ -2,6 +2,16 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 442,
+   "at": "2026-12-03T14:42",
+   "file": "v442.html",
+   "title": "the list is printed and recited",
+   "summary": "the routing decision now returns an ordered list of every act in the breath instead of one act, the door prints each one and recites them in a single line, and a turn that held more than one act is recited rather than routed, so nothing is executed and nothing is searched.",
+   "detail": [
+    "BUILD 442. ONE LINE FOR THE TURN, HOWEVER MANY ACTS ARE IN IT.\n   Two acts are one breath, so the recital never announces them separately: a talk act gets no preamble of its\n   own, it is folded into the single line that names what the turn held. Boss, 3 Dec 2026: \"we can start with the\n   list and recite them and print them and take it from there.\" Nothing is executed. This is the ACT stated,\n   which is the whole scope: he wants to SEE what PERCEIVE read."
+   ]
+  },
+  {
    "n": 441,
    "at": "2026-12-03T13:22",
    "file": "v441.html",
