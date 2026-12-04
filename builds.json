@@ -2,6 +2,16 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 469,
+   "at": "2026-12-04T18:21",
+   "file": "v469.html",
+   "title": "The scribe's seconds get a name",
+   "summary": "the slow turn is split into model, function and upload, so the fix targets the part that is actually ours",
+   "detail": [
+    "BUILD 469. ONE NUMBER BECOMES THREE, SO THE SLOW PART IS NAMED. Boss, 20:20: \"it is accurate but\n         slow\". `ms` is the whole round trip from the page; `fn_ms` is what the function spent (decode plus\n         its own work); `model_ms` is the ElevenLabs call alone; `upload_ms` is the remainder, which is the\n         base64 build, the upload of a ~640KB body and the hop. The fix differs for each: upload points at\n         the relay already holding the audio, model points at streaming the batch endpoint."
+   ]
+  },
+  {
    "n": 468,
    "at": "2026-12-04T15:44",
    "file": "v468.html",

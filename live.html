@@ -657,8 +657,8 @@ function reciteActs(list) {
   return lead + parts.join('; ') + tail + '. Nothing is being done.';
 }
 
-const BUILD = '2026-12-04T15:44';
-const BUILD_NO = 468;
+const BUILD = '2026-12-04T18:21';
+const BUILD_NO = 469;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -16798,8 +16798,17 @@ async function scribeTurn(earText, why) {
     const ms = Date.now() - t0;
     const text = String((d && d.text) || '').trim();
     if (d && d.ok && text) {
-      logLine('hear.scribe', text, { level: 'info', target: 'hear', reader: 'scribe', ms: ms, model: d.model, bytes: wav.length, secs: Math.round(secs * 100) / 100, peak: peak });
-      logLine('reader.carry', 'the scribe carries the turn \u00b7 ' + ms + 'ms \u00b7 ' + text.slice(0, 120),
+      /* BUILD 469. ONE NUMBER BECOMES THREE, SO THE SLOW PART IS NAMED. Boss, 20:20: "it is accurate but
+         slow". `ms` is the whole round trip from the page; `fn_ms` is what the function spent (decode plus
+         its own work); `model_ms` is the ElevenLabs call alone; `upload_ms` is the remainder, which is the
+         base64 build, the upload of a ~640KB body and the hop. The fix differs for each: upload points at
+         the relay already holding the audio, model points at streaming the batch endpoint. */
+      logLine('hear.scribe', text, { level: 'info', target: 'hear', reader: 'scribe', ms: ms,
+        fn_ms: d.fn_ms || null, model_ms: d.model_ms || null,
+        upload_ms: (d.fn_ms ? ms - d.fn_ms : null),
+        model: d.model, bytes: wav.length, secs: Math.round(secs * 100) / 100, peak: peak });
+      logLine('reader.carry', 'the scribe carries the turn \u00b7 ' + ms + 'ms'
+        + (d.model_ms ? ' (model ' + d.model_ms + 'ms, upload ' + (ms - d.fn_ms) + 'ms)' : '') + ' \u00b7 ' + text.slice(0, 120),
         { level: 'info', target: 'hear', reader: 'scribe' });
       return heardSettle(text, why);
     }
