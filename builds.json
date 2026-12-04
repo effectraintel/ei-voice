@@ -3,7 +3,7 @@
  "builds": [
   {
    "n": 467,
-   "at": "2026-12-04T14:34",
+   "at": "2026-12-04T14:57",
    "file": "v467.html",
    "title": "The ear was handed silence",
    "summary": "the scribe buffer held floats truncated to zero, so it heard nothing and the trace could not say why",
