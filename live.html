@@ -661,8 +661,8 @@ function reciteActs(list) {
   return lead + parts.join('; ') + tail + '. Nothing is being done.';
 }
 
-const BUILD = '2026-12-05T01:52';
-const BUILD_NO = 486;
+const BUILD = '2026-12-05T01:58';
+const BUILD_NO = 487;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -12003,7 +12003,25 @@ function mouthTextChunk(t) {
     }
     mouthTextBuf += piece;
   }
-  if (mouthTextTimer) { try { clearTimeout(mouthTextTimer); } catch (e) {} }
+  /* BUILD 487. A FINISHED SENTENCE IS SPOKEN AT ONCE, NOT WHEN THE MODEL PAUSES.
+     5 Dec 2026, 01:52, measured on Boss's own 486 run: the first sentence was complete in the buffer at 1239ms
+     after the note, and the voice did not start until 1629ms; on another turn 1612ms and 2203ms. THE CAUSE WAS THE
+     DEBOUNCE BELOW: every arriving chunk cleared and re-armed the 150ms timer, so a sentence that was already
+     finished sat waiting while the model wrote the NEXT sentence, and the flush only ran when the model happened to
+     pause for 150ms - which for a fluent reply means at the very end. That is the "text finishes before I hear
+     Chris" Boss named twice. The timer is still needed for a sentence that is NOT yet complete (it lets a full stop
+     arrive attached to the following word), but it must never hold back one that already is. */
+  const finished = /^([\s\S]*?[.!?])(\s|$)/.test(mouthTextBuf);
+  if (mouthTextTimer) { try { clearTimeout(mouthTextTimer); } catch (e) {} mouthTextTimer = 0; }
+  if (finished) {
+    try {
+      const since = lastNoteAt ? (Date.now() - lastNoteAt) : -1;
+      logLine('mouth.flush', 'a finished sentence goes to the voice now · ' + since + 'ms after the note · '
+        + mouthTextBuf.slice(0, 60), { level: 'info', target: 'mouth' });
+    } catch (e) {}
+    try { mouthTextFlush(false); } catch (e) {}
+    return;
+  }
   mouthTextTimer = setTimeout(() => { mouthTextTimer = 0; try { mouthTextFlush(false); } catch (e) {} }, 150);
 }
 
