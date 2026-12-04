@@ -661,8 +661,8 @@ function reciteActs(list) {
   return lead + parts.join('; ') + tail + '. Nothing is being done.';
 }
 
-const BUILD = '2026-12-05T01:42';
-const BUILD_NO = 484;
+const BUILD = '2026-12-05T01:46';
+const BUILD_NO = 485;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -11965,13 +11965,31 @@ const TTS_MODEL = 'eleven_flash_v2_5';
    said at once: speaking the first sentence while the second is still being written is what keeps this faster
    than waiting for the model to finish. Speaks are chained so two of them can never overlap in the ear. */
 let modelAudioDroppedAt = 0;
+let mouthHeldTimer = 0, mouthHeldTries = 0;
 let mouthTextBuf = '';
 let mouthTextTimer = 0;
 let ttsChain = Promise.resolve();
 
 function mouthTextChunk(t) {
-  mouthTextBuf += String(t || '');
-  try { said.engine = String(said.engine || '') + String(t || ''); } catch (e) {}
+  /* BUILD 485. TWO FAULTS OF MY OWN, BOTH FOUND IN BOSS'S OWN TRANSCRIPT AT 01:36.
+     (1) THE SCREEN SAID EVERY WORD TWICE. In 481 the pump was the ONLY writer of the reply, so it appended to
+         said.engine itself. In 483 the transcription branch already calls appendLive('engine', outText), which
+         appends to said.engine too, so every word was written twice: "I soundI sound likelike". The voice was
+         given the words once, so the doubling was on the screen only. The pump no longer writes the record.
+     (2) THE WORDS RAN TOGETHER WHEN SPOKEN. Gemini's transcription chunks do not all carry a leading space, so a
+         raw concatenation produced "I soundlikeI'm bored,butI'mreally". A space is inserted where two chunks meet
+         as words, and never before punctuation or when a space is already there. */
+  if (mouthTextBuf === '') mouthHeldTries = 0;
+  let piece = String(t || '');
+  if (piece) {
+    const prev = mouthTextBuf;
+    const last = prev.slice(-1);
+    const first = piece.slice(0, 1);
+    if (prev && last && !/\s/.test(last) && !/^[\s.,!?;:)'\u2019\u201d-]/.test(piece) && !/^\s/.test(piece)) {
+      piece = ' ' + piece;
+    }
+    mouthTextBuf += piece;
+  }
   if (mouthTextTimer) { try { clearTimeout(mouthTextTimer); } catch (e) {} }
   mouthTextTimer = setTimeout(() => { mouthTextTimer = 0; try { mouthTextFlush(false); } catch (e) {} }, 150);
 }
@@ -12002,6 +12020,15 @@ function mouthTextFlush(all) {
     /* Nothing has asked for words yet. With sound this was held and replayed; with words it goes back on the front of
        the buffer so the turn's own end still tries it, rather than being thrown away in silence. */
     mouthTextBuf = out + ' ' + mouthTextBuf;
+    /* BUILD 485. A SENTENCE THAT WAITS MUST BE TRIED AGAIN, OR IT IS DROPPED WITH EXTRA STEPS. 5 Dec 2026, 01:37:
+       Boss said "Yeah, it is. It is" and heard the floor's "nothing came back on that one" 10s later, because the
+       pump put the sentence back and NOTHING ever retried it. Bounded, so a note that never arrives cannot leave a
+       timer running for the rest of the session. */
+    if (mouthHeldTries < 20) {
+      mouthHeldTries++;
+      if (mouthHeldTimer) { try { clearTimeout(mouthHeldTimer); } catch (e) {} }
+      mouthHeldTimer = setTimeout(() => { mouthHeldTimer = 0; try { mouthTextFlush(false); } catch (e) {} }, 300);
+    }
     try {
       logLine('mouth.held', 'nothing has asked for words yet, so this waits: ' + out.slice(0, 110),
         { level: 'info', target: 'mouth' });
