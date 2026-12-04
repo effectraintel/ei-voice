@@ -661,8 +661,8 @@ function reciteActs(list) {
   return lead + parts.join('; ') + tail + '. Nothing is being done.';
 }
 
-const BUILD = '2026-12-05T00:20';
-const BUILD_NO = 478;
+const BUILD = '2026-12-05T00:40';
+const BUILD_NO = 479;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -1375,12 +1375,25 @@ async function lakeAsk(sentence) {
    it was asked about is exactly the text being acted on. Otherwise the answer is thrown away and the route is
    asked again, which costs one call on the rare turn where the breath grew. */
 let routeWarm = null;
+let routePart = null;        // the stable partial the early route was asked about
+let routeSpecCalls = 0;      // speculative asks this turn, bounded so the engine's ideas cannot spend his money
+const ROUTE_STABLE_MS = 450; // a reading unchanged this long is the last one before he stops
+const ROUTE_SPEC_MAX = 2;    // two speculative asks a turn at most
+
+/* BUILD 479. THE WORDS, NOT THE PUNCTUATION. Two readers of one breath differ in commas, full stops and
+   apostrophes - "Yeah, maybe, you know, while you're waiting..." against "Yeah. Maybe, you know while you're
+   waiting..." - and an exact string match calls those different sentences when they are the same sentence.
+   So the comparison is on the words alone, lowercased, punctuation gone. It is a mechanical comparison and
+   never a judgement about meaning: if one word differs, the early answer is refused. */
+function routeNorm(text) {
+  return String(text || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+}
 
 function warmRoute(text) {
   const t = String(text || '').trim();
   if (!t) return null;
   if (routeWarm && routeWarm.text === t) return routeWarm.promise;   // one ask per sentence, never two
-  const entry = { text: t, at: Date.now(), promise: null };
+  const entry = { text: t, at: Date.now(), norm: routeNorm(t), promise: null };
   try { entry.promise = lakeAsk(t); } catch (e) { return null; }
   try { entry.promise.catch(() => {}); } catch (e) {}
   routeWarm = entry;
@@ -1391,9 +1404,38 @@ function warmRoute(text) {
 function routeWarmFor(acted, now) {
   const t = String(acted || '').trim();
   const w = routeWarm;
-  if (!w || !t || w.text !== t) return null;
+  if (!w || !t) return null;
+  if (!w.norm || w.norm !== routeNorm(t)) return null;   // one different word and it is not his sentence
   if ((typeof now === 'number' ? now : Date.now()) - w.at > 15000) return null;
   return w.promise;
+}
+
+/* BUILD 479. THE ROUTE IS ASKED WHILE HE IS STILL TALKING, which is the whole second. Measured on his own 478
+   turns: his words commit ~690ms after the ear declares him stopped, and the routing call is ~1000ms, so a route
+   asked at the commit can never finish inside it. The probe reads his words DURING speech, so a reading that has
+   stopped changing is the last one before he stops; asking there gives the call the rest of his sentence to
+   finish in. Nothing acts on it unless the settled sentence is the same words, so a guess still cannot reach a
+   money question. Bounded to two speculative asks a turn. */
+function routeWarmFromPartial(text) {
+  const n = routeNorm(text);
+  if (!n) return null;
+  const words = n.split(' ').filter(Boolean).length;
+  if (words < 4) return null;                       // too little said to be a sentence
+  const now = Date.now();
+  if (!routePart || routePart.norm !== n) {
+    routePart = { norm: n, firstAt: now, fired: false };   // a new reading starts its own clock
+    return null;
+  }
+  if (routePart.fired) return null;
+  if (now - routePart.firstAt < ROUTE_STABLE_MS) return null;
+  if (routeSpecCalls >= ROUTE_SPEC_MAX) return null;
+  routePart.fired = true;
+  routeSpecCalls++;
+  const p = warmRoute(text);
+  if (p) logLine('route.early', 'the route is asked while he is still talking · ' + words + ' word(s), unchanged for '
+    + (now - routePart.firstAt) + 'ms · ' + String(text).slice(0, 90),
+    { level: 'info', target: 'lake', words: String(words), stable_ms: String(now - routePart.firstAt) });
+  return p;
 }
 
 /* BUILD 478, second half. The shelf write holds the voice ONLY when the line to be spoken is the shelf claim
@@ -1504,6 +1546,8 @@ async function heardFlush(why) {
         m = await lakeAsk(acted);
       }
       routeWarm = null;
+      /* BUILD 479. A new turn starts with no speculation carried over and its budget restored. */
+      routePart = null; routeSpecCalls = 0;
       lastRoute = String((m && m.route) || '');
       worldReachAllowed = (lastRoute === 'act' && String((m && m.intent) || '') === 'answer_world');
       /* BUILD 430. THE LAKE NOW ANSWERS WITH A READING, NOT A MATCH, and this is where each outcome is honoured:
@@ -17203,6 +17247,8 @@ function probeOpen(d) {
       if (!t) return;
       probeText = t; probeAt = Date.now();
       logLine('hear.probe', t, { level: 'info', target: 'hear', probe: t, at_ms: probeAt });
+      /* BUILD 479. This is the only moment his words exist before he stops, so this is where the route is asked. */
+      try { routeWarmFromPartial(t); } catch (e) {}
     };
     s.onerror = () => { logLine('hear.probe.fail', 'the probe socket errored', { level: 'warn', target: 'hear' }); probeWs = null; };
     s.onclose = (ev) => {
