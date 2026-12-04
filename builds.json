@@ -2,6 +2,14 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 482,
+   "at": "2026-12-05T01:25",
+   "file": "v482.html",
+   "title": "482 is 480, numbered forward",
+   "summary": "The door is back to the good build; 481 is retired because the live model refuses TEXT-only output and the version pointer would not move backwards",
+   "detail": []
+  },
+  {
    "n": 481,
    "at": "2026-12-05T01:20",
    "file": "v481.html",
