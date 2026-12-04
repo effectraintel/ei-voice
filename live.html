@@ -661,8 +661,8 @@ function reciteActs(list) {
   return lead + parts.join('; ') + tail + '. Nothing is being done.';
 }
 
-const BUILD = '2026-12-05T02:04';
-const BUILD_NO = 488;
+const BUILD = '2026-12-05T02:07';
+const BUILD_NO = 489;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -12104,19 +12104,32 @@ function handedLine(note) {
 /* SPOKEN, THEN PLAYED THROUGH THE ONE PATH. If the relay cannot answer, the note goes to the model instead, so the
    failure costs time and never silence. */
 async function sayWithVoice(line) {
+  /* BUILD 489. THE RELAY'S OWN TIME IS NOT THE PAGE'S TIME, AND ONLY THEIR DIFFERENCE CAN NAME THE 870ms.
+     5 Dec 2026, 01:52: on Boss's turn 2 a HANDED line - no model, no pump - did not ask the voice until 870ms after
+     the note, where the same path normally starts in about 20ms. Nothing in the model or the pump can explain that,
+     so the suspect is the relay connection going cold between turns and paying a fresh DNS+TLS handshake to
+     africa-south1. The relay reports its OWN total_ms, measured from the moment it received the request, so it
+     cannot see the connection being built in front of it. `net` below is the page's whole elapsed time minus the
+     relay's own work, which is exactly the transport: a warm connection reads tens of ms and a cold one reads
+     hundreds. Logged on every line, so the next run answers it instead of another guess. */
+  const t0 = Date.now();
   const r = await fetchT(TTS_ENDPOINT, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ text: line, voice: TTS_VOICE, model: TTS_MODEL }),
   }, 15000);
   const d = await r.json();
+  const pageMs = Date.now() - t0;
   if (!d || !d.ok || !d.pcm_b64) throw new Error((d && d.why) || 'no audio came back');
   {
     const rate = d.rate || 24000;
     try {
+      const net = pageMs - (Number(d.total_ms) || 0);
       logLine('mouth.tts', 'the voice spoke it \u00b7 ' + d.ttfb_ms + 'ms to first byte, ' + d.total_ms + 'ms total, '
-        + d.chars + ' chars, ' + d.format + ' \u00b7 ' + String(line).slice(0, 70),
+        + d.chars + ' chars, ' + d.format + ' \u00b7 page ' + pageMs + 'ms, transport ' + net + 'ms'
+        + ' \u00b7 ' + String(line).slice(0, 60),
         { level: 'info', target: 'mouth', ttfb_ms: String(d.ttfb_ms), total_ms: String(d.total_ms),
+          net_ms: String(net), page_ms: String(pageMs),
           voice: d.voice, model: d.model, via: 'relay' });
     } catch (e) {}
     const secs = (Number(d.bytes) || 0) / (rate * 2);
