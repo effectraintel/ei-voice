@@ -72,11 +72,16 @@ check('a believing with no revision cannot stand',
   warrants(POINT({ reads: [{ ground: 'capability.register', target: 'x', kind: 'POINT', version_seen: null }] }), LOCKED).warranted === false);
 
 /* ---- the record is gated, the sentence is not -------------------------------- */
-const site = src.slice(src.indexOf('const decl = String'), src.indexOf('const decl = String') + 3000);
+/* cut to its own end marker, never a fixed length: this exact brittleness broke test-meaning-doubt at build 462
+   and broke this one at 463, because every build that adds a line to the declaration path shortens the window */
+const siteStart = src.indexOf('const decl = String');
+const siteEnd = src.indexOf('const line = decl || pointer;', siteStart);
+const site = src.slice(siteStart, siteEnd > siteStart ? siteEnd : siteStart + 6000);
 check('the record is only written when the believing warrants it',
   /if\s*\(\s*warrant\.warranted\s*\)/.test(site), site.slice(0, 260));
 check('and the refusal still leaves by the same door, spoken',
-  /return doorNote\('Say exactly this/.test(site));
+  src.indexOf('const line = decl || pointer;') > siteStart
+  && /doorNote\('Say exactly this[\s\S]{0,80}\+ line \+/.test(src));
 check('an unwarranted declaration is logged rather than silently dropped',
   /act\.unwarranted/.test(site));
 check('an earlier declaration is not cancelled by a refusal',

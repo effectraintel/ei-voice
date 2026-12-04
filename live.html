@@ -656,8 +656,8 @@ function reciteActs(list) {
   return lead + parts.join('; ') + tail + '. Nothing is being done.';
 }
 
-const BUILD = '2026-12-04T14:14';
-const BUILD_NO = 462;
+const BUILD = '2026-12-04T14:21';
+const BUILD_NO = 463;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -1674,6 +1674,14 @@ async function heardFlush(why) {
             logLine('act.unwarranted', 'nothing stands from this turn: ' + warrant.why
               + ' \u00b7 the sentence is spoken as it always was, so he still hears it',
               { level: 'info', target: 'act' });
+            /* BUILD 463. THE ONE LINE A ROADMAP IS BUILT FROM. His words, the kind of gap, the register's own
+               reason and the revision it was refused at, in one place and in fields rather than prose so the log
+               can be grouped without being parsed. */
+            const unmet = unmetRecord(m, a, warrant, TURN.heard, TURN.id);
+            logLine('ask.unmet', unmet.kind + ' \u00b7 ' + String(unmet.intent || 'no intent in the register')
+              + ' \u00b7 ' + unmet.why + ' \u00b7 refused at ' + String(unmet.revision || 'a revision it did not report'),
+              { level: 'info', target: 'ask', kind: unmet.kind, ask: unmet.ask, intent: unmet.intent,
+                why: unmet.why, revision: unmet.revision, turn: unmet.turn });
             if (standingDeclaration) {
               logLine('act.standing.kept', 'an earlier declaration still stands and this does not cancel it: '
                 + standingDeclaration.action, { level: 'info', target: 'act' });
@@ -1862,6 +1870,44 @@ function forwardHisWords(acted, why) {
    carrying a promise nobody had rechecked. It is not stale and it is not current, and it may not be spoken as
    either. NO TTL IS STAMPED ANYWHERE, and no lifetime is guessed: the question asked is always "what revision
    did the ground report, and when", never "how long has this been sitting here". */
+/* BUILD 463. EVERY ASK THE DOOR CANNOT ACT ON LEAVES A RECORD A ROADMAP CAN BE BUILT FROM.
+   Boss, 4 Dec 2026 14:19: "As long as every promise that we cannot act on are traceable, as this will become the
+   roadmap of EI once we have real users..."
+   An unmet ask already left three trace lines and none was joined: turn.begin held his words, know.believing held
+   the absence and the revision, act.unwarranted held the reason. Reading them in sequence was a human job, nothing
+   counted a repeat, and nothing could close the record. This makes it ONE line carrying all of it.
+   TWO KINDS, AND THEY MUST NOT SHARE A BUCKET. no_act means the register has no row, which is a capability gap and
+   says what to build. unlocked means the row exists but a required input was not carried in his words, which is a
+   READING gap and says the reader missed a parameter. Merged, the roadmap would tell him to build acts he has.
+   CLOSURE IS DERIVED, NEVER STORED. There is no closed flag, because a stored currency verdict is the second stale
+   register the doctrine already refused; grouped by intent and joined to the register, a record closes itself. */
+function unmetRecord(m, act, warrant, heard, turnId) {
+  const b = (m && m.believing) || null;
+  const rd = (b && Array.isArray(b.reads) && b.reads[0]) ? b.reads[0] : {};
+  const a = act || null;
+  const kindOf = String(rd.kind || '');
+  /* WHAT TELLS THE TWO KINDS APART IS NOT action. declareAct sets action to the empty string when the act is not
+     locked, so a real row missing an input looks exactly like no row at all by that field. The marker that cannot
+     be faked is declared_in: declareAct always stamps it, and the unmapped route never sets act at all. */
+  const fromRegister = !!(a && (a.declared_in || a.why_not));
+  let kind = 'unwarranted';
+  if (fromRegister) kind = 'unlocked';
+  else if (kindOf === 'ABSENCE' || !a || !a.action) kind = 'no_act';
+  const why = (a && a.why_not)
+    ? String(a.why_not)
+    : (kindOf === 'ABSENCE'
+      ? String(b.claim || '').replace(/^no act in the register answers this:\s*/i, '')
+      : String((warrant && warrant.why) || 'no reason was given'));
+  return {
+    kind: kind,
+    ask: String(heard || '').slice(0, 400),
+    intent: (m && m.intent) || null,
+    why: why.slice(0, 300),
+    revision: rd.version_seen || null,
+    turn: turnId || null,
+  };
+}
+
 /* BUILD 462. MEANING ASKS WHETHER THE BELIEVING WARRANTS WHAT IS BEING DECLARED.
    Boss, 4 Dec 2026 14:13: "Fix the one gap, you spotted." MEANING tested the promise it already held and never
    tested the believing it had just formed. Reading moneyAsk showed the obvious version of that test cannot fire,
