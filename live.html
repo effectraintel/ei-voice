@@ -657,7 +657,7 @@ function reciteActs(list) {
 }
 
 const BUILD = '2026-12-03T23:00';
-const BUILD_NO = 459;
+const BUILD_NO = 460;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -1533,6 +1533,21 @@ async function heardFlush(why) {
           + ' \u00b7 seen ' + String(rd.version_seen || '\u2014')
           + ' \u00b7 held at ' + String(bel.as_at || '\u2014'),
           { level: 'info', target: 'know' });
+        /* BUILD 460. THE GROUND HAS JUST BEEN ASKED, SO SAY WHEN. A believing that carries a revision is the
+           only thing that can date a check, and a believing with no revision cannot date anything, so it is
+           not recorded: an unreadable ground is exactly the UNKNOWN case and must not look like a fresh read. */
+        const seenRev = rd.version_seen || null;
+        if (seenRev) lastGroundRead = { version: seenRev, at: Date.now(), ground: rd.ground || null };
+        /* THE TEST LANDS HERE FIRST, because a fresh read is the only moment a held declaration can be doubted
+           for a real reason. If the register has moved since the declaration was made, that is said now rather
+           than at the next remark. */
+        const doubtNow = doubtDeclaration();
+        if (doubtNow) {
+          logLine('know.meaning', doubtNow.verdict + ' \u00b7 ' + String(doubtNow.action || 'an act')
+            + ' \u00b7 was ' + String(doubtNow.was || '\u2014') + ' \u00b7 now ' + String(doubtNow.now || '\u2014')
+            + ' \u00b7 ' + String(doubtNow.why || ''),
+            { level: doubtNow.verdict === 'doubted' ? 'warn' : 'info', target: 'know' });
+        }
       }
       const actList = (m && Array.isArray(m.acts)) ? m.acts : [];
       actList.forEach((a, i) => {
@@ -1630,9 +1645,25 @@ async function heardFlush(why) {
             { level: a.locked ? 'info' : 'warn', target: 'act' });
           /* THE PROMISE IS REMEMBERED BECAUSE IT IS NEVER KEPT. The full reason sits in this build's own
              note further down, so the record has one note and not two competing ones. */
-          standingDeclaration = a.action || decl;
-          logLine('act.standing', standingDeclaration + ' \u00b7 declared and not performed, so it stands until '
-            + 'another declaration replaces it', { level: 'info', target: 'act' });
+          /* BUILD 460. THE DECLARATION NOW CARRIES ITS FIELDS, because it is the only believing EI holds
+             across turns and it was standing with no age, no revision, no ground and no verdict. Everything
+             here is what the door already knew at the moment it spoke; nothing is added that it would have to
+             guess, and no lifetime is stamped on it. */
+          const declRead = (m && m.believing && Array.isArray(m.believing.reads) && m.believing.reads[0])
+            ? m.believing.reads[0] : {};
+          standingDeclaration = {
+            action: a.action || decl,
+            as_at: new Date().toISOString(),
+            at: Date.now(),
+            version_seen: declRead.version_seen || null,
+            ground: declRead.ground || null,
+            turn: TURN.id,
+            performed: false,
+          };
+          logLine('act.standing', standingDeclaration.action + ' \u00b7 declared and not performed, so it stands '
+            + 'until another declaration replaces it \u00b7 read at '
+            + String(standingDeclaration.version_seen || '\u2014') + ' \u00b7 held at '
+            + standingDeclaration.as_at, { level: 'info', target: 'act' });
         }
         const line = decl || pointer;
         return doorNote('Say exactly this, in one line, and nothing else: "' + line + '"', true);
@@ -1793,6 +1824,55 @@ function forwardHisWords(acted, why) {
    WHAT DID NOT CHANGE: the route is still held so the funnel refuses any act, the turn is still claimed for the routing
    decision, and no tool is reachable on a talk turn. This build changes what the mouth is told, not what it may do.
    Boss's own rule kept whole: a remark is never read back. Answering a remark is not reading it back. */
+/* BUILD 460. MEANING'S FIRST TEST. A DECLARATION THAT NEVER RUNS MUST NOT STAND SILENTLY FOR EVER.
+   Boss, 4 Dec 2026 13:02, ordering it in his own words: "give that declaration its fields, and let MEANING's
+   first test land there. Behind the register means doubted. From an earlier turn means unknown, rather than
+   standing silently."
+
+   WHY THIS IS THE FIRST TEST WORTH HAVING. The plan said hold a believing so MEANING has something to test.
+   But the door re-derives everything every turn, so a believing that is re-read every time cannot go stale and
+   a hold with nothing held is storage with no consumer. ONE THING IS GENUINELY HELD: the standing declaration.
+   It survives until another declaration replaces it, and until this build it carried no age, no revision and
+   no verdict, so it stood for the rest of the session and Boss heard the same declaration twice (10:35:17 and
+   10:41:40) with no acknowledgement that the first was never kept.
+
+   THE LADDER. Four verdicts, and every one is DERIVED AT USE and never stored. ChatGPT's recursion trap is the
+   reason: a stored currency verdict is "a second stale register, the register of whether your knowings are
+   stale", and EI's instinct is a registry for everything, so this is the trap it is most likely to fall into.
+     performed  it ran, so nothing stands any more
+     doubted    the register has been read since and its revision MOVED, so what was declared may not be possible
+     stands     the register has been read since and its revision is the SAME, which is an ETag match, not a TTL
+     unknown    it was declared on an earlier turn and nothing has asked the register since, so nobody knows
+   UNKNOWN IS THE ONE THAT MATTERS, because it is the honest name for what the door was already doing silently:
+   carrying a promise nobody had rechecked. It is not stale and it is not current, and it may not be spoken as
+   either. NO TTL IS STAMPED ANYWHERE, and no lifetime is guessed: the question asked is always "what revision
+   did the ground report, and when", never "how long has this been sitting here". */
+function doubtDeclaration() {
+  const d = standingDeclaration;
+  if (!d) return null;
+  if (d.performed) return { verdict: 'performed', action: d.action, as_at: d.as_at,
+    why: 'it ran, so nothing stands' };
+  const was = d.version_seen || null;
+  /* A read that happened BEFORE the declaration cannot doubt it: the declaration was made from that very read,
+     so the comparison would be against its own evidence. Only a read AFTER it can say the ground has moved. */
+  const fresh = (lastGroundRead && lastGroundRead.at > d.at) ? lastGroundRead : null;
+  const now = fresh ? (fresh.version || null) : null;
+  if (was && now && String(was) !== String(now)) {
+    return { verdict: 'doubted', action: d.action, was: was, now: now, ground: d.ground,
+      why: 'the register was read again and its revision moved' };
+  }
+  if (was && now) {
+    return { verdict: 'stands', action: d.action, version: now, ground: d.ground,
+      why: 'the register was read again and its revision is the same' };
+  }
+  if (TURN.id !== d.turn) {
+    return { verdict: 'unknown', action: d.action, was: was, ground: d.ground,
+      why: 'nothing has asked the register since it was declared' };
+  }
+  return { verdict: 'stands', action: d.action, version: was, ground: d.ground,
+    why: 'declared this turn, from this turn\u2019s own read' };
+}
+
 function talkTurn(heard) {
   const said = String(heard || '').trim();
   if (!said) return;
@@ -1804,9 +1884,29 @@ function talkTurn(heard) {
      declaration stands, and it asks for nothing except honesty if he raises it. */
   let standing = '';
   if (standingDeclaration) {
-    standing = ' A moment ago the door told him it was going to perform ' + standingDeclaration + '. Nothing is '
+    /* BUILD 460. THE NOTE NOW CARRIES THE VERDICT, NOT ONLY THE PROMISE. Build 458 told the mouth the truth
+       about a declaration that stood; it could not say whether it still stood, because nothing tested it. Now
+       the test runs before the note is written, so the mouth is handed the standing of the promise as well as
+       its content, and it can only say what is true. */
+    const dv = doubtDeclaration() || { verdict: 'unknown', action: standingDeclaration.action };
+    const act = String(dv.action || 'an act');
+    standing = ' A moment ago the door told him it was going to perform ' + act + '. Nothing is '
       + 'running and no result will arrive, so never say you are working on it, never promise results and '
       + 'never say you will report back. If he speaks about it, say plainly that nothing is being done yet.';
+    if (dv.verdict === 'doubted') {
+      standing += ' The ground has changed since it was declared: the register was read at ' + String(dv.was)
+        + ' and it is ' + String(dv.now) + ' now, so what was declared may no longer be possible. Say plainly '
+        + 'that nothing is being done and that the register has moved.';
+    } else if (dv.verdict === 'unknown') {
+      standing += ' It was declared on an earlier turn and nothing has asked the register since, so whether it '
+        + 'still holds is not known. Never present it as current; if he asks, say plainly that nothing is being '
+        + 'done and that it has not been rechecked.';
+    }
+    try {
+      logLine('know.meaning', dv.verdict + ' \u00b7 ' + act + ' \u00b7 was ' + String(dv.was || '\u2014')
+        + ' \u00b7 now ' + String(dv.now || '\u2014') + ' \u00b7 ' + String(dv.why || ''),
+        { level: dv.verdict === 'doubted' ? 'warn' : 'info', target: 'know' });
+    } catch (e) {}
   }
   return doorNote('He said, in his own words: ' + said + '. That is a remark he made to you, not a request '
     + 'for anything. Reply to what he said, in one or two short sentences, in your own words.' + standing
@@ -2064,7 +2164,13 @@ let turnRoute = '';
    SO THE DOOR HOLDS IT. The last declared act stands here until a new declaration replaces it, because a
    declaration that never runs never completes. It is the act's own name, not a flag, so the note can say what
    was promised rather than merely that something was. */
-let standingDeclaration = '';
+let standingDeclaration = null;
+/* BUILD 460. WHAT THE GROUND SAID THE LAST TIME IT WAS ASKED, AND WHEN.
+   The doubt test needs one fact the door did not keep: has anything asked the register SINCE this declaration
+   was made? Without it the door cannot tell "read again and unchanged" from "never asked again", and those two
+   are the difference between a believing that stands and one that is merely unexamined. No timer, no TTL: a
+   moment is recorded, and a comparison is made at use. */
+let lastGroundRead = null;
 
 /* BUILD 440. THE REACH INTO THE WORLD BELONGS TO THE ROUTING DECISION, LIKE EVERY OTHER ACT.
    3 Dec 2026, 12:53, live on 438: "Search the web for me and find out. What is the weather in ballito?" was

@@ -50,12 +50,18 @@ function check(name, ok, detail) {
 const stateBlock = (src.match(/let standingDeclaration[^;]*;/) || [''])[0];
 check('the door holds a standing declaration', stateBlock.length > 0, stateBlock);
 
-const declPath = src.slice(src.indexOf('const decl = String((m && m.declaration)'), src.indexOf('const decl = String((m && m.declaration)') + 1400);
+/* BUILD 460 widened this window: the declaration branch gained the record that carries its fields, so the
+   line that speaks the promise now sits further from the anchor than 1400 characters. The guard is unchanged,
+   it simply has to look far enough to see the branch it is guarding. */
+const declPath = src.slice(src.indexOf('const decl = String((m && m.declaration)'), src.indexOf('const decl = String((m && m.declaration)') + 4200);
 check('the declaration branch is still the one that speaks the line', /const line = decl \|\| pointer;/.test(declPath), declPath.slice(0, 200));
 check('speaking a declaration records it as standing',
   /standingDeclaration\s*=/.test(declPath), declPath);
+/* BUILD 460 turned the bare string into a record carrying action, as_at, version_seen, ground, turn and
+   performed. The rule this guards is unchanged and is the reason the record exists: the act it promised is
+   kept, not merely a flag that something was promised. */
 check('the record keeps the act it promised, not just a flag',
-  /standingDeclaration\s*=\s*(line|decl|a\.action)/.test(declPath), declPath);
+  /standingDeclaration\s*=\s*\{[\s\S]{0,400}?action\s*:/.test(declPath), declPath);
 
 /* ---- 2. THE REMARK NOTE CARRIES IT ------------------------------------------- */
 const talkBody = (src.match(/function talkTurn\(heard\) \{[\s\S]*?\n\}/) || [''])[0];
