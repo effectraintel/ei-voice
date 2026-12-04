@@ -2,6 +2,16 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 488,
+   "at": "2026-12-05T02:04",
+   "file": "v488.html",
+   "title": "The door's own lines are drawn, and his breath joins as sentences",
+   "summary": "appendLive was called in exactly one place, the model transcript, so every line the door handed to the voice was spoken and never drawn; no engine block meant turns.you never reset, which glued three of his turns into one wall with the door's replies missing between them. Handed lines now open their own block. Both sources also join his fragments with a capital after a full stop instead of a raw space, so the wall reads as sentences",
+   "detail": [
+    "BUILD 488. ONE BREATH, JOINED AS SENTENCES. 5 Dec 2026, 01:57: Boss pasted the screen and it read\n   \"Yeah, you're quite right. because it's impossible to build this patient in a couple of days\" and\n   \"... you can ask Elon Musk. but, you know ...\". The words were right; the join was not. The recogniser returns\n   each fragment in its own casing, and both sources joined them with a raw space, so a fragment that begins a\n   sentence arrived lower-case and the whole breath read as one run-on wall. Nothing of his is changed here: only\n   the separator and the capital that a sentence boundary already implies. A cumulative frame still replaces, and a\n   fragment that opens with punctuation is still closed up tight."
+   ]
+  },
+  {
    "n": 487,
    "at": "2026-12-05T01:58",
    "file": "v487.html",

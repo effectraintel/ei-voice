@@ -661,8 +661,8 @@ function reciteActs(list) {
   return lead + parts.join('; ') + tail + '. Nothing is being done.';
 }
 
-const BUILD = '2026-12-05T01:58';
-const BUILD_NO = 487;
+const BUILD = '2026-12-05T02:04';
+const BUILD_NO = 488;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -1264,6 +1264,25 @@ function obeyThinking(o, said) {
 
 /* STAGE 2. One utterance, one act. His words accumulate while he speaks; the turn is committed at the boundary and
    never before it. */
+/* BUILD 488. ONE BREATH, JOINED AS SENTENCES. 5 Dec 2026, 01:57: Boss pasted the screen and it read
+   "Yeah, you're quite right. because it's impossible to build this patient in a couple of days" and
+   "... you can ask Elon Musk. but, you know ...". The words were right; the join was not. The recogniser returns
+   each fragment in its own casing, and both sources joined them with a raw space, so a fragment that begins a
+   sentence arrived lower-case and the whole breath read as one run-on wall. Nothing of his is changed here: only
+   the separator and the capital that a sentence boundary already implies. A cumulative frame still replaces, and a
+   fragment that opens with punctuation is still closed up tight. */
+function joinHeard(a, b) {
+  const prev = String(a || '');
+  const next = String(b || '').trim();
+  if (!next) return prev;
+  if (!prev) return next;
+  if (next.indexOf(prev) === 0) return next;
+  let t = next;
+  if (/[.!?][\"\'\u201d)\]]?$/.test(prev) && /^[a-z]/.test(t)) t = t.charAt(0).toUpperCase() + t.slice(1);
+  const tight = /^[,.;:!?)\]\u2019\u201d%]/.test(t);
+  return prev + ((/\s$/.test(prev) || tight) ? '' : ' ') + t;
+}
+
 function heardFragment(text) {
   const t = String(text || '').trim();
   if (!t) return;
@@ -1271,7 +1290,7 @@ function heardFragment(text) {
   gemText = t;
   heardMarkSource('gemini');
   /* A frame is either the utterance so far or a new piece of it. Either way `heardBuf` is what he has said. */
-  heardBuf = (heardBuf && t.indexOf(heardBuf) === 0) ? t : (heardBuf ? (heardBuf + ' ' + t) : t);
+  heardBuf = joinHeard(heardBuf, t);
   if (heardQuiet) { try { clearTimeout(heardQuiet); } catch (e) {} heardQuiet = 0; }
   heardQuiet = setTimeout(() => { try { heardFlush('he stopped speaking'); } catch (e) {} }, 1400);
 }
@@ -1286,7 +1305,7 @@ function heardSettle(text, why) {
      ear's own words exist. Without it the two readings cannot be compared. */
   earSettled = t;
   heardMarkSource('ear');
-  heardBuf = (heardBuf && t.indexOf(heardBuf) === 0) ? t : (heardBuf ? (heardBuf + ' ' + t) : t);
+  heardBuf = joinHeard(heardBuf, t);
   if (!heardFirstAt) heardFirstAt = Date.now();
   /* BUILD 478. The words are in hand and the window is about to run for 400ms, so the route is asked now
      instead of after it. See warmRoute for why the answer is only used when the words did not change. */
@@ -12113,6 +12132,17 @@ async function sayWithVoice(line) {
 async function mouthSpeakTts(line, note) {
   try {
     await sayWithVoice(line);
+    /* BUILD 488. THE DOOR'S OWN LINES WERE NEVER DRAWN. 5 Dec 2026, 01:57, from the trace of Boss's own run:
+       appendLive('engine', ...) existed in exactly ONE place - the model's transcript at 16088 - so every line the
+       door HANDED to the voice (a recital, a declaration, a refusal, a money answer) was spoken by Chris and never
+       appeared on the page. Two visible faults came from that one hole: he heard answers he could not read, and
+       because no engine block was ever created, turns.you was never reset, so his next breath was appended to the
+       block before it. That is the wall he pasted: three of his turns glued together with the door's two replies
+       missing from between them. A handed line now opens its OWN block, so one line is one block and his next breath
+       always starts its own. engineSpokeNow clears the silence watch, because a sound is genuinely coming back. */
+    try { engineSpokeNow(); } catch (e) {}
+    try { turns.engine = null; said.engine = ''; } catch (e) {}
+    try { appendLive('engine', line); } catch (e) {}
   } catch (e) {
     /* ONE REFUSAL IS ENOUGH TO KNOW. If the relay is not deployed yet, every line would otherwise pay a failed
        round trip before the model, which is slower than never trying. */
