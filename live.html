@@ -656,8 +656,8 @@ function reciteActs(list) {
   return lead + parts.join('; ') + tail + '. Nothing is being done.';
 }
 
-const BUILD = '2026-12-04T14:21';
-const BUILD_NO = 463;
+const BUILD = '2026-12-04T14:29';
+const BUILD_NO = 464;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -1601,6 +1601,26 @@ async function heardFlush(why) {
       if (realActs.length > 1 || holdsUnmapped) {
         const said = reciteActs(realActs);
         logLine('act.recite', said, { level: 'info', target: 'act' });
+        /* BUILD 464. THE RECITAL IS WHERE A REAL UNMET ASK ACTUALLY LEAVES, AND 463 PUT THE RECORD SOMEWHERE ELSE.
+           4 Dec 2026, 12:26:04 and 12:27:03: Boss asked for the weather in Ballito and for a spaceship to the moon.
+           Both were read correctly, both were refused honestly, and NEITHER LEFT A ROADMAP ROW, because 463 wrote
+           the record only on the declaration path and a command the door cannot do leaves by the recital. He asked
+           for the roadmap himself an hour earlier, so a roadmap that misses both of his first two asks is worse
+           than none: it would have looked like nobody had asked for anything.
+           ONLY UNMAPPED ACTS ARE RECORDED. The recital also fires on a breath of two acts the door CAN do, and
+           recording those would fill the roadmap with capabilities we already hold, which is the same error as
+           merging no_act with unlocked in a different coat. */
+        {
+          for (const x of realActs) {
+            if (String((x && x.route) || '') !== 'unmapped') continue;
+            const rec = unmetRecord(m, null, { warranted: false, why: '' }, TURN.heard, TURN.id,
+              { kind: 'no_act', intent: String((x && x.intent) || '') || null });
+            logLine('ask.unmet', rec.kind + ' \u00b7 ' + String(rec.intent || 'no intent in the register')
+              + ' \u00b7 ' + rec.why + ' \u00b7 refused at ' + String(rec.revision || 'a revision it did not report'),
+              { level: 'info', target: 'ask', kind: rec.kind, ask: rec.ask, intent: rec.intent,
+                why: rec.why, revision: rec.revision, turn: rec.turn });
+          }
+        }
         turnBegin(acted);
         try { turnClaim('the routing decision'); } catch (e) {}
         try { mouthLicence('the list of acts'); } catch (e) {}
@@ -1881,7 +1901,7 @@ function forwardHisWords(acted, why) {
    READING gap and says the reader missed a parameter. Merged, the roadmap would tell him to build acts he has.
    CLOSURE IS DERIVED, NEVER STORED. There is no closed flag, because a stored currency verdict is the second stale
    register the doctrine already refused; grouped by intent and joined to the register, a record closes itself. */
-function unmetRecord(m, act, warrant, heard, turnId) {
+function unmetRecord(m, act, warrant, heard, turnId, over) {
   const b = (m && m.believing) || null;
   const rd = (b && Array.isArray(b.reads) && b.reads[0]) ? b.reads[0] : {};
   const a = act || null;
@@ -1898,11 +1918,14 @@ function unmetRecord(m, act, warrant, heard, turnId) {
     : (kindOf === 'ABSENCE'
       ? String(b.claim || '').replace(/^no act in the register answers this:\s*/i, '')
       : String((warrant && warrant.why) || 'no reason was given'));
+  /* BUILD 464. ONE FUNCTION, BOTH EXITS. The recite path knows the act it could not do but not through m.intent,
+     so the caller may name the kind, the intent and the reason; without an override nothing changes. */
+  const o = over || {};
   return {
-    kind: kind,
+    kind: o.kind || kind,
     ask: String(heard || '').slice(0, 400),
-    intent: (m && m.intent) || null,
-    why: why.slice(0, 300),
+    intent: (o.intent !== undefined) ? o.intent : ((m && m.intent) || null),
+    why: String(o.why || why).slice(0, 300),
     revision: rd.version_seen || null,
     turn: turnId || null,
   };
