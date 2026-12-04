@@ -347,7 +347,7 @@ class _AliveReq:
 
 
 _alive = json.loads(asyncio.run(relay.alive(_AliveReq())).text)
-ok("the revision names itself", _alive.get("build") == "477c", str(_alive.get("build")))
+ok("the revision names itself", _alive.get("build") == "478", str(_alive.get("build")))
 ok("the response carries the live reader", "live" in _alive)
 ok("it names the live model", _alive.get("live_model") == relay.LIVE_MODEL, str(_alive.get("live_model")))
 ok("it counts the keyterms it will send", _alive.get("live_keyterms") == len(relay.KEYTERMS),

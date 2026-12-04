@@ -2,6 +2,16 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 478,
+   "at": "2026-12-05T00:20",
+   "file": "v478.html",
+   "title": "The voice stops queueing",
+   "summary": "The route is asked while the breath settles, and the shelf write no longer stands in front of the voice",
+   "detail": [
+    "BUILD 478. The words are in hand and the window is about to run for 400ms, so the route is asked now\n     instead of after it. See warmRoute for why the answer is only used when the words did not change."
+   ]
+  },
+  {
    "n": 477,
    "at": "2026-12-05T00:05",
    "file": "v477.html",

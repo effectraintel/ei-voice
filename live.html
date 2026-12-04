@@ -661,8 +661,8 @@ function reciteActs(list) {
   return lead + parts.join('; ') + tail + '. Nothing is being done.';
 }
 
-const BUILD = '2026-12-05T00:05';
-const BUILD_NO = 477;
+const BUILD = '2026-12-05T00:20';
+const BUILD_NO = 478;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -1288,6 +1288,9 @@ function heardSettle(text, why) {
   heardMarkSource('ear');
   heardBuf = (heardBuf && t.indexOf(heardBuf) === 0) ? t : (heardBuf ? (heardBuf + ' ' + t) : t);
   if (!heardFirstAt) heardFirstAt = Date.now();
+  /* BUILD 478. The words are in hand and the window is about to run for 400ms, so the route is asked now
+     instead of after it. See warmRoute for why the answer is only used when the words did not change. */
+  try { warmRoute(t); } catch (e) {}
   const waited = Date.now() - heardFirstAt;
   const room = SETTLE_CEILING_MS - waited;
   if (heardQuiet) { try { clearTimeout(heardQuiet); } catch (e) {} heardQuiet = 0; }
@@ -1358,6 +1361,45 @@ async function lakeAsk(sentence) {
     body: JSON.stringify({ sentence: sentence }),
   }, 20000);
   return r.json();
+}
+
+/* ===================== BUILD 478. THE ROUTE IS ASKED WHILE THE BREATH SETTLES =====================
+   Boss, 5 Dec 2026 00:13: the silence after he stops is 2-4s, and the routing call to the lake is the first
+   thing in it. That call sat AFTER the settle window, so the 400ms of settling and the 1.5-3.1s of thinking
+   were serial for no reason: the words the route is asked about have already arrived from the reader by then.
+
+   SO THE ROUTE IS ASKED EARLY, AND IT IS ONLY USED IF THE WORDS DID NOT CHANGE. That second half is the whole
+   safety of it. The settle window exists because a final can be joined by the rest of the same breath, so the
+   settled sentence may be longer than the one the reader handed over. A route computed on half a sentence is
+   a guess, and this door does not act on guesses: routeWarmFor() releases the early answer ONLY when the text
+   it was asked about is exactly the text being acted on. Otherwise the answer is thrown away and the route is
+   asked again, which costs one call on the rare turn where the breath grew. */
+let routeWarm = null;
+
+function warmRoute(text) {
+  const t = String(text || '').trim();
+  if (!t) return null;
+  if (routeWarm && routeWarm.text === t) return routeWarm.promise;   // one ask per sentence, never two
+  const entry = { text: t, at: Date.now(), promise: null };
+  try { entry.promise = lakeAsk(t); } catch (e) { return null; }
+  try { entry.promise.catch(() => {}); } catch (e) {}
+  routeWarm = entry;
+  return entry.promise;
+}
+
+/* Exact text, recent, or nothing. A near match is not a match. */
+function routeWarmFor(acted, now) {
+  const t = String(acted || '').trim();
+  const w = routeWarm;
+  if (!w || !t || w.text !== t) return null;
+  if ((typeof now === 'number' ? now : Date.now()) - w.at > 15000) return null;
+  return w.promise;
+}
+
+/* BUILD 478, second half. The shelf write holds the voice ONLY when the line to be spoken is the shelf claim
+   itself. A declaration line claims what the door is about to do, so it needs nothing from the write. */
+function shelfHoldsTheVoice(declaration) {
+  return !String(declaration || '').trim();
 }
 
 async function heardFlush(why) {
@@ -1444,7 +1486,24 @@ async function heardFlush(why) {
          search, which is the safe direction: a door that says nothing is better than one that acts on a guess. */
       lastRoute = '';
       worldReachAllowed = false;
-      const m = await lakeAsk(acted);
+      /* BUILD 478. Already asked while the breath was settling? Then this is only a wait for an answer that
+         was already on its way. A changed sentence is asked fresh, because a route on half a sentence is a
+         guess and the door does not act on guesses. */
+      let m = null;
+      const warm = routeWarmFor(acted);
+      if (warm) {
+        logLine('route.warm', 'the route was asked while the breath was settling, so it is not asked again \u00b7 '
+          + String(acted).slice(0, 60), { level: 'info', target: 'route' });
+        m = await warm;
+      } else {
+        if (routeWarm) {
+          logLine('route.warm.discarded', 'the settled sentence is not the one the route was asked about, so that '
+            + 'answer is thrown away rather than acted on \u00b7 warmed "' + String(routeWarm.text).slice(0, 50)
+            + '" \u00b7 settled "' + String(acted).slice(0, 50) + '"', { level: 'warn', target: 'route' });
+        }
+        m = await lakeAsk(acted);
+      }
+      routeWarm = null;
       lastRoute = String((m && m.route) || '');
       worldReachAllowed = (lastRoute === 'act' && String((m && m.intent) || '') === 'answer_world');
       /* BUILD 430. THE LAKE NOW ANSWERS WITH A READING, NOT A MATCH, and this is where each outcome is honoured:
@@ -1653,7 +1712,37 @@ async function heardFlush(why) {
         pendingMouth = []; pendingMouthAt = 0;
         mouthLicenceUntil = Date.now() + 25000;
         turnBegin(acted);
-        const kept = await keepMoneyCard(acted, m);
+        /* BUILD 478. THE SHELF WRITE HOLDS THE VOICE ONLY WHEN THE LINE IS THE SHELF CLAIM.
+           keepMoneyCard was awaited unconditionally before a single word was sent, and it is one backend round
+           trip: ~900ms on his money turn, all of it silent, all of it in front of a voice that was already free
+           to speak. BUILD 432's rule is kept EXACTLY, not weakened - a line that claims the shelf is still only
+           spoken after the write returns, because "it is on your shelf" must be true by construction. But the
+           declaration line claims only what the door is about to do, so it needs nothing from the write, and the
+           card is still written: behind the voice instead of in front of it. */
+        const decl = String((m && m.declaration) || '').trim();
+        let kept = null;
+        if (shelfHoldsTheVoice(decl)) {
+          kept = await keepMoneyCard(acted, m);
+        } else {
+          /* the card is still written, and a failure is recorded rather than spoken, because the line already
+             said claims nothing about the shelf and so cannot be made false by a failed write */
+          Promise.resolve()
+            .then(() => keepMoneyCard(acted, m))
+            .then((k) => {
+              if (!k) {
+                logLine('shelf.behind.failed', 'the card was not written; the spoken line claimed nothing of the '
+                  + 'shelf, so nothing false was said \u00b7 ' + String(acted).slice(0, 60),
+                  { level: 'warn', target: 'shelf' });
+              } else {
+                logLine('shelf.behind.kept', 'the card was written behind the voice, not in front of it \u00b7 '
+                  + String(acted).slice(0, 60), { level: 'info', target: 'shelf' });
+              }
+            })
+            .catch((e) => {
+              logLine('shelf.behind.failed', 'the card write threw; nothing false was said \u00b7 '
+                + String((e && e.message) || e).slice(0, 120), { level: 'warn', target: 'shelf' });
+            });
+        }
         const pointer = kept
           ? 'It is on your shelf, Boss.'
           : 'I could not put it on your shelf, Boss, so nothing was said aloud.';
@@ -1666,7 +1755,6 @@ async function heardFlush(why) {
            the answer and the card is still kept, so nothing is lost: the voice only ever says what it is about to
            do. A declaration that cannot be locked is spoken as the reason it cannot, never as an action, which is
            what would have caught this morning's share-a-song lock on the single word "forward". */
-        const decl = String((m && m.declaration) || '').trim();
         if (decl) {
           const a = (m && m.act) || {};
           logLine('act.declared', (a.action || 'no act') + ' \u00b7 inputs ' + JSON.stringify(a.inputs || {})

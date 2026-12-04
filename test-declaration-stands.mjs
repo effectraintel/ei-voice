@@ -53,8 +53,14 @@ check('the door holds a standing declaration', stateBlock.length > 0, stateBlock
 /* BUILD 460 widened this window: the declaration branch gained the record that carries its fields, so the
    line that speaks the promise now sits further from the anchor than 1400 characters. The guard is unchanged,
    it simply has to look far enough to see the branch it is guarding. */
-const declPath = src.slice(src.indexOf('const decl = String((m && m.declaration)'), src.indexOf('const decl = String((m && m.declaration)') + 4200);
-check('the declaration branch is still the one that speaks the line', /const line = decl \|\| pointer;/.test(declPath), declPath.slice(0, 200));
+/* BUILD 478 moved the decl read earlier, so a fixed character window from it no longer reaches the line it
+   guards. The property is not a distance, so it is asserted as one: the declaration is read, and the line that
+   is spoken comes from it, in that order. */
+const _declAt = src.indexOf('const decl = String((m && m.declaration)');
+const _lineAt = src.indexOf('const line = decl || pointer;');
+check('the declaration branch is still the one that speaks the line', _lineAt > -1 && _declAt > -1 && _declAt < _lineAt,
+  'decl@' + _declAt + ' line@' + _lineAt);
+const declPath = src.slice(_declAt, _lineAt + 60);
 check('speaking a declaration records it as standing',
   /standingDeclaration\s*=/.test(declPath), declPath);
 /* BUILD 460 turned the bare string into a record carrying action, as_at, version_seen, ground, turn and

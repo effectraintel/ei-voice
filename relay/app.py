@@ -94,7 +94,9 @@ SCRIBE_TIMEOUT = float(os.environ.get("SCRIBE_TIMEOUT", "25"))
 #    can time that path, so the relay now does: /alive?probe=1 times a bare unauthenticated GET to
 #    api.elevenlabs.io from here and reports it. A 401 is a perfect result; it still crossed the wire and
 #    it costs nothing.
-BUILD = "477c"
+# The relay's OWN revision counter, not the page's, and digits only: a deploy must be provable from
+# outside, and the suite pins the mechanism rather than a digit so a letter suffix would defeat it.
+BUILD = "478"
 
 # BUILD 476. THE LEG PROBE. The scribe call is made from here, in Johannesburg, and the function that
 # used to make it measured 288-577ms for the same model. A bare GET from here to their API alone is
