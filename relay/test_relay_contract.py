@@ -267,6 +267,7 @@ import asyncio
 import inspect as _inspect
 import json
 import time as _time
+import aiohttp
 from aiohttp import WSMsgType
 
 ok("a live reader exists", hasattr(relay, "live_finish") and hasattr(relay, "live_open"))
@@ -346,12 +347,50 @@ class _AliveReq:
 
 
 _alive = json.loads(asyncio.run(relay.alive(_AliveReq())).text)
-ok("the revision names itself", _alive.get("build") == "477", str(_alive.get("build")))
+ok("the revision names itself", _alive.get("build") == "477b", str(_alive.get("build")))
 ok("the response carries the live reader", "live" in _alive)
 ok("it names the live model", _alive.get("live_model") == relay.LIVE_MODEL, str(_alive.get("live_model")))
 ok("it counts the keyterms it will send", _alive.get("live_keyterms") == len(relay.KEYTERMS),
    "%s vs %s" % (_alive.get("live_keyterms"), len(relay.KEYTERMS)))
 ok("the batch reader is still reported beside it", _alive.get("scribe_model") == relay.SCRIBE_MODEL)
+
+# BUILD 477b. THE GUARD FOR THE FAULT THAT COST A DEPLOY. requirements.txt pins aiohttp==3.10.9, but the
+# sandbox runs 3.14.4, so aiohttp.ClientWSTimeout existed here and did not exist on the deployed image: the
+# first live turn died on AttributeError inside a bare `except`, and the reader silently became the ear.
+# /alive proved the revision and the turn proved nothing. So the suite now executes live_open itself and
+# checks every aiohttp name the relay touches, which is why it must be run in the PINNED venv as well.
+import ast as _ast
+
+# PARSED, NOT GREPPED. A comment naming a missing API is not a fault, so the check walks the syntax tree
+# rather than the text: only real aiohttp.<attribute> references count.
+_tree = _ast.parse(open("app.py", encoding="utf-8").read())
+_used = sorted({n.attr for n in _ast.walk(_tree)
+                if isinstance(n, _ast.Attribute)
+                and isinstance(n.value, _ast.Name) and n.value.id == "aiohttp"})
+_missing = [n for n in _used if not hasattr(aiohttp, n)]
+ok("every aiohttp name the relay uses exists in THIS version", not _missing,
+   "missing on aiohttp %s: %s" % (aiohttp.__version__, ", ".join(_missing) or "none"))
+
+
+class _FakeSession:
+    def __init__(self):
+        self.kwargs = None
+
+    async def ws_connect(self, url, **kw):
+        self.kwargs = kw
+        return _StubLive([(WSMsgType.TEXT, json.dumps({"message_type": "session_started"}))])
+
+
+_sess = _FakeSession()
+_live_ws = asyncio.run(relay.live_open(_sess))
+ok("live_open executes on this version", _live_ws is not None)
+ok("the live socket is opened with a plain timeout", isinstance(_sess.kwargs.get("timeout"), (int, float)),
+   repr(_sess.kwargs.get("timeout")))
+ok("the live socket carries the key", _sess.kwargs.get("headers", {}).get("xi-api-key") == relay.ELEVENLABS_KEY)
+ok("it addresses the realtime endpoint", "speech-to-text/realtime" in relay.live_url())
+
+_stt2 = _inspect.getsource(relay.stt)
+ok("a live failure is reported, not swallowed", '"step": "live.fail"' in _stt2)
 
 print("\n%d checks, %d failed" % (CHECKS[0], len(FAILS)))
 for f in FAILS:

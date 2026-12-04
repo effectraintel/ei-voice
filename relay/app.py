@@ -94,7 +94,7 @@ SCRIBE_TIMEOUT = float(os.environ.get("SCRIBE_TIMEOUT", "25"))
 #    can time that path, so the relay now does: /alive?probe=1 times a bare unauthenticated GET to
 #    api.elevenlabs.io from here and reports it. A 401 is a perfect result; it still crossed the wire and
 #    it costs nothing.
-BUILD = "477"
+BUILD = "477b"
 
 # BUILD 476. THE LEG PROBE. The scribe call is made from here, in Johannesburg, and the function that
 # used to make it measured 288-577ms for the same model. A bare GET from here to their API alone is
@@ -571,10 +571,14 @@ def live_url():
 
 async def live_open(session):
     """One realtime session per turn. Opened on the first frame of a live turn, never before there is audio."""
+    # A PLAIN NUMBER, DELIBERATELY. requirements.txt pins aiohttp==3.10.9 and aiohttp.ClientWSTimeout only
+    # exists from 3.11, so the first live turn on the deployed image died on AttributeError while the same
+    # code passed here on 3.14.4 - the exact class of fault as build 472's len(wav), and it cost a deploy.
+    # The numeric form is accepted by every version, so the relay cannot drift from its own pin.
     ws = await session.ws_connect(
         live_url(),
         headers={"xi-api-key": ELEVENLABS_KEY},
-        timeout=aiohttp.ClientWSTimeout(ws_close=5, ws_receive=10),
+        timeout=20,
     )
     # the session announces itself before it will take audio; reading it here keeps the first frame from
     # being swallowed as the handshake reply
@@ -730,6 +734,11 @@ async def stt(request):
                         live_frames += 1
                     except Exception as e:
                         log("live frame failed:", type(e).__name__, str(e)[:160])
+                        # SAID OUT LOUD, ONCE. A live turn that quietly becomes an ear turn is how 477
+                        # reached a deployed image and did nothing for a whole deploy: /alive proved the
+                        # revision, the turn proved nothing, and the cause was invisible from outside.
+                        await say({"t": "dbg", "step": "live.fail",
+                                   "why": "%s: %s" % (type(e).__name__, str(e)[:160])})
                         want_live = False
                         try:
                             if live_ws is not None:
