@@ -353,6 +353,24 @@ def google_worker(audio, out, loop, cfg):
         loop.call_soon_threadsafe(out.put_nowait, ("done", None))
 
 
+# BUILD 471. ONE TLS SESSION, KEPT OPEN, BECAUSE THE FIRST RELAY TURN PROVED IT COSTS 700ms.
+# Measured on Boss's own door, 4 Dec 2026 22:27: the relay carried the turn 1149ms after the ear closed it
+# (down from 1741-2276ms when the page uploaded), but `model_ms` inside the relay read 1293ms where the same
+# ElevenLabs call from a warm client reads 288-577ms. The audio was smaller than before, so the work cannot
+# be the difference: the difference is that scribe_turn opened a NEW aiohttp session per turn, paying DNS and
+# a TLS handshake to api.elevenlabs.io from africa-south1 every time. One session, kept alive, pays it once.
+# The session is per process, which is what Cloud Run gives us; if it dies it is rebuilt on the next turn.
+_SCRIBE_SESSION = None
+
+
+def scribe_session():
+    global _SCRIBE_SESSION
+    if _SCRIBE_SESSION is None or _SCRIBE_SESSION.closed:
+        _SCRIBE_SESSION = aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=SCRIBE_TIMEOUT))
+        log("opened the scribe session")
+    return _SCRIBE_SESSION
+
+
 def wav_bytes(pcm, rate=SAMPLE_RATE, channels=1, width=2):
     """The turn as a WAV, built here so nothing has to travel to build it."""
     import struct
@@ -374,20 +392,19 @@ async def scribe_turn(pcm):
         form = aiohttp.FormData()
         form.add_field("file", wav, filename="turn.wav", content_type="audio/wav")
         form.add_field("model_id", SCRIBE_MODEL)
-        timeout = aiohttp.ClientTimeout(total=SCRIBE_TIMEOUT)
-        async with aiohttp.ClientSession(timeout=timeout) as sess:
-            async with sess.post("https://api.elevenlabs.io/v1/speech-to-text",
-                                 headers={"xi-api-key": ELEVENLABS_KEY}, data=form) as r:
-                body = await r.text()
-                if r.status != 200:
-                    return {"ok": False, "why": "scribe %d: %s" % (r.status, body[:160]),
-                            "model_ms": int((time.time() - t0) * 1000)}
-                d = json.loads(body or "{}")
-                text = str(d.get("text") or "").strip()
-                return {"ok": bool(text), "text": text,
-                        "why": None if text else "scribe returned no words",
-                        "model_ms": int((time.time() - t0) * 1000),
-                        "bytes": len(wav), "secs": round(len(pcm) / (SAMPLE_RATE * 2), 2)}
+        sess = scribe_session()
+        async with sess.post("https://api.elevenlabs.io/v1/speech-to-text",
+                             headers={"xi-api-key": ELEVENLABS_KEY}, data=form) as r:
+            body = await r.text()
+            if r.status != 200:
+                return {"ok": False, "why": "scribe %d: %s" % (r.status, body[:160]),
+                        "model_ms": int((time.time() - t0) * 1000)}
+            d = json.loads(body or "{}")
+            text = str(d.get("text") or "").strip()
+            return {"ok": bool(text), "text": text,
+                    "why": None if text else "scribe returned no words",
+                    "model_ms": int((time.time() - t0) * 1000),
+                    "bytes": len(wav), "secs": round(len(pcm) / (SAMPLE_RATE * 2), 2)}
     except Exception as e:
         return {"ok": False, "why": "%s: %s" % (type(e).__name__, str(e)[:160]),
                 "model_ms": int((time.time() - t0) * 1000)}

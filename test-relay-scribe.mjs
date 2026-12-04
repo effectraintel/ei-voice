@@ -64,7 +64,14 @@ ok(has(page, 'This path now runs only when the relay said it cannot scribe'),
 ok(has(page, "const r = await fetch(FNBASE + 'eiVoiceHear', {"), 'and is still present, so no key today still works');
 ok(has(page, 'const arm = relayScribeArm;\n  if (arm) {'), 'the relay path is tried first, always');
 
-console.log('\n7. what the ear still owns, untouched');
+console.log('\n7. the TLS session is paid once, not per turn');
+ok(has(relay, '_SCRIBE_SESSION = None'), 'one session is held at module level');
+ok(has(relay, 'def scribe_session():'), 'and reached through a single function');
+ok(has(relay, 'if _SCRIBE_SESSION is None or _SCRIBE_SESSION.closed:'), 'rebuilt only when missing or closed');
+ok(!has(relay, 'async with aiohttp.ClientSession(timeout=timeout) as sess:'),
+  'no fresh session is opened inside the turn any more');
+
+console.log('\n8. what the ear still owns, untouched');
 ok(has(relay, 'await say({"t": "end"})'), 'the relay still closes every turn exactly as before');
 ok(has(page, "if (f.t === 'end') { earFinish('the ear finished the turn'); return; }"),
   'the ear still decides when a turn is over');
