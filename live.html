@@ -656,8 +656,8 @@ function reciteActs(list) {
   return lead + parts.join('; ') + tail + '. Nothing is being done.';
 }
 
-const BUILD = '2026-12-04T13:36';
-const BUILD_NO = 461;
+const BUILD = '2026-12-04T14:14';
+const BUILD_NO = 462;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -1651,19 +1651,34 @@ async function heardFlush(why) {
              guess, and no lifetime is stamped on it. */
           const declRead = (m && m.believing && Array.isArray(m.believing.reads) && m.believing.reads[0])
             ? m.believing.reads[0] : {};
-          standingDeclaration = {
-            action: a.action || decl,
-            as_at: new Date().toISOString(),
-            at: Date.now(),
-            version_seen: declRead.version_seen || null,
-            ground: declRead.ground || null,
-            turn: TURN.id,
-            performed: false,
-          };
-          logLine('act.standing', standingDeclaration.action + ' \u00b7 declared and not performed, so it stands '
-            + 'until another declaration replaces it \u00b7 read at '
-            + String(standingDeclaration.version_seen || '\u2014') + ' \u00b7 held at '
-            + standingDeclaration.as_at, { level: 'info', target: 'act' });
+          /* BUILD 462. THE BELIEVING IS ASKED WHETHER IT WARRANTS THE RECORD, BEFORE THE RECORD IS MADE.
+             A refusal is still spoken exactly as it always was, because he must hear it. What changes is that a
+             refusal no longer becomes a promise, and an earlier promise is not cancelled by something that was
+             never one. */
+          const warrant = warrantsAct(m && m.believing, a);
+          if (warrant.warranted) {
+            standingDeclaration = {
+              action: a.action || decl,
+              as_at: new Date().toISOString(),
+              at: Date.now(),
+              version_seen: declRead.version_seen || null,
+              ground: declRead.ground || null,
+              turn: TURN.id,
+              performed: false,
+            };
+            logLine('act.standing', standingDeclaration.action + ' \u00b7 declared and not performed, so it stands '
+              + 'until another declaration replaces it \u00b7 read at '
+              + String(standingDeclaration.version_seen || '\u2014') + ' \u00b7 held at '
+              + standingDeclaration.as_at, { level: 'info', target: 'act' });
+          } else {
+            logLine('act.unwarranted', 'nothing stands from this turn: ' + warrant.why
+              + ' \u00b7 the sentence is spoken as it always was, so he still hears it',
+              { level: 'info', target: 'act' });
+            if (standingDeclaration) {
+              logLine('act.standing.kept', 'an earlier declaration still stands and this does not cancel it: '
+                + standingDeclaration.action, { level: 'info', target: 'act' });
+            }
+          }
         }
         const line = decl || pointer;
         return doorNote('Say exactly this, in one line, and nothing else: "' + line + '"', true);
@@ -1847,6 +1862,44 @@ function forwardHisWords(acted, why) {
    carrying a promise nobody had rechecked. It is not stale and it is not current, and it may not be spoken as
    either. NO TTL IS STAMPED ANYWHERE, and no lifetime is guessed: the question asked is always "what revision
    did the ground report, and when", never "how long has this been sitting here". */
+/* BUILD 462. MEANING ASKS WHETHER THE BELIEVING WARRANTS WHAT IS BEING DECLARED.
+   Boss, 4 Dec 2026 14:13: "Fix the one gap, you spotted." MEANING tested the promise it already held and never
+   tested the believing it had just formed. Reading moneyAsk showed the obvious version of that test cannot fire,
+   because believing() is hardcoded GROUNDED and always carries the revision, so "does the believing warrant the
+   act" is true by construction. The reachable half is one layer over, and it fires on the commonest route: the
+   unmapped branch sets a REFUSAL as its declaration and sets no act at all, so the door recorded the refusal
+   sentence as the name of a standing act, on a turn whose own believing said ABSENCE, "no act in the register
+   answers this". The door said it could not, and then remembered that it would.
+   SO THE GATE IS ON THE RECORD, NEVER ON THE SENTENCE. He must still hear the refusal; what may stand is narrow. */
+function warrantsAct(believing, act) {
+  const b = believing || null;
+  if (!b) return { warranted: false, verdict: 'unknown',
+    why: 'no believing was formed, so there is nothing for a promise to stand on' };
+  const rd = (Array.isArray(b.reads) && b.reads[0]) ? b.reads[0] : {};
+  if (String(b.basis || '') !== 'GROUNDED') {
+    return { warranted: false, verdict: 'unknown',
+      why: 'the believing is ' + String(b.basis || 'unstated') + ', not read from the register' };
+  }
+  if (String(rd.kind || '') === 'ABSENCE') {
+    return { warranted: false, verdict: 'doubted',
+      why: 'the register answered that no act exists, so nothing can be promised' };
+  }
+  if (String(rd.kind || '') !== 'POINT') {
+    return { warranted: false, verdict: 'unknown',
+      why: 'the register was read ' + String(rd.kind || 'without a kind') + ', not to one act' };
+  }
+  if (!rd.version_seen) {
+    return { warranted: false, verdict: 'unknown',
+      why: 'the register did not report a revision, so the read cannot be dated' };
+  }
+  if (!act || !act.locked) {
+    return { warranted: false, verdict: 'unknown',
+      why: 'the act is not locked' + (act && act.why_not ? ': ' + act.why_not : '') };
+  }
+  return { warranted: true, verdict: 'stands',
+    why: 'the register answered this act at ' + String(rd.version_seen) };
+}
+
 function doubtDeclaration() {
   const d = standingDeclaration;
   if (!d) return null;

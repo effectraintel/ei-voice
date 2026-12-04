@@ -42,8 +42,11 @@ const stateBlock = (src.match(/let standingDeclaration[^;]*;/) || [''])[0];
 check('the standing declaration still exists', stateBlock.length > 0, stateBlock);
 check('it is no longer a bare string', !/standingDeclaration\s*=\s*''/.test(src), stateBlock);
 
-const declPath = src.slice(src.indexOf('const decl = String((m && m.declaration)'),
-                            src.indexOf('const decl = String((m && m.declaration)') + 1800);
+/* the block is cut to its own end marker, not to a fixed length: build 462 put a comment inside this path and a
+   fixed 1800-character slice silently cut the fields it was meant to inspect */
+const declStart = src.indexOf('const decl = String((m && m.declaration)');
+const declEnd = src.indexOf('const line = decl || pointer;', declStart);
+const declPath = src.slice(declStart, declEnd > declStart ? declEnd : declStart + 4000);
 check('a declaration is still recorded when it is spoken', /standingDeclaration\s*=/.test(declPath), declPath.slice(0, 200));
 check('it records the act it promised', /action\s*:/.test(declPath), declPath);
 check('it records the moment it was held', /as_at\s*:/.test(declPath), declPath);
