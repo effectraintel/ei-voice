@@ -86,7 +86,9 @@ ok(has(relay, 'if 400 <= r.status < 500:'), 'a refused format falls back once in
 ok(has(relay, 'async def probe_path():'), 'the relay can time its own path to ElevenLabs');
 ok(has(relay, 'request.query.get("probe") == "1"'), 'reached as /alive?probe=1, unauthenticated and free');
 ok(has(relay, '"headers_ms"') && has(relay, '"total_ms"'), 'it reports headers and the whole round trip');
-ok(has(relay, 'BUILD = "472"') && has(relay, '"build": BUILD'), 'and the revision names itself, so a deploy is provable');
+/* The NUMBER changes every build, so the test pins the mechanism, never the digit. */
+ok(/^BUILD = "\d+"$/m.test(relay) && has(relay, '"build": BUILD'),
+  'and the revision names itself, so a deploy is provable');
 
 console.log('\n9. what the ear still owns, untouched');
 ok(has(relay, 'await say({"t": "end"})'), 'the relay still closes every turn exactly as before');
