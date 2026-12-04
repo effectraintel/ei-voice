@@ -656,8 +656,8 @@ function reciteActs(list) {
   return lead + parts.join('; ') + tail + '. Nothing is being done.';
 }
 
-const BUILD = '2026-12-04T13:31';
-const BUILD_NO = 460;
+const BUILD = '2026-12-04T13:36';
+const BUILD_NO = 461;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -2014,14 +2014,21 @@ const PICTURE_RULE = 'THE DOOR HOLDS THE SCRIPT AND YOU DO NOT. It has three ask
     .then((t) => {
       const m = t.match(/const BUILD = '([^']+)'/);
       if (!m || m[1] === BUILD) return;
-      const key = 'busted:' + m[1];
+      /* BUILD 461. THE HAND-OVER NAMES A BUILD NUMBER, BECAUSE THAT IS WHAT ?v= MEANS. This line handed over
+         with the STAMP and that is what shut the door on 4 Dec: the stamp began with the year, the reader took
+         it for build 2026, and the notice took the door's place. The number is read from the same fetched text
+         the stamp is read from, so there is nothing new to trust. */
+      const nb = (t.match(/const BUILD_NO = (\d+)/) || [])[1];
+      const key = 'busted:' + (nb || m[1]);
       if (sessionStorage.getItem(key)) return;
       sessionStorage.setItem(key, '1');
       // Build 139: the outgoing page must not leave a live door behind. On 10 Nov a stale page took the new
       // build while its own door was open, and for a few seconds two doors listened to one man: he was
       // answered twice, by two mouths, from two half-understood turns.
       try { if (ws) { ws.close(); ws = null; } } catch (e) {}
-      location.replace(location.pathname + '?v=' + encodeURIComponent(m[1]));
+      /* With a number, the new page recognises the address as its own and opens. With no number there is
+         nothing safe to ask for, so it takes a plain reload rather than an address it cannot honour. */
+      location.replace(nb ? (location.pathname + '?v=' + nb) : location.pathname);
     })
     .catch(() => {});
 })();
@@ -2569,10 +2576,20 @@ window.addEventListener('DOMContentLoaded', () => {
    breath, which is the opposite of what the address asked for. live.html is the one that follows the latest. */
 const PINNED = (location.pathname.match(/\/v(\d+)\.html?$/) || [])[1] || '';
 
+/* BUILD 461. ?v= IS A BUILD NUMBER AND NOTHING ELSE.
+   Boss, 4 Dec 2026 13:35: "running it now.. cannot open the door..." The cause was two conventions meeting: the
+   hand-over put the BUILD STAMP in ?v=, and every reader parsed ?v= with /[?&]v=(\d+)/. A stamp begins with the
+   year, so "v=2026-12-04T13:31" was read as build 2026, no such build was found, and the notice replaced the
+   door. The door was fine; the address was wrong. So the rule gets one home and both readers call it, rather
+   than each carrying its own idea of what the query means. */
+function askedBuild() {
+  const raw = (location.search.match(/[?&]v=([^&#]*)/) || [])[1] || '';
+  return /^\d+$/.test(raw) ? Number(raw) : 0;
+}
+
 async function versionGate() {
-  const asked = (location.search.match(/[?&]v=(\d+)/) || [])[1];
-  if (!asked) return false;
-  const want = Number(asked);
+  const want = askedBuild();
+  if (!want) return false;
   if (want === BUILD_NO) return false;              // this IS the build he asked for
   let man = null;
   try {
@@ -2697,8 +2714,8 @@ async function keepCurrent() {
     if (latest > BUILD_NO) {
       // A stale CDN edge can serve the old page from the fresh address, and with a five-second check that
       // would be a reload loop. If the address already asks for this build, wait instead of asking again.
-      const asked = (location.search.match(/[?&]v=(\d+)/) || [])[1];
-      if (asked && Number(asked) >= latest) {
+      const asked = askedBuild();
+      if (asked && asked >= latest) {
         logLine('page.waiting', 'build ' + latest + ' is published, this edge still serves '
           + BUILD_NO + ' · holding, not reloading', { level: 'warn' });
         logPageLoad();
