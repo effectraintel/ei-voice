@@ -661,8 +661,8 @@ function reciteActs(list) {
   return lead + parts.join('; ') + tail + '. Nothing is being done.';
 }
 
-const BUILD = '2026-12-04T23:00';
-const BUILD_NO = 475;
+const BUILD = '2026-12-05T00:05';
+const BUILD_NO = 477;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -16682,9 +16682,11 @@ function earOpen() {
       /* BUILD 470. The words the relay made of the turn it was already holding. */
       if (f.t === 'scribe') {
         const arm = relayScribeArm; relayScribeArm = null;
-        logLine('hear.scribe.relay', String(f.text || f.why || '') + ' \u00b7 ' + (f.model_ms || '?') + 'ms in the relay',
-          { level: f.ok ? 'info' : 'warn', target: 'hear', reader: 'scribe', ok: !!f.ok,
-            model_ms: f.model_ms, bytes: f.bytes, secs: f.secs, why: f.why });
+        const isLive = f.reader === 'live';
+        logLine(isLive ? 'hear.live.relay' : 'hear.scribe.relay',
+          String(f.text || f.why || '') + ' \u00b7 ' + (f.model_ms || '?') + 'ms in the relay',
+          { level: f.ok ? 'info' : 'warn', target: 'hear', reader: isLive ? 'live' : 'scribe', ok: !!f.ok,
+            model_ms: f.model_ms, bytes: f.bytes, secs: f.secs, frames: f.frames, why: f.why });
         if (arm && arm.resolve) arm.resolve(f);
         return;
       }
@@ -16843,14 +16845,20 @@ let relayScribe = false;      // set only by the relay's own opening frame
 let relayScribeArm = null;    // {p, resolve} for the turn that asked; null when nothing asked
 
 function armRelayScribe() {
-  if (READER !== 'scribe' || !relayScribe) return false;
+  /* BUILD 477. The live reader rides the same arm, because the page waits for its words the same way: the
+     relay holds the audio and says {t:'scribe'} when it has them. Only the request differs. */
+  if ((READER !== 'scribe' && READER !== 'live') || !relayScribe) return false;
   const arm = {};
   arm.p = new Promise((res) => { arm.resolve = res; });
   relayScribeArm = arm;
   return true;
 }
 function earEndFrame() {
-  return JSON.stringify(armRelayScribe() ? { t: 'end', scribe: true } : { t: 'end' });
+  if (!armRelayScribe()) return JSON.stringify({ t: 'end' });
+  /* BUILD 477. A LIVE TURN IS ALREADY STREAMING. Asking for the batch scribe as well would pay both readers
+     on one turn, so the end frame asks for nothing here - the relay knew from the turn's own declaration. */
+  if (READER === 'live') return JSON.stringify({ t: 'end' });
+  return JSON.stringify({ t: 'end', scribe: true });
 }
 const SCRIBE_MAX_BYTES = 16000 * 2 * 25;          /* 25 seconds is more than any turn */
 
@@ -17002,7 +17010,7 @@ function readerCarry(earText, why) {
       scribeDone();
       return heardSettle(earText, why);
     }
-    if (READER === 'scribe') return scribeTurn(earText, why);
+    if (READER === 'scribe' || READER === 'live') return scribeTurn(earText, why);
   } catch (e) {
     logLine('reader.fail', String((e && e.message) || e).slice(0, 200), { level: 'error', target: 'hear' });
   }
@@ -17012,7 +17020,10 @@ function readerCarry(earText, why) {
 
 function readerName() { try { el('readername').textContent = READER; } catch (e) {} }
 function readerCycle() {
-  READER = READER === 'ear' ? 'probe' : READER === 'probe' ? 'scribe' : 'ear';
+  READER = READER === 'ear' ? 'probe'
+    : READER === 'probe' ? 'scribe'
+    : READER === 'scribe' ? 'live'
+    : 'ear';
   try { localStorage.setItem('ei.reader', READER); } catch (e) {}
   readerName();
   logLine('reader.set', 'the ' + READER + ' carries the turn from now on',
@@ -17153,6 +17164,17 @@ function probePcm(f32, voiced) {
   } catch (e) { /* a probe that breaks must never break the door */ }
 }
 
+/* BUILD 477. A LIVE TURN IS DECLARED BEFORE ITS AUDIO, AND ONLY A LIVE TURN IS. The reader has to be told while
+   he is still speaking or there is nothing to stream - that is the whole difference between this and the batch
+   reader. A turn that did not declare never opens a socket on the relay, so choosing any other reader costs
+   nothing, which is what the toggle promises. */
+function readerBegin() {
+  if (READER !== 'live') return;
+  try {
+    if (earWs && earWs.readyState === 1) earWs.send(JSON.stringify({ t: 'reader', reader: 'live' }));
+  } catch (e) {}
+}
+
 function earFeed(data, rms, ours) {
   const now = Date.now();
   /* BUILD 360. BUILD 359 IS WITHDRAWN. It made the ear deaf while the mouth was audible, and it took the mouth's own
@@ -17161,6 +17183,7 @@ function earFeed(data, rms, ours) {
      the mouth still speaks, not by guesswork at half past one. */
   if (ours) return;                          // the speaker is in the air: the microphone is hearing us, not him
   const voiced = rms > OPEN_RMS;
+  if (voiced && !earSpeech) readerBegin();
   if (voiced) { earSpeech = true; earLastVoiced = now; earVoicedFrames++; }
   /* BUILD 370. THE TAIL OF A SENTENCE IS NOT A SECOND SENTENCE. After {t:'end'} the door kept feeding audio, the
      relay opened a new segment on the last words of the same sentence, and that fragment became a turn. While a

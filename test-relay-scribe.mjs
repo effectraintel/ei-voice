@@ -31,9 +31,15 @@ ok(has(relay, 'if not ELEVENLABS_KEY:\n        return {"ok": False, "why": "no E
 
 console.log('\n2. the page only asks when the relay said yes');
 ok(has(page, "if (f.t === 'dbg' && f.step === 'open')"), 'the capability is read off the relay\u2019s own opening frame');
-ok(has(page, 'if (READER !== \'scribe\' || !relayScribe) return false;'), 'the page arms only for the scribe reader AND a capable relay');
-ok(has(page, "return JSON.stringify(armRelayScribe() ? { t: 'end', scribe: true } : { t: 'end' });"),
-  'asking is a flag on the end frame');
+/* BUILD 477. A second relay reader arrived, so the arm is no longer scribe-only. The property that matters is
+   unchanged: the page arms ONLY for a reader the relay can actually serve, so a reader he did not pick costs
+   nothing. The live reader is armed the same way because it answers on the same frame. */
+ok(has(page, "(READER !== 'scribe' && READER !== 'live') || !relayScribe"),
+  'the page arms only for a relay reader AND a capable relay');
+ok(has(page, "if (READER === 'live') return JSON.stringify({ t: 'end' });"),
+  'a live turn does not also ask for the batch reader, so one turn never pays for two');
+ok(has(page, "return JSON.stringify({ t: 'end', scribe: true });"),
+  'the batch reader is still asked for on the end frame');
 ok(!has(page, "{ t: 'end', scribe: true, audio"), 'and it carries no audio');
 
 console.log('\n3. the model\u2019s time overlaps the flush instead of queueing behind it');

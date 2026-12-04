@@ -38,6 +38,9 @@ import time
 import traceback
 from datetime import timedelta
 
+import base64
+import urllib.parse
+
 import aiohttp
 from aiohttp import web, WSMsgType
 from google.cloud import speech_v2
@@ -525,6 +528,104 @@ async def scribe_turn(pcm):
                 "model_ms": int((time.time() - t0) * 1000)}
 
 
+# -----------------------------------------------------------------------------------------------------------
+# BUILD 477. THE FOURTH READER: LIVE. Boss approved it on 4 Dec 2026 23:43 after the measurement showed
+# scribe_v2_realtime beating batch scribe_v2 on BOTH accuracy and speed on his own two clips - but only
+# with keyterms. Without them realtime scored 0/4 names on both clips ("Neo Bethesda", "Umlalile", "Meer
+# Nguto"); with our name list it got Nieu-Bethesda, Nquthu and Bambatha on every run, where batch never
+# gets the first two at all. Cost after speech ends: 102-259ms against batch's 451-796ms from the sandbox.
+#
+# WHY IT IS FASTER IS STRUCTURAL, NOT A TUNING TRICK. Batch is handed the whole turn after he stops and
+# must transcribe all of it. This one is handed the audio while he is still speaking, so by the time he
+# stops only the commit is left. That is also why it must be streamed live rather than posted at the end:
+# posting it at the end would be batch with a different model name.
+#
+# IT IS OFF UNLESS ASKED. The page sends {t:'reader', reader:'live'} at turn start and the end frame
+# carries the reader; a turn that did not ask never opens a socket, so the toggle keeps its promise and
+# nothing is spent on a reader he is not using.
+LIVE_MODEL = os.environ.get("LIVE_MODEL", "scribe_v2_realtime")
+
+# The name list is the whole reason realtime is usable. Kept beside the ear's phrase list but deliberately
+# NOT the same thing: PHRASES biases Google's decoder toward what he says, while these are the proper nouns
+# the reader must spell. Env-overridable so the list can move to the estate's record later without a deploy.
+KEYTERMS = [k.strip() for k in (os.environ.get("LIVE_KEYTERMS") or "").split("|") if k.strip()] or [
+    "Aletta van Zyl", "Nadia van Zyl", "Marinda van Zyl", "Jacques Oosthuizen", "Pierre Oosthuizen",
+    "Nieu-Bethesda", "Nquthu", "uMhlali", "Umhlali", "Bambatha", "Simbithi", "Ballito", "Umhlanga",
+    "Bloemfontein", "Kimberley", "Effectra", "Static Atrium",
+]
+
+
+def live_url():
+    """The realtime session's address, built once here so it can be asserted without a network call."""
+    q = [("model_id", LIVE_MODEL), ("audio_format", "pcm_16000"), ("commit_strategy", "manual")]
+    for k in KEYTERMS:
+        q.append(("keyterms", k))
+    return "wss://api.elevenlabs.io/v1/speech-to-text/realtime?" + urllib.parse.urlencode(q)
+
+
+async def live_open(session):
+    """One realtime session per turn. Opened on the first frame of a live turn, never before there is audio."""
+    ws = await session.ws_connect(
+        live_url(),
+        headers={"xi-api-key": ELEVENLABS_KEY},
+        timeout=aiohttp.ClientWSTimeout(ws_close=5, ws_receive=10),
+    )
+    # the session announces itself before it will take audio; reading it here keeps the first frame from
+    # being swallowed as the handshake reply
+    first = await asyncio.wait_for(ws.receive(), timeout=10)
+    if first.type == WSMsgType.TEXT:
+        try:
+            d = json.loads(first.data)
+            if d.get("message_type") != "session_started":
+                log("live opened with something other than session_started:", str(first.data)[:160])
+            else:
+                seen = (d.get("config") or {}).get("keyterms")
+                log("live session started, keyterms=%s" % (len(seen) if isinstance(seen, list) else "?"))
+        except Exception:
+            pass
+    return ws
+
+
+async def live_finish(ws, t0):
+    """Commit the turn and return the committed transcript.
+
+    `model_ms` is measured from the commit, not from the turn's start, because that is the part he actually
+    waits for: everything before it was transcribed while he was still talking."""
+    if ws is None:
+        return {"ok": False, "why": "no live socket for this turn"}
+    try:
+        await ws.send_str(json.dumps({
+            "message_type": "input_audio_chunk", "audio_base_64": "",
+            "sample_rate": SAMPLE_RATE, "commit": True,
+        }))
+    except Exception as e:
+        return {"ok": False, "why": "commit failed: %s" % str(e)[:120]}
+    last = ""
+    while True:
+        try:
+            msg = await asyncio.wait_for(ws.receive(), timeout=10)
+        except asyncio.TimeoutError:
+            return {"ok": bool(last.strip()), "text": last, "model_ms": round((time.time() - t0) * 1000),
+                    "why": "no commit arrived before the timeout"}
+        if msg.type != WSMsgType.TEXT:
+            if msg.type in (WSMsgType.CLOSE, WSMsgType.CLOSED, WSMsgType.ERROR):
+                return {"ok": bool(last.strip()), "text": last, "model_ms": round((time.time() - t0) * 1000),
+                        "why": "the live socket closed before the commit"}
+            continue
+        try:
+            d = json.loads(msg.data)
+        except Exception:
+            continue
+        mt = d.get("message_type") or ""
+        if mt == "partial_transcript":
+            last = d.get("text") or last
+        elif mt == "committed_transcript":
+            return {"ok": True, "text": d.get("text") or last,
+                    "model_ms": round((time.time() - t0) * 1000), "model": LIVE_MODEL}
+        elif mt.endswith("error") or mt == "error":
+            return {"ok": False, "why": str(d)[:200], "model_ms": round((time.time() - t0) * 1000)}
+
+
 async def stt(request):
     origin = request.headers.get("Origin", "")
     if ALLOWED_ORIGIN and origin and origin != ALLOWED_ORIGIN:
@@ -561,6 +662,14 @@ async def stt(request):
     # ONE SOCKET, MANY TURNS. The door keeps this connection for the whole sitting and marks the end of each
 #       utterance with {"t":"end"}; the relay finishes that turn's gRPC stream, says {"t":"end"} back, and waits for
 #       the next one on the same socket.
+    # BUILD 477. ONE LIVE SOCKET PER SITTING, NOT PER TURN. Build 471 already paid for this lesson on the batch
+    # path: a fresh connection per turn spends a handshake (200-400ms from here) to save a few hundred ms, which
+    # is a net loss. The session is opened on the first frame of the first live turn and reused, because manual
+    # commit lets one session carry many utterances.
+    live_ws = None
+    live_session = None          # one aiohttp session per sitting, so no connector is leaked on every reopen
+    live_frames = 0
+
     while not ws.closed:
         audio = queue.Queue(maxsize=400)
         out = asyncio.Queue()
@@ -568,6 +677,7 @@ async def stt(request):
         closed = False
         heard = bytearray()          # this turn's sound, for the voiceprint and the scribe; dropped at turn end
         want_scribe = False          # set only by an end frame that asks; a timeout or a closed socket leaves it False
+        want_live = False            # BUILD 477: set only by the page's reader frame, sent at turn start
         counts = StreamCount()       # what this relay actually received this turn, sent back even when it is nothing
         cfg = streaming_config()     # rebuilt per turn so a refused flag falls back on the next one
         # read his frames until he finishes this turn. NO STREAM UNTIL THERE IS AUDIO: Google aborts a stream that
@@ -595,10 +705,43 @@ async def stt(request):
                     audio.put_nowait(msg.data)
                 except queue.Full:
                     counts.drop()
+                if want_live:
+                    # THE WHOLE POINT: the audio leaves for the reader while he is still talking, so at turn
+                    # end only the commit remains. A failure here turns the turn back into an ordinary one
+                    # rather than losing it - he has already spoken and the ear still has his words.
+                    try:
+                        if live_ws is None or live_ws.closed:
+                            if live_session is None or live_session.closed:
+                                live_session = aiohttp.ClientSession()
+                            live_ws = await live_open(live_session)
+                            live_frames = 0
+                        await live_ws.send_str(json.dumps({
+                            "message_type": "input_audio_chunk",
+                            "audio_base_64": base64.b64encode(msg.data).decode(),
+                            "sample_rate": SAMPLE_RATE,
+                            "commit": False,
+                        }))
+                        live_frames += 1
+                    except Exception as e:
+                        log("live frame failed:", type(e).__name__, str(e)[:160])
+                        want_live = False
+                        try:
+                            if live_ws is not None:
+                                await live_ws.close()
+                        except Exception:
+                            pass
+                        live_ws = None
             elif msg.type == WSMsgType.TEXT:
                 try:
                     frame = json.loads(msg.data or "{}")
                 except Exception:
+                    continue
+                if frame.get("t") == "reader":
+                    # Declared at turn START, because a turn can only be streamed live if we know before the
+                    # audio whether to stream it. A turn that never declared is never opened.
+                    want_live = str(frame.get("reader") or "") == "live" and bool(ELEVENLABS_KEY)
+                    if want_live:
+                        log("live turn declared")
                     continue
                 if frame.get("t") == "end":
                     want_scribe = bool(frame.get("scribe"))
@@ -663,6 +806,9 @@ async def stt(request):
         # should be spent while something else is happening.
         scribe_audio = bytes(heard) if want_scribe else b""
         scribe_task = asyncio.create_task(scribe_turn(scribe_audio)) if scribe_audio else None
+        # BUILD 477. The commit goes out the moment he stops, in parallel with the ear's remaining results,
+        # because the ear's tail is not something he should be made to wait behind twice.
+        live_task = asyncio.create_task(live_finish(live_ws, time.time())) if want_live else None
         heard = bytearray()
         # forward what Google made of it, then close the turn
         turn_deadline = time.time() + 12
@@ -707,11 +853,34 @@ async def stt(request):
         await say({"t": "end"})
         # THE TURN IS CLOSED BEFORE THE SCRIBE ANSWERS, so the ear's clock never waits on the scribe. The
         # page settles the turn on {"t":"end"} exactly as before and takes the words when this lands.
+        if live_task is not None:
+            got = await live_task
+            await say({"t": "scribe", "reader": "live", "frames": live_frames,
+                       "bytes": len(scribe_audio), "model": LIVE_MODEL, **got})
+            if not got.get("ok"):
+                # a session that failed to commit is not reused: the next turn opens a clean one rather than
+                # inheriting whatever state broke it
+                try:
+                    if live_ws is not None:
+                        await live_ws.close()
+                except Exception:
+                    pass
+                live_ws = None
         if scribe_task is not None:
             got = await scribe_task
             await say({"t": "scribe", "reader": "scribe", "model": SCRIBE_MODEL, **got})
         if closed:
             break
+    if live_ws is not None:
+        try:
+            await live_ws.close()
+        except Exception:
+            pass
+    if live_session is not None:
+        try:
+            await live_session.close()
+        except Exception:
+            pass
     try:
         await ws.close()
     except Exception:

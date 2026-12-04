@@ -259,6 +259,85 @@ if "=== 'ping'" in _fn and "const b64 = String(body.audio_base64" in _fn:
     ok("the ping returns before audio is required",
        _fn.index("=== 'ping'") < _fn.index("const b64 = String(body.audio_base64"))
 
+# ---------------------------------------------------------------------------------------------------
+# BUILD 477. THE FOURTH READER. The toggle promises that a reader he did not pick costs nothing, so the
+# contract is: the session is addressed correctly, the name list travels with it (without keyterms realtime
+# scored 0/4 on his own clips), the commit is what is measured, and a dead socket refuses instead of hanging.
+import asyncio
+import inspect as _inspect
+import json
+import time as _time
+from aiohttp import WSMsgType
+
+ok("a live reader exists", hasattr(relay, "live_finish") and hasattr(relay, "live_open"))
+ok("the name list is not empty", len(relay.KEYTERMS) >= 5, str(len(relay.KEYTERMS)))
+ok("the name list carries his people", any("van Zyl" in k for k in relay.KEYTERMS))
+
+_u = relay.live_url()
+ok("the session names the realtime model", ("model_id=" + relay.LIVE_MODEL) in _u, _u[:120])
+ok("the session commits manually", "commit_strategy=manual" in _u)
+ok("the session declares 16 kHz pcm", "audio_format=pcm_16000" in _u)
+ok("every keyterm travels", _u.count("keyterms=") == len(relay.KEYTERMS),
+   "%d in url vs %d in list" % (_u.count("keyterms="), len(relay.KEYTERMS)))
+ok("the names are not silently dropped as phrases",
+   "Nieu-Bethesda" in _u.replace("+", " ") or "Nieu-Bethesda" in _u, _u[-160:])
+
+
+class _Msg:
+    def __init__(self, kind, data):
+        self.type, self.data = kind, data
+
+
+class _StubLive:
+    def __init__(self, messages):
+        self.messages = [_Msg(k, d) for k, d in messages]
+        self.sent, self.closed = [], False
+
+    async def send_str(self, s):
+        self.sent.append(s)
+
+    async def receive(self):
+        return self.messages.pop(0)
+
+
+def _run_live(messages):
+    ws = _StubLive(messages)
+    return asyncio.run(relay.live_finish(ws, _time.time())), ws
+
+
+_got, _ws = _run_live([
+    (WSMsgType.TEXT, json.dumps({"message_type": "partial_transcript", "text": "Nieu-Bethesda on Thursday"})),
+    (WSMsgType.TEXT, json.dumps({"message_type": "committed_transcript",
+                                 "text": "Nieu-Bethesda on Thursday and Nquthu"})),
+])
+ok("the commit produces words", _got.get("ok") is True and "Nquthu" in _got.get("text", ""), str(_got)[:160])
+ok("the commit names its model", _got.get("model") == relay.LIVE_MODEL)
+ok("the commit is timed", isinstance(_got.get("model_ms"), int))
+_sent = json.loads(_ws.sent[0])
+ok("the commit frame asks to commit", _sent.get("commit") is True, str(_sent)[:120])
+ok("the commit frame sends no more audio", _sent.get("audio_base_64") == "")
+ok("the commit declares the rate", _sent.get("sample_rate") == relay.SAMPLE_RATE)
+
+_died, _ = _run_live([(WSMsgType.CLOSE, None)])
+ok("a socket that dies before the commit refuses honestly", _died.get("ok") is False and "why" in _died,
+   str(_died)[:160])
+
+_none = asyncio.run(relay.live_finish(None, _time.time()))
+ok("no socket is a refusal, not a crash", _none.get("ok") is False and "why" in _none)
+
+_stt = _inspect.getsource(relay.stt)
+ok("the turn accepts a reader declaration", 'frame.get("t") == "reader"' in _stt)
+ok("a turn is only streamed when it declared live", 'want_live = str(frame.get("reader")' in _stt)
+# Source order is not the property that matters here (the binary branch is written above the text branch), so
+# these assert the shape that makes streaming possible: the flag is reset per turn, and the socket outlives a turn.
+ok("the live flag is reset on every turn", _stt.index("want_live = False") > _stt.index("while not ws.closed"))
+ok("the live socket outlives a turn", _stt.index("live_ws = None") < _stt.index("while not ws.closed"))
+ok("a dead socket is reopened rather than reused", "live_ws is None or live_ws.closed" in _stt)
+ok("a live turn commits when he stops", "live_finish(live_ws" in _stt)
+ok("the live answer uses the frame the page already listens for",
+   '"t": "scribe", "reader": "live"' in _stt)
+ok("the sitting closes its own session", "live_session.close()" in _stt)
+
 print("\n%d checks, %d failed" % (CHECKS[0], len(FAILS)))
 for f in FAILS:
     print("  FAIL:", f)

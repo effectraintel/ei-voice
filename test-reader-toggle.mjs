@@ -33,8 +33,14 @@ const has = (s, t) => s.indexOf(t) > -1;
 
 console.log('\n1. three readers, one chip, one fixed order');
 ok(has(html, "let READER = 'scribe';"), 'the reader state exists and defaults to the scribe (468)');
-ok(has(html, "READER === 'ear' ? 'probe' : READER === 'probe' ? 'scribe' : 'ear'"),
-  'the chip cycles ear -> probe -> scribe -> ear, one order and no fourth');
+/* BUILD 477. A fourth reader arrived, so this asserts the ORDER rather than one old string: the chip must still
+   walk a single fixed ring and come back to the ear, so no reader can ever be unreachable and none is hidden. */
+const _cycle = (html.match(/function readerCycle\(\)[\s\S]{0,500}?\n\}/) || [''])[0];
+ok(_cycle.includes("READER === 'ear' ? 'probe'")
+  && _cycle.includes("READER === 'probe' ? 'scribe'")
+  && _cycle.includes("READER === 'scribe' ? 'live'")
+  && /:\s*'ear'/.test(_cycle),
+  'the chip cycles ear -> probe -> scribe -> live -> ear, one order and no fifth');
 ok(has(html, 'id="readerchip"') && has(html, 'id="readername"'),
   'there is a chip showing which reader carries the turn');
 
@@ -106,6 +112,19 @@ ok(/v < 0 \? v \* 0x8000 : v \* 0x7fff/.test(pcmBody),
 ok(/Math\.max\(-1, Math\.min\(1, f32\[i\]\)\)/.test(pcmBody), 'it clamps before scaling');
 ok(has(html, "logLine('hear.scribe.silent'"), 'a near-silent buffer is named as a capture fault, not a deaf reader');
 ok(has(html, 'peak: peak') && has(html, 'secs: Math.round'), 'every scribe line carries bytes, seconds and peak');
+
+console.log('\n9. build 477: the live reader is declared before its audio');
+ok(has(html, "function readerBegin()"), 'the page can declare a live turn');
+ok(has(html, "if (READER !== 'live') return;"), 'only a live turn is declared, so no other reader pays for it');
+ok(has(html, "{ t: 'reader', reader: 'live' }"), 'the declaration names the reader to the relay');
+ok(has(html, 'if (voiced && !earSpeech) readerBegin();'),
+  'it is sent at the START of a turn, because audio that was not streamed cannot be streamed later');
+const _feed = (html.match(/function earFeed\(data, rms, ours\)[\s\S]{0,3000}?\n\}/) || [''])[0];
+ok(_feed.indexOf('readerBegin()') > -1 && _feed.indexOf('readerBegin()') < _feed.indexOf('earPcm('),
+  'the declaration leaves before the first frame of the turn');
+ok(has(html, "if (READER === 'scribe' || READER === 'live') return scribeTurn(earText, why);"),
+  'the live reader hands over through the same path as the batch reader');
+ok(has(html, "const isLive = f.reader === 'live';"), 'a live turn is not logged as a scribe turn');
 
 console.log('\n' + (fail ? fail + ' FAILED' : 'ALL PASSED') + '  (' + pass + ' passed)');
 process.exit(fail ? 1 : 0);
