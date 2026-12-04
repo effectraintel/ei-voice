@@ -656,8 +656,8 @@ function reciteActs(list) {
   return lead + parts.join('; ') + tail + '. Nothing is being done.';
 }
 
-const BUILD = '2026-12-04T14:29';
-const BUILD_NO = 464;
+const BUILD = '2026-12-04T14:34';
+const BUILD_NO = 465;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -1984,14 +1984,18 @@ function doubtDeclaration() {
       why: 'the register was read again and its revision moved' };
   }
   if (was && now) {
-    return { verdict: 'stands', action: d.action, version: now, ground: d.ground,
+    /* BUILD 465. A STAND CARRIES BOTH SIDES OF THE COMPARISON IT JUST MADE. Found 4 Dec 2026 in the live trace:
+       the money declaration recorded register v3 and MEANING correctly stood it, but the know.meaning line printed
+       "was \u2014 now \u2014" because only the doubted branch filled was/now. The revision WAS matched; the line
+       said otherwise, and that line is the one Boss reads to judge the ladder. */
+    return { verdict: 'stands', action: d.action, version: now, was: was, now: now, ground: d.ground,
       why: 'the register was read again and its revision is the same' };
   }
   if (TURN.id !== d.turn) {
     return { verdict: 'unknown', action: d.action, was: was, ground: d.ground,
       why: 'nothing has asked the register since it was declared' };
   }
-  return { verdict: 'stands', action: d.action, version: was, ground: d.ground,
+  return { verdict: 'stands', action: d.action, version: was, was: was, now: was, ground: d.ground,
     why: 'declared this turn, from this turn\u2019s own read' };
 }
 

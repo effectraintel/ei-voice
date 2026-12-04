@@ -89,6 +89,12 @@ check('the doubt names what it was and what it is now',
 
 const stands = run(base, { version: 'v3', at: 2000 }, 2);
 check('an unchanged register, read since, lets it STAND', stands && stands.verdict === 'stands', JSON.stringify(stands));
+/* BUILD 465. A STAND MUST NAME THE REVISION IT MATCHED. Found 4 Dec 2026 in the live trace: the money declaration
+   recorded register v3 and MEANING correctly stood it, but the know.meaning line printed "was \u2014 now \u2014"
+   because only the doubted branch filled was/now. So the one line Boss reads to judge the ladder looked like a
+   comparison that never happened, while a real revision had in fact been matched. */
+check('a stand names the revision it matched, so the trace cannot read as no comparison at all',
+  stands && String(stands.was) === 'v3' && String(stands.now) === 'v3', JSON.stringify(stands));
 
 const unknown = run(base, null, 2);
 check('an earlier turn with nothing asked since is UNKNOWN, not silently standing',
@@ -101,6 +107,8 @@ check('a read that happened BEFORE the declaration cannot doubt it',
 const sameTurn = run(base, null, 1);
 check('declared this turn and not re-read, it stands on its own read',
   sameTurn && sameTurn.verdict === 'stands', JSON.stringify(sameTurn));
+check('a stand from this turn\'s own read names that read as both sides',
+  sameTurn && String(sameTurn.was) === 'v3' && String(sameTurn.now) === 'v3', JSON.stringify(sameTurn));
 
 const performed = run({ ...base, performed: true }, { version: 'v9', at: 3000 }, 3);
 check('a performed declaration stands for nothing', performed && performed.verdict === 'performed', JSON.stringify(performed));
