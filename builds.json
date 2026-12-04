@@ -2,6 +2,16 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 460,
+   "at": "2026-12-04T13:31",
+   "file": "v460.html",
+   "title": "The test a promise has to pass",
+   "summary": "The declaration carries the register it was read at, and MEANING's first test calls a moved register doubted and an earlier turn unknown rather than letting a promise stand silently.",
+   "detail": [
+    "BUILD 460. THE GROUND HAS JUST BEEN ASKED, SO SAY WHEN. A believing that carries a revision is the\n           only thing that can date a check, and a believing with no revision cannot date anything, so it is\n           not recorded: an unreadable ground is exactly the UNKNOWN case and must not look like a fresh read."
+   ]
+  },
+  {
    "n": 459,
    "at": "2026-12-03T23:00",
    "file": "v459.html",
