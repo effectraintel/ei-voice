@@ -657,7 +657,7 @@ function reciteActs(list) {
 }
 
 const BUILD = '2026-12-03T23:00';
-const BUILD_NO = 458;
+const BUILD_NO = 459;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -1487,6 +1487,53 @@ async function heardFlush(why) {
          breath held more than one, the door RECITES the list instead of picking a route for it: that is the whole
          point of the list, because picking one was the silent decision this build removes. Nothing is executed and
          nothing is searched, which is the standing scope - only the act is stated. */
+      /* BUILD 459. THE FIRST BELIEVING.
+         Boss, 4 Dec 2026 12:03: "Continue". He had asked for the AS IS, the gaps the doctrine exposed, and a build
+         plan, and step one of that plan is this: give THINK something to hold.
+
+         WHAT THE AS IS SHOWED, and it is why this is step one. The door reads what he is DOING and never forms a
+         statement about what is TRUE. moneyAsk returned the act list, the route, the intent and the parameters,
+         and every one of those is about the utterance. So MEANING had nothing to test, not because a stage was
+         forgotten but because nothing was ever believed. The good news of the morning turned out to be a symptom:
+         nothing can go stale when nothing is held.
+
+         WHAT THE READER NOW RETURNS, in three shapes, one per kind of read:
+           a capability answer  RANGE   the door holds these acts, read from the whole register
+           an unmapped request  ABSENCE no act in the register answers this, which is the phantom recorded honestly
+           a resolved act       POINT   the door can do this one, read from that row
+         Each carries its claim, the ground it read, the version it saw, the moment it was held, and its basis.
+         The revision is read from REG.version and never written by hand, so adding or retiring a row moves it.
+
+         A BELIEVING EXISTS ONLY WHERE A CLAIM IS MADE. The door speaks "there is no action I can perform on that"
+         only on the unmapped route, so that is the only place it is claiming something about the world. A remark
+         claims nothing and therefore believes nothing. This is build 437's rule applied to what is held rather
+         than to what is spoken, and it keeps the trace worth reading: a belief recorded against conversational
+         glue is true and useless, and a trace full of useless beliefs is how the one that matters stops being read.
+
+         THE ABSENCE READ IS THE PART THAT PAYS OFF LATER. "The door cannot do X" depends on X not being in the
+         register. A point read on a row that does not exist can never fail, so when that act is finally built the
+         old refusal would survive untouched. Recording the absence is what lets a later stage notice the day X
+         arrives. Claude named this the phantom problem and it is EI's own, because the door's honest answers are
+         mostly negative.
+
+         WHAT THIS BUILD DELIBERATELY DOES NOT DO. Nothing tests the believing. Nothing is stored between turns.
+         There is no MEANING stage yet, no doubt, no tolerance and no expiry field anywhere: a lifetime stamped on
+         a claim that has no inherent lifetime is arbitrary, and a number a developer guessed is not evidence about
+         anything. Those four things were all ruled out before a line was written, by four models independently.
+
+         THE BELIEVING IS PRINTED BEFORE THE ACTS, BECAUSE IT COMES FIRST. It is logged so that what the door
+         believes is visible as a claim with its evidence, rather than inferred from how the door behaved. */
+
+      const bel = (m && m.believing) || null;
+      if (bel) {
+        const rd = (Array.isArray(bel.reads) && bel.reads[0]) ? bel.reads[0] : {};
+        logLine('know.believing', String(bel.claim || '\u2014')
+          + ' \u00b7 ground ' + String(rd.ground || '\u2014')
+          + ' \u00b7 ' + String(rd.kind || '\u2014') + ' on ' + String(rd.target || '\u2014')
+          + ' \u00b7 seen ' + String(rd.version_seen || '\u2014')
+          + ' \u00b7 held at ' + String(bel.as_at || '\u2014'),
+          { level: 'info', target: 'know' });
+      }
       const actList = (m && Array.isArray(m.acts)) ? m.acts : [];
       actList.forEach((a, i) => {
         logLine('act.list', (i + 1) + '/' + actList.length + ' \u00b7 ' + String((a && a.route) || '?')
