@@ -2,6 +2,16 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 480,
+   "at": "2026-12-05T01:10",
+   "file": "v480.html",
+   "title": "The door speaks in Chris",
+   "summary": "A line the door wrote is spoken by the chosen voice through the relay, in ~250ms, with the model kept as the fallback",
+   "detail": [
+    "BUILD 480. A LINE THE DOOR WROTE IS SPOKEN, NOT COMPOSED.\n       Boss settled the voice on Chris at 01:05 and is the only listener, so the words he hears are the door's own\n       words read by the voice he chose, in ~250ms, instead of the model being asked to say a sentence it was\n       already handed. Everything that is NOT a handed line - a talk turn, a note that asks for the mouth's own\n       words - still goes to the model exactly as before, because those need a model to write them at all."
+   ]
+  },
+  {
    "n": 479,
    "at": "2026-12-05T00:40",
    "file": "v479.html",

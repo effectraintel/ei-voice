@@ -661,8 +661,8 @@ function reciteActs(list) {
   return lead + parts.join('; ') + tail + '. Nothing is being done.';
 }
 
-const BUILD = '2026-12-05T00:40';
-const BUILD_NO = 479;
+const BUILD = '2026-12-05T01:10';
+const BUILD_NO = 480;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -11572,6 +11572,27 @@ function turnRecord() { return curTurn ? Object.assign({}, curTurn) : null; }
       try { askWatchAt = Date.now(); } catch (e) {}
       openDirective();                           // build 336: and it is the only thing that opens the mouth
     }
+    /* BUILD 480. A LINE THE DOOR WROTE IS SPOKEN, NOT COMPOSED.
+       Boss settled the voice on Chris at 01:05 and is the only listener, so the words he hears are the door's own
+       words read by the voice he chose, in ~250ms, instead of the model being asked to say a sentence it was
+       already handed. Everything that is NOT a handed line - a talk turn, a note that asks for the mouth's own
+       words - still goes to the model exactly as before, because those need a model to write them at all. */
+    if (speak && TTS_MOUTH && !TTS_DOWN) {
+      const handed = handedLine(text);
+      if (handed) {
+        try {
+          logLine('note.sent', 'speak (voice): ' + String(handed).slice(0, 80),
+            { level: 'info', target: 'note', voice: 'tts' });
+        } catch (e) {}
+        mouthSpeakTts(handed, text);
+        return;
+      }
+    }
+    noteToModel(text, speak);
+  }
+  /* BUILD 480. THE MODEL IS STILL THE FALLBACK, because a door that says nothing is worse than a slow door.
+     Everything here is the original send, moved into a name so the voice path can fall back to it. */
+  function noteToModel(text, speak) {
     try {
       if (!ws) return;
       ws.send(JSON.stringify({
@@ -11600,6 +11621,7 @@ function turnRecord() { return curTurn ? Object.assign({}, curTurn) : null; }
       try { if (hiddenHold && !document.hidden) { hiddenHold = false; hiddenHoldUntil = 0; } } catch (e) {}
     } catch (e) {}
   }
+
   
   /* BUILD 382. A FORWARDED NOTE IS THE ANSWER TO HIS TURN, SO IT KEEPS ITS LICENCE.
      The eight-second rule exists so a door-scripted line never cuts a sentence in half. It must not apply to the note
@@ -11916,6 +11938,70 @@ function echoedNote(text) {
     if (sharedWordRatio(n, m) >= 0.8) return r.text;
   }
   return '';
+}
+
+/* ================= BUILD 480. THE DOOR'S VOICE =================
+   Boss picked Chris from the ElevenLabs library himself and is the only listener, so the voice is a part that can
+   be replaced, and speed outranks keeping the Gemini voices. The relay proxies the call because a key in this
+   static page would be public; it answers with PCM so the ONE place a word is heard (playPcm, BUILD 410) takes it
+   with nothing changed, and that keeps the echo guard, the first-word log and the rate handling intact.
+
+   THE SWITCH IS HERE ON PURPOSE, so both voices can be heard on the same line rather than argued about. */
+const TTS_MOUTH = true;
+/* BUILD 480. THE VOICE STANDS ITSELF DOWN IF THE RELAY DOES NOT ANSWER, so a page that ships before its relay is
+   deployed costs one refused call and not one per line. A page load clears it, which is what happens when he
+   reloads to pick up a new build anyway. */
+let TTS_DOWN = false;
+const TTS_ENDPOINT = 'https://ei-stt-relay-347691905240.africa-south1.run.app/tts';
+const TTS_VOICE = 'iP95p4xoKVk53GoZ742B';   /* Chris, chosen by Boss 5 Dec 2026 */
+const TTS_MODEL = 'eleven_flash_v2_5';
+
+/* A LINE THE DOOR WROTE, as opposed to a note that asks the mouth for words of its own. Read out of the note's own
+   instruction, the same way noteTarget does, so no caller has to remember to mark it. */
+function handedLine(note) {
+  const t = String(note || '');
+  if (!/^\s*say exactly this/i.test(t)) return '';
+  const q = noteTarget(t);
+  return q && q.length >= 6 ? q : '';
+}
+
+/* SPOKEN, THEN PLAYED THROUGH THE ONE PATH. If the relay cannot answer, the note goes to the model instead, so the
+   failure costs time and never silence. */
+async function mouthSpeakTts(line, note) {
+  try {
+    const r = await fetchT(TTS_ENDPOINT, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ text: line, voice: TTS_VOICE, model: TTS_MODEL }),
+    }, 15000);
+    const d = await r.json();
+    if (!d || !d.ok || !d.pcm_b64) throw new Error((d && d.why) || 'no audio came back');
+    const rate = d.rate || 24000;
+    try {
+      logLine('mouth.tts', 'the voice spoke it \u00b7 ' + d.ttfb_ms + 'ms to first byte, ' + d.total_ms + 'ms total, '
+        + d.chars + ' chars, ' + d.format + ' \u00b7 ' + String(line).slice(0, 70),
+        { level: 'info', target: 'mouth', ttfb_ms: String(d.ttfb_ms), total_ms: String(d.total_ms),
+          voice: d.voice, model: d.model, via: 'relay' });
+    } catch (e) {}
+    /* the mouth is speaking, so the door must know it: the same flags the model's own audio sets */
+    const secs = (Number(d.bytes) || 0) / (rate * 2);
+    mouthGreetingDue = false; replyAudible = true; heardAt = Date.now();
+    try { speaking = true; speakingAt = Date.now(); } catch (e) {}
+    playPcm(d.pcm_b64, 'audio/pcm;rate=' + rate);
+    if (secs > 0) {
+      setTimeout(() => { try { if (speaking) speaking = false; } catch (e) {} }, Math.round(secs * 1000) + 250);
+    }
+  } catch (e) {
+    /* ONE REFUSAL IS ENOUGH TO KNOW. If the relay is not deployed yet, every line would otherwise pay a failed
+       round trip before the model, which is slower than never trying. */
+    TTS_DOWN = true;
+    try {
+      logLine('mouth.tts.failed', String((e && e.message) || e).slice(0, 160)
+        + ' \u00b7 the voice stands down until this page is reloaded, and the note goes to the model',
+        { level: 'warn', target: 'mouth' });
+    } catch (e2) {}
+    try { noteToModel(note, true); } catch (e3) {}
+  }
 }
 
 function doorNote(text, speak) {
