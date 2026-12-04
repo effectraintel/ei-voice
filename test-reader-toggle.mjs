@@ -1,0 +1,95 @@
+/* test-reader-toggle.mjs  ·  build 466, 4 Dec 2026
+ *
+ * BOSS'S ASK, 4 Dec 2026 16:47, verbatim: "Put it live next to the other pair of ears as i said with the
+ * option to toggle the ears as I need"
+ *
+ * SO THE DOOR NOW HAS THREE READERS AND ONE CHIP. This test asserts the properties that make that safe
+ * rather than merely present, and it reads the real files rather than a description of them.
+ *
+ * WHAT IT ASSERTS:
+ *   1. there are three readers, and the chip cycles them in one fixed order
+ *   2. the default is the ear, because it is the only reader that streams and can therefore end a turn
+ *   3. the choice survives a reload
+ *   4. the EAR STILL ENDS THE TURN IN EVERY MODE: the handover sits after the ear's own verdict, and no
+ *      reader function opens, closes or reopens the ear
+ *   5. a reader that returns nothing falls back to the ear, so he is never left with nothing
+ *   6. the scribe is called ONLY when it is the chosen reader, so no model is spent unasked
+ *   7. the scribe model is v2, because v3 scored zero on South African proper nouns where v2 scored three
+ *   8. the backend runs a named reader ALONE, so a reader never answers as a different reader
+ *   9. the buffer is cleared after every turn, so one turn's audio never leaks into the next
+ *
+ * Run: node test-reader-toggle.mjs
+ */
+import { readFileSync } from 'node:fs';
+
+const html = readFileSync(new URL('./live.html', import.meta.url), 'utf8');
+const fn = readFileSync(new URL('../functions/eiVoiceHear.ts', import.meta.url), 'utf8');
+
+let pass = 0, fail = 0;
+const ok = (cond, what) => { if (cond) { pass++; console.log('  ok   ' + what); } else { fail++; console.log('  FAIL ' + what); } };
+const has = (s, t) => s.indexOf(t) > -1;
+
+console.log('\n1. three readers, one chip, one fixed order');
+ok(has(html, "let READER = 'ear';"), 'the reader state exists and defaults to the ear');
+ok(has(html, "READER === 'ear' ? 'probe' : READER === 'probe' ? 'scribe' : 'ear'"),
+  'the chip cycles ear -> probe -> scribe -> ear, one order and no fourth');
+ok(has(html, 'id="readerchip"') && has(html, 'id="readername"'),
+  'there is a chip showing which reader carries the turn');
+
+console.log('\n2. the default is the ear');
+ok(has(html, "const saved = localStorage.getItem('ei.reader')"), 'a saved choice is honoured');
+ok(/saved === 'probe' \|\| saved === 'scribe' \|\| saved === 'ear'/.test(html),
+  'only the three known readers are accepted back from storage');
+ok(has(html, 'localStorage.setItem(\'ei.reader\', READER)'), 'the choice survives a reload');
+
+console.log('\n3. the ear still ends the turn in every mode');
+const carryAt = html.indexOf('function readerCarry(');
+const carryBody = html.slice(carryAt, carryAt + 2000);
+ok(carryAt > 0, 'the handover function exists');
+ok(!/earOpen\(|earWs\s*=\s*new|earClosed\s*=/.test(carryBody),
+  'no reader opens, closes or reopens the ear: the clock is not theirs to move');
+const handoverAt = html.indexOf('if (READER === \'ear\') { heardSettle(text, why); scribeDone(); } else readerCarry(text, why);');
+const verdictAt = html.indexOf('earVerdictNow(text)');
+ok(handoverAt > 0, 'the handover is a single named place');
+ok(verdictAt > 0 && verdictAt < handoverAt,
+  'the handover sits AFTER the ear has already decided what kind of turn this is');
+
+console.log('\n4. he is never left with nothing');
+const fallbacks = (html.match(/the ear carries (this turn|it)/g) || []).length;
+ok(fallbacks >= 3, 'every way a chosen reader can fail falls back to the ear (found ' + fallbacks + ')');
+ok(has(carryBody, 'return heardSettle(earText, why);'), 'the ear\'s own words are the fallback text');
+
+console.log('\n5. no model is spent unasked');
+const scribeCallAt = html.indexOf("FNBASE + 'eiVoiceHear'");
+ok(scribeCallAt > 0, 'the scribe is reached through the existing hear function, not a new one');
+const scribeFnAt = html.indexOf('async function scribeTurn(');
+ok(scribeFnAt > 0 && html.indexOf('return scribeTurn(earText, why);') > 0,
+  'the scribe runs only from the handover, so only when it is the chosen reader');
+ok(!/scribeTurn\(/.test(html.slice(0, scribeFnAt)), 'nothing calls the scribe before it is defined');
+
+console.log('\n6. the scribe model is the one that measured best');
+ok(has(fn, "const SCRIBE_MODEL = 'scribe_v2';"), 'the backend defaults to scribe_v2');
+ok(!/SCRIBE_MODEL = 'scribe_v3'/.test(fn), 'it is not silently the newest model');
+
+console.log('\n7. a named reader runs alone');
+ok(has(fn, "const only = (name: string) => want === 'auto' || want === name;"),
+  'one predicate decides whether a provider may run');
+ok(has(fn, "if (ekey && only('scribe'))") && has(fn, "if (okey && only('openai'))"),
+  'every provider is gated by it, so asking for the scribe cannot return OpenAI');
+ok(has(fn, "asked: want"), 'a failure says which reader was actually asked for');
+
+console.log('\n8. one turn\'s audio never leaks into the next');
+ok(has(html, 'function scribeDone() { scribeOn = false; scribeChunks = []; scribeBytes = 0; }'),
+  'the buffer is cleared in one place');
+const doneCalls = (html.match(/scribeDone\(\)/g) || []).length;
+ok(doneCalls >= 5, 'it is cleared on every exit from a turn, not only the happy one (found ' + doneCalls + ')');
+ok(has(html, 'if (voiced && !scribeOn) { scribeOn = true; scribeChunks = []; scribeBytes = 0; }'),
+  'a new voiced turn starts a fresh buffer');
+
+console.log('\n9. the build says so in the trace');
+ok(has(html, "logLine('reader.set'"), 'switching reader is written down');
+ok(has(html, "logLine('reader.carry'"), 'which reader carried a turn is written down');
+ok(has(html, "logLine('hear.scribe'"), 'the scribe\'s reading is written down with its latency');
+
+console.log('\n' + (fail ? fail + ' FAILED' : 'ALL PASSED') + '  (' + pass + ' passed)');
+process.exit(fail ? 1 : 0);

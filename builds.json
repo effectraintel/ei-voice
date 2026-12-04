@@ -2,6 +2,16 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 466,
+   "at": "2026-12-04T14:34",
+   "file": "v466.html",
+   "title": "Three ears, one chip",
+   "summary": "the scribe joins the ear and the probe, and you choose which one carries the turn",
+   "detail": [
+    "BUILD 466. THE READER BOSS CHOOSES =====================\n   Boss, 4 Dec 2026: \"Put it live next to the other pair of ears as i said with the\n   option to toggle the ears as I need\". So there are now three readers and one of\n   them carries the turn, chosen by a chip in the voice bar.\n\n   ear    - Google latest_long over our own relay. The default, because it is the\n            only one that streams and therefore the only one that can end a turn.\n   probe  - gemini-3.5-transcribe-live, already running beside the ear. It has\n            never fed a turn since build 456; this is the switch that lets it.\n   scribe - ElevenLabs Scribe v2, reached through eiVoiceHear. It is a BATCH\n            reader, so it is handed the finished turn and answers a second later.\n\n   WHAT THIS DOES NOT CHANGE. The ear still owns the clock in every mode: it is\n   what decides a turn has ended, because none of the others can. Only the WORDS\n   change hands. And a reader that returns nothing never leaves him with nothing:\n   the ear's own reading carries the turn instead, and the trace says so.\n\n   WHY v2 AND NOT v3: measured 4 Dec 2026 on two South African voices, four proper\n   nouns per clip. v2 scored 3 of 8, v1 and v3 scored 0 of 8, our ear scored 2 of\n   8. The newest Scribe is the worst of the three on the question this door cares\n   about. See sa-voice-stack-teardown-2026-12-04.md section 10."
+   ]
+  },
+  {
    "n": 465,
    "at": "2026-12-04T14:34",
    "file": "v465.html",

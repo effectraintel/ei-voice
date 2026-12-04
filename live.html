@@ -108,9 +108,9 @@
     color:#6f675b; text-align:center; }
   footer { text-align:center; padding-top:8px; }
   .voicebar { display:flex; align-items:center; justify-content:center; gap:12px; margin:2px 0 10px; }
-  #voicechip { font:inherit; font-size:11.5px; letter-spacing:.08em; color:var(--dim);
+  #voicechip, #readerchip { font:inherit; font-size:11.5px; letter-spacing:.08em; color:var(--dim);
     background:transparent; border:1px solid #3a332a; border-radius:999px; padding:5px 12px; cursor:pointer; }
-  #voicechip span { color:var(--gold); }
+  #voicechip span, #readerchip span { color:var(--gold); }
   #voicesheet { display:none; position:fixed; left:12px; right:12px; bottom:calc(env(safe-area-inset-bottom) + 12px);
     z-index:20; background:#1a1613; border:1px solid #3a332a; border-radius:14px; padding:14px 14px 10px;
     box-shadow:0 12px 40px rgba(0,0,0,.5); }
@@ -323,7 +323,7 @@
     #bars { height:12px; margin-bottom:4px; }
     .hint { font-size:10px; }
     .voicebar { margin:0 0 4px; }
-    #voicechip { padding:3px 10px; font-size:10.5px; }
+    #voicechip, #readerchip { padding:3px 10px; font-size:10.5px; }
     .footmark { padding-top:4px; margin-top:4px; font-size:8.5px; letter-spacing:.2em; }
     .footmark span { margin-top:2px; }
     #shelfline { padding:4px 0 0; font-size:9.5px; }
@@ -521,6 +521,7 @@
 <footer>
   <div class="voicebar">
     <button id="voicechip">voice · <span id="voicename">Kore</span></button>
+    <button id="readerchip">ears · <span id="readername">ear</span></button>
   </div>
   <form id="say" hidden>
     <input id="saytext" type="text" autocomplete="off" autocapitalize="sentences" spellcheck="false"
@@ -657,7 +658,7 @@ function reciteActs(list) {
 }
 
 const BUILD = '2026-12-04T14:34';
-const BUILD_NO = 465;
+const BUILD_NO = 466;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -16687,6 +16688,138 @@ function earClose() {
   try { s && s.close(); } catch (e) {}
 }
 
+
+/* ===================== BUILD 466. THE READER BOSS CHOOSES =====================
+   Boss, 4 Dec 2026: "Put it live next to the other pair of ears as i said with the
+   option to toggle the ears as I need". So there are now three readers and one of
+   them carries the turn, chosen by a chip in the voice bar.
+
+   ear    - Google latest_long over our own relay. The default, because it is the
+            only one that streams and therefore the only one that can end a turn.
+   probe  - gemini-3.5-transcribe-live, already running beside the ear. It has
+            never fed a turn since build 456; this is the switch that lets it.
+   scribe - ElevenLabs Scribe v2, reached through eiVoiceHear. It is a BATCH
+            reader, so it is handed the finished turn and answers a second later.
+
+   WHAT THIS DOES NOT CHANGE. The ear still owns the clock in every mode: it is
+   what decides a turn has ended, because none of the others can. Only the WORDS
+   change hands. And a reader that returns nothing never leaves him with nothing:
+   the ear's own reading carries the turn instead, and the trace says so.
+
+   WHY v2 AND NOT v3: measured 4 Dec 2026 on two South African voices, four proper
+   nouns per clip. v2 scored 3 of 8, v1 and v3 scored 0 of 8, our ear scored 2 of
+   8. The newest Scribe is the worst of the three on the question this door cares
+   about. See sa-voice-stack-teardown-2026-12-04.md section 10. */
+let READER = 'ear';
+try { const saved = localStorage.getItem('ei.reader'); if (saved === 'probe' || saved === 'scribe' || saved === 'ear') READER = saved; } catch (e) {}
+let scribeChunks = [], scribeOn = false, scribeBytes = 0;
+const SCRIBE_MAX_BYTES = 16000 * 2 * 25;          /* 25 seconds is more than any turn */
+
+function scribePcm(pcm16, voiced) {
+  try {
+    if (voiced && !scribeOn) { scribeOn = true; scribeChunks = []; scribeBytes = 0; }
+    if (!scribeOn) return;
+    if (scribeBytes >= SCRIBE_MAX_BYTES) return;
+    const copy = new Int16Array(pcm16.length);
+    copy.set(pcm16);
+    scribeChunks.push(copy);
+    scribeBytes += copy.length * 2;
+  } catch (e) {}
+}
+function scribeDone() { scribeOn = false; scribeChunks = []; scribeBytes = 0; }
+
+/* A WAV, because the batch endpoint wants a file and takes its format from the
+   name. 16 kHz mono 16-bit, which is exactly what the relay is fed. */
+function scribeWav() {
+  const total = scribeChunks.reduce((n, c) => n + c.length, 0);
+  const buf = new ArrayBuffer(44 + total * 2);
+  const v = new DataView(buf);
+  const tag = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+  tag(0, 'RIFF'); v.setUint32(4, 36 + total * 2, true); tag(8, 'WAVE'); tag(12, 'fmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, 16000, true); v.setUint32(28, 32000, true);
+  v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  tag(36, 'data'); v.setUint32(40, total * 2, true);
+  let o = 44;
+  for (const c of scribeChunks) { for (let i = 0; i < c.length; i++) { v.setInt16(o, c[i], true); o += 2; } }
+  return new Uint8Array(buf);
+}
+function scribeB64(u8) {
+  let out = ''; const CH = 0x8000;
+  for (let i = 0; i < u8.length; i += CH) out += String.fromCharCode.apply(null, u8.subarray(i, i + CH));
+  return btoa(out);
+}
+
+async function scribeTurn(earText, why) {
+  const n = scribeChunks.reduce((a, c) => a + c.length, 0);
+  if (!n) {
+    logLine('reader.fallback', 'nothing was captured for the scribe, so the ear carries this turn',
+      { level: 'warn', target: 'hear', reader: 'scribe' });
+    scribeDone(); return heardSettle(earText, why);
+  }
+  const wav = scribeWav();
+  scribeDone();
+  const t0 = Date.now();
+  try {
+    const r = await fetch(FNBASE + 'eiVoiceHear', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ audio_base64: scribeB64(wav), mime: 'audio/wav', provider: 'scribe' }),
+    });
+    const d = await r.json().catch(() => ({}));
+    const ms = Date.now() - t0;
+    const text = String((d && d.text) || '').trim();
+    if (d && d.ok && text) {
+      logLine('hear.scribe', text, { level: 'info', target: 'hear', reader: 'scribe', ms: ms, model: d.model, bytes: wav.length });
+      logLine('reader.carry', 'the scribe carries the turn \u00b7 ' + ms + 'ms \u00b7 ' + text.slice(0, 120),
+        { level: 'info', target: 'hear', reader: 'scribe' });
+      return heardSettle(text, why);
+    }
+    logLine('hear.scribe.fail', JSON.stringify(d).slice(0, 300), { level: 'warn', target: 'hear', ms: ms });
+    logLine('reader.fallback', 'the scribe returned nothing, so the ear carries this turn',
+      { level: 'warn', target: 'hear', reader: 'scribe' });
+    return heardSettle(earText, why);
+  } catch (e) {
+    logLine('hear.scribe.fail', String((e && e.message) || e).slice(0, 200), { level: 'warn', target: 'hear' });
+    logLine('reader.fallback', 'the scribe could not be reached, so the ear carries this turn',
+      { level: 'warn', target: 'hear', reader: 'scribe' });
+    return heardSettle(earText, why);
+  }
+}
+
+/* The handover. The ear has already decided this is a turn and owns the clock;
+   this only decides whose words reach it. */
+function readerCarry(earText, why) {
+  try {
+    if (READER === 'probe') {
+      const pt = String(probeText || '').trim();
+      if (pt && probeAt && (Date.now() - probeAt) < 8000) {
+        logLine('reader.carry', 'the probe carries the turn \u00b7 ' + pt.slice(0, 120),
+          { level: 'info', target: 'hear', reader: 'probe' });
+        scribeDone();
+        return heardSettle(pt, why);
+      }
+      logLine('reader.fallback', 'the probe had no reading for this turn, so the ear carries it',
+        { level: 'warn', target: 'hear', reader: 'probe' });
+      scribeDone();
+      return heardSettle(earText, why);
+    }
+    if (READER === 'scribe') return scribeTurn(earText, why);
+  } catch (e) {
+    logLine('reader.fail', String((e && e.message) || e).slice(0, 200), { level: 'error', target: 'hear' });
+  }
+  scribeDone();
+  return heardSettle(earText, why);
+}
+
+function readerName() { try { el('readername').textContent = READER; } catch (e) {} }
+function readerCycle() {
+  READER = READER === 'ear' ? 'probe' : READER === 'probe' ? 'scribe' : 'ear';
+  try { localStorage.setItem('ei.reader', READER); } catch (e) {}
+  readerName();
+  logLine('reader.set', 'the ' + READER + ' carries the turn from now on',
+    { level: 'info', target: 'hear', reader: READER });
+}
+
 function earPcm(float32) {
   const i16 = new Int16Array(float32.length);
   for (let i = 0; i < float32.length; i++) {
@@ -16844,6 +16977,7 @@ function earFeed(data, rms, ours) {
     const pcm16 = downsample(data, micCtx.sampleRate, 16000);
     earPcm(pcm16);
     probePcm(pcm16, voiced);                 /* BUILD 451: the same frames, beside the ear, never into it */
+    scribePcm(pcm16, voiced);                /* BUILD 466: the same frames again, kept for the batch reader */
   }
   if (earSpeech && !voiced && !earClosed && now - earLastVoiced > EAR_END_MS) {
     /* BUILD 403: a segment too short to be a word is a click, a cough or a chair. It ends here, silently, and it
@@ -17095,7 +17229,8 @@ function earFinish(why) {
   /* BUILD 351. Nothing is owed to a turn the model never heard: this flag is cleared when the model starts
      answering, which is the other half of the deadlock above. */
   turnInFlight = false; awaitingFirstAudio = false;
-  try { heardSettle(text, why); }
+  /* BUILD 466: whose words reach the turn. The ear still ended it; only the reading changes hands. */
+  try { if (READER === 'ear') { heardSettle(text, why); scribeDone(); } else readerCarry(text, why); }
   catch (e) { logLine('ear.turn.fail', String((e && e.message) || e), { level: 'error', target: 'hear' }); }
 }
 
@@ -17537,6 +17672,8 @@ micBtn.addEventListener('click', async () => {
 });
 
 el('voicechip').addEventListener('click', () => el('voicesheet').classList.toggle('open'));
+el('readerchip').addEventListener('click', () => readerCycle());
+readerName();
 el('vclose').addEventListener('click', () => el('voicesheet').classList.remove('open'));
 
 VOICES.forEach(v => {
