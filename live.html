@@ -661,8 +661,8 @@ function reciteActs(list) {
   return lead + parts.join('; ') + tail + '. Nothing is being done.';
 }
 
-const BUILD = '2026-12-05T01:46';
-const BUILD_NO = 485;
+const BUILD = '2026-12-05T01:52';
+const BUILD_NO = 486;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -3309,7 +3309,13 @@ function appendLive(who, text) {
   const add = String(text || '');
   // Two shapes arrive from the live API depending on the model and transport: deltas, and
   // the whole turn so far. Appending a cumulative repeat is what glued a reply to itself.
-  said[who] = (said[who] && add.startsWith(said[who])) ? add : glueFragment(who, said[who], add);
+  /* BUILD 486. A CUMULATIVE REPEAT IS RECOGNISED EVEN WHEN ITS WHITESPACE MOVED.
+     The old test was a raw startsWith, so a cumulative chunk whose spacing differed by one character was treated
+     as a new fragment and GLUED ONTO ITSELF, which is the scramble seen on screen. Compared on normalised text, a
+     repeat can only ever replace. */
+  const _norm = (x) => String(x || '').replace(/\s+/g, ' ').trim();
+  const _isRepeat = !!(said[who] && _norm(add).startsWith(_norm(said[who])));
+  said[who] = _isRepeat ? add : glueFragment(who, said[who], add);
   if (who === 'engine') said[who] = collapseRepeat(said[who]);
   if (who === 'engine' && said[who]) {
     lastEngineLine = said[who]; lastEngineAt = Date.now();
@@ -11584,6 +11590,7 @@ function turnRecord() { return curTurn ? Object.assign({}, curTurn) : null; }
       const handed = handedLine(text);
       if (handed) {
         try {
+          try { lastNoteAt = Date.now(); mouthChunks = 0; mouthFirstChunkAt = 0; } catch (e) {}
           logLine('note.sent', 'speak (voice): ' + String(handed).slice(0, 80),
             { level: 'info', target: 'note', voice: 'tts' });
         } catch (e) {}
@@ -11616,6 +11623,7 @@ function turnRecord() { return curTurn ? Object.assign({}, curTurn) : null; }
          Anything else is the door talking about the work, and the mouth gets no immunity from it. */
       const railOutcome = /\bthe rail (?:answered|returned|refused|said)\b|\bthe door has put\b|\bwrapped it\b|\bthe wrap (?:returned|refused|answered)\b|\brefused the link\b/i;
       if (railOutcome.test(String(text)) && speak) railToldAt = Date.now();
+      try { lastNoteAt = Date.now(); mouthChunks = 0; mouthFirstChunkAt = 0; } catch (e) {}
       logLine('note.sent', (speak ? 'speak: ' : 'context: ') + String(text).slice(0, 80),
         { level: 'info', target: 'note',
           directive_id: curDirective ? curDirective.id : '',
@@ -11966,6 +11974,11 @@ const TTS_MODEL = 'eleven_flash_v2_5';
    than waiting for the model to finish. Speaks are chained so two of them can never overlap in the ear. */
 let modelAudioDroppedAt = 0;
 let mouthHeldTimer = 0, mouthHeldTries = 0;
+/* BUILD 486. THE TWO NUMBERS BOSS ASKED FOR BY COMPLAINING TWICE. 5 Dec 2026, 01:44: "The writing of the
+   text is still almost finishing before I hear Chris speak." That is either the model being slow to produce
+   words or the pump waiting on a full stop. Guessing between them is what cost the last three builds, so the
+   trace now says which: lastNoteAt is the note's own clock, and every chunk is timed against it. */
+let lastNoteAt = 0, mouthChunks = 0, mouthFirstChunkAt = 0;
 let mouthTextBuf = '';
 let mouthTextTimer = 0;
 let ttsChain = Promise.resolve();
@@ -15985,6 +15998,23 @@ function handleFrame(text) {
     // sound is stopped and the words are never shown: there is nothing to retract later. Everything else
     // is stripped of a trailing closer and then handled exactly as before.
     let outText = String(sc.outputTranscription.text || '');
+    /* BUILD 486. WHAT SHAPE IS THIS CHUNK, AND HOW LONG DID IT TAKE TO COME. */
+    try {
+      const since = lastNoteAt ? (Date.now() - lastNoteAt) : -1;
+      const norm = (x) => String(x || '').replace(/\s+/g, ' ').trim();
+      const looksCumulative = !!(said.engine && norm(outText).startsWith(norm(said.engine)) && norm(outText) !== norm(said.engine));
+      if (!mouthFirstChunkAt) {
+        mouthFirstChunkAt = Date.now();
+        logLine('mouth.first.chunk', 'the model\'s first words arrived ' + since + 'ms after the note: '
+          + outText.slice(0, 70), { level: 'info', target: 'mouth' });
+      }
+      if (mouthChunks < 12) {
+        mouthChunks++;
+        logLine('mouth.text', outText.length + ' chars · ' + since + 'ms · '
+          + (looksCumulative ? 'CUMULATIVE (the whole turn so far)' : 'delta') + ' · ' + outText.slice(0, 60),
+          { level: 'info', target: 'mouth' });
+      }
+    } catch (e) {}
     if (isCloserOnly(outText)) {
       fillerCuts++;
       try { barge(); } catch (e) {}

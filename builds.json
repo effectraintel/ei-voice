@@ -2,6 +2,16 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 486,
+   "at": "2026-12-05T01:52",
+   "file": "v486.html",
+   "title": "Every chunk timed against the note, and a repeat that cannot glue onto itself",
+   "summary": "A cumulative transcription chunk whose whitespace moved was treated as a fragment and glued onto itself, which is the scramble on screen; chunks are now compared on normalised text so a repeat can only replace. Every chunk is also timed against the note, so the next run says whether the wait is the model writing or the pump waiting",
+   "detail": [
+    "BUILD 486. A CUMULATIVE REPEAT IS RECOGNISED EVEN WHEN ITS WHITESPACE MOVED.\n     The old test was a raw startsWith, so a cumulative chunk whose spacing differed by one character was treated\n     as a new fragment and GLUED ONTO ITSELF, which is the scramble seen on screen. Compared on normalised text, a\n     repeat can only ever replace."
+   ]
+  },
+  {
    "n": 485,
    "at": "2026-12-05T01:46",
    "file": "v485.html",
