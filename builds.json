@@ -2,6 +2,16 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 475,
+   "at": "2026-12-04T23:00",
+   "file": "v475.html",
+   "title": "A quoted line is not an echo",
+   "summary": "the mouth may say the line the note asked for without being cut for repeating it",
+   "detail": [
+    "BUILD 475. A NOTE THAT QUOTES THE LINE CANNOT BE ECHOED BY SAYING IT.\n   Live at 20:54:34, 4 Dec 2026. The door sent: 'Say exactly this, in one line, and nothing else: \"Boss, the door\n   holds 2 acts today: read your cash position; read your card balance and its headroom...\"'. The mouth said that\n   line, which is the whole point of the note. echoedNote() then compared the sentence against the WHOLE note,\n   found 80% of the note's own words inside it, called it an echo, barged, and dropped the answer from the record.\n   So the guard read a correct delivery as a fault, because the note carries the line it asked for.\n   The fix is at the reading level, not a pattern rule: work out what the note actually ASKED FOR, and judge the\n   sentence against the instruction that remains once the target is lifted out. A sentence that IS the target is\n   the delivery. A sentence that is the wrapper is the echo."
+   ]
+  },
+  {
    "n": 474,
    "at": "2026-12-04T22:47",
    "file": "v474.html",

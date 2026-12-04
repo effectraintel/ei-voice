@@ -96,8 +96,10 @@ ok(line.indexOf('drawProvisional(text)') < line.indexOf('readerCarry(text, why)'
 ok(html.indexOf("logLine('hear.prov'") > 0, 'the settlement is logged');
 
 console.log('\n6. the build says what it is');
-ok(/const BUILD_NO = 474;/.test(html), 'BUILD_NO is 474');
-ok(fs.readFileSync('build.txt', 'utf8').trim() === '474', 'build.txt agrees');
+/* The NUMBER changes every build, so this compares the page against build.txt rather than pinning a digit. */
+const pageNo = (html.match(/const BUILD_NO = (\d+);/) || [])[1];
+const fileNo = fs.readFileSync('build.txt', 'utf8').trim();
+ok(!!pageNo && pageNo === fileNo, 'BUILD_NO agrees with build.txt (' + pageNo + ' / ' + fileNo + ')');
 ok(/\.turn\.you\.prov \.said/.test(html), 'the provisional style exists');
 
 console.log('\n' + (fail ? fail + ' FAILED' : 'ALL PASSED') + '  (' + pass + ' passed)');

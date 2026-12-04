@@ -661,8 +661,8 @@ function reciteActs(list) {
   return lead + parts.join('; ') + tail + '. Nothing is being done.';
 }
 
-const BUILD = '2026-12-04T22:47';
-const BUILD_NO = 474;
+const BUILD = '2026-12-04T23:00';
+const BUILD_NO = 475;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -11740,6 +11740,27 @@ function mouthNotOwed(text) {
   return true;                                                // one line was asked for, and this is not it
 }
 
+/* BUILD 475. A NOTE THAT QUOTES THE LINE CANNOT BE ECHOED BY SAYING IT.
+   Live at 20:54:34, 4 Dec 2026. The door sent: 'Say exactly this, in one line, and nothing else: "Boss, the door
+   holds 2 acts today: read your cash position; read your card balance and its headroom..."'. The mouth said that
+   line, which is the whole point of the note. echoedNote() then compared the sentence against the WHOLE note,
+   found 80% of the note's own words inside it, called it an echo, barged, and dropped the answer from the record.
+   So the guard read a correct delivery as a fault, because the note carries the line it asked for.
+   The fix is at the reading level, not a pattern rule: work out what the note actually ASKED FOR, and judge the
+   sentence against the instruction that remains once the target is lifted out. A sentence that IS the target is
+   the delivery. A sentence that is the wrapper is the echo. */
+function noteTarget(note) {
+  const m = String(note || '').match(/[\u201C"]([^\u201D"]{20,}?)[\u201D"]/);
+  return m ? m[1].trim() : '';
+}
+
+function sharedWordRatio(sentence, other) {
+  const words = String(other || '').split(' ').filter((w) => w.length > 3);
+  if (words.length < 8) return 0;
+  const hit = words.filter((w) => String(sentence || '').includes(w)).length;
+  return hit / words.length;
+}
+
 function echoedNote(text) {
   const norm = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
   const n = norm(text);
@@ -11747,17 +11768,20 @@ function echoedNote(text) {
   const now = Date.now();
   for (const r of recentNotes) {
     if (!r || now - r.at > 30000) continue;
-    const m = norm(r.text);
+    /* What the note asked for, lifted out. Saying it is the delivery, never an echo. */
+    const target = noteTarget(r.text);
+    const t = target ? norm(target) : '';
+    if (t.length >= 40) {
+      if (n.slice(0, 60) === t.slice(0, 60) || n.startsWith(t.slice(0, 50)) || sharedWordRatio(n, t) >= 0.8) continue;
+    }
+    /* What is left is the instruction around the target, and THAT is what a mouth must never say. */
+    const m = norm(target ? String(r.text).replace(target, ' ') : r.text);
     if (m.length < 40) continue;
     // a long shared opening is the clearest sign: the mouth started where the note started
     if (n.slice(0, 60) === m.slice(0, 60)) return r.text;
     if (n.startsWith(m.slice(0, 50)) || m.startsWith(n.slice(0, 50))) return r.text;
     // otherwise the sentence carries nearly all of the note's own words
-    const words = m.split(' ').filter((w) => w.length > 3);
-    if (words.length >= 8) {
-      const hit = words.filter((w) => n.includes(w)).length;
-      if (hit / words.length >= 0.8) return r.text;
-    }
+    if (sharedWordRatio(n, m) >= 0.8) return r.text;
   }
   return '';
 }
