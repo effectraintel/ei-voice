@@ -9,7 +9,12 @@ console.log('\n1. the model is allowed to speak, and never heard');
 ok(/responseModalities: \['AUDIO'\]/.test(h), 'AUDIO is back, because the model refuses anything else');
 ok(!/responseModalities: \['TEXT'\]/.test(h), 'and the combination that shut the door is gone');
 const branch = h.slice(h.indexOf('const data = p.inlineData'), h.indexOf('// Barge-in: the model stopped mid-reply'));
-ok(!/playPcm\(data/.test(branch), 'the model\'s own sound is never played');
+/* BUILD 484 AMENDED THIS RULE DELIBERATELY: the model's sound is never played while the chosen voice works, and
+   IS played when it cannot speak, because a wrong voice beats silence. The assertion now tests the rule, not the
+   absence. */
+ok(/if \(TTS_DOWN\) \{[\s\S]{0,200}playPcm\(data/.test(branch),
+   'the model\'s own sound is played only when the chosen voice is down');
+ok((branch.match(/playPcm\(data/g)||[]).length === 1, 'and that is the only path that plays it');
 ok(branch.includes('engineSpokeNow()'), 'a frame is still an answer for the turn machinery');
 ok(branch.includes('mouthMaySpeakNow()') && branch.includes('doorSearching || thinkHold'),
    'and it is still subject to the guards it was subject to before');

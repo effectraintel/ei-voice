@@ -96,7 +96,7 @@ SCRIBE_TIMEOUT = float(os.environ.get("SCRIBE_TIMEOUT", "25"))
 #    it costs nothing.
 # The relay's OWN revision counter, not the page's, and digits only: a deploy must be provable from
 # outside, and the suite pins the mechanism rather than a digit so a letter suffix would defeat it.
-BUILD = "480"
+BUILD = "484"
 
 # BUILD 476. THE LEG PROBE. The scribe call is made from here, in Johannesburg, and the function that
 # used to make it measured 288-577ms for the same model. A bare GET from here to their API alone is
@@ -417,6 +417,43 @@ async def tts(request):
         "total_ms": int(total * 1000),
         "pcm_b64": base64.b64encode(pcm).decode(),
     })
+
+
+# BUILD 484. THE RELAY MUST LET THE DOOR'S OWN PAGE READ ITS ANSWER.
+# 5 Dec 2026, 01:29: every spoken line in the trace read "mouth.tts.failed Load failed", from build 480 onwards, so
+# Chris never spoke once and the model's own voice kept filling in. Measured against the live service: OPTIONS /tts
+# answers 405 with "allow: POST", and the POST itself carries no Access-Control-Allow-Origin. The browser therefore
+# discards a perfectly good 200, and Safari reports that as "Load failed". The door lives on door.effectra.ai and
+# this service on run.app, so every call is cross-origin and every call needs these headers.
+ALLOWED_ORIGINS = {
+    "https://door.effectra.ai",
+    "https://effectraintel.github.io",
+}
+
+
+def origin_allowed(origin):
+    if not origin:
+        return False
+    if origin in ALLOWED_ORIGINS:
+        return True
+    # any pinned or preview host under the estate's own domain
+    return origin == "https://effectra.ai" or origin.endswith(".effectra.ai")
+
+
+@web.middleware
+async def cors(request, handler):
+    origin = request.headers.get("Origin", "")
+    if request.method == "OPTIONS":
+        resp = web.Response(status=204)
+    else:
+        resp = await handler(request)
+    if origin_allowed(origin):
+        resp.headers["Access-Control-Allow-Origin"] = origin
+        resp.headers["Vary"] = "Origin"
+        resp.headers["Access-Control-Allow-Methods"] = "POST, GET, OPTIONS"
+        resp.headers["Access-Control-Allow-Headers"] = "content-type"
+        resp.headers["Access-Control-Max-Age"] = "600"
+    return resp
 
 
 async def alive(request):
@@ -1008,7 +1045,7 @@ async def stt(request):
 def main():
     if not PROJECT:
         log("WARNING: GOOGLE_CLOUD_PROJECT is not set; every stream will refuse")
-    app = web.Application()
+    app = web.Application(middlewares=[cors])
     app.router.add_get("/alive", alive)
     app.router.add_get("/stt", stt)
     app.router.add_post("/tts", tts)

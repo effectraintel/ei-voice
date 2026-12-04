@@ -2,6 +2,16 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 484,
+   "at": "2026-12-05T01:42",
+   "file": "v484.html",
+   "title": "One hello, a relay that answers, and the wrong voice over silence",
+   "summary": "The relay gains CORS so the door's page can read its voice, the greeting is claimed once per session, and a dead relay now falls back to the model's voice instead of silence",
+   "detail": [
+    "BUILD 484. ONE HELLO, NOT TWO. 5 Dec 2026, 01:28: two callers reached the greeting 20ms apart (greet.start\n     23:28:34.561, greet.sent .049, greet.start .081), so the model was asked twice and both answers were\n     transcribed into one buffer: \"Hello Boss.Hello Boss. II soundsound likelike\". The trace said it plainly, and\n     the words were doubled, not the audio. A greeting is claimed once per session."
+   ]
+  },
+  {
    "n": 483,
    "at": "2026-12-05T01:32",
    "file": "v483.html",

@@ -661,8 +661,8 @@ function reciteActs(list) {
   return lead + parts.join('; ') + tail + '. Nothing is being done.';
 }
 
-const BUILD = '2026-12-05T01:32';
-const BUILD_NO = 483;
+const BUILD = '2026-12-05T01:42';
+const BUILD_NO = 484;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -11964,13 +11964,12 @@ const TTS_MODEL = 'eleven_flash_v2_5';
 /* BUILD 481. THE SENTENCE PUMP. Text arrives in pieces, so a piece is held until it ends a sentence, and then
    said at once: speaking the first sentence while the second is still being written is what keeps this faster
    than waiting for the model to finish. Speaks are chained so two of them can never overlap in the ear. */
-let modelAudioDropped = 0;
+let modelAudioDroppedAt = 0;
 let mouthTextBuf = '';
 let mouthTextTimer = 0;
 let ttsChain = Promise.resolve();
 
 function mouthTextChunk(t) {
-  modelAudioDropped = 0;
   mouthTextBuf += String(t || '');
   try { said.engine = String(said.engine || '') + String(t || ''); } catch (e) {}
   if (mouthTextTimer) { try { clearTimeout(mouthTextTimer); } catch (e) {} }
@@ -15489,12 +15488,23 @@ function doorRefused(raw) {
    bored, but I'm really excited to help you out." The old opening was "I am here, Boss." - true, and flat. A
    greeting is the one line the door gets to spend on being glad he came back, so it is his line, written once,
    where it can be changed without touching the path that speaks it. */
+let greetClaimed = false;
+
 function greetLine(fresh) {
   if (fresh) return 'I am here. Ask me anything, out loud, and I will do it. If you want to know what I can do, say help.';
   return "Hello Boss. I sound like I'm bored, but I'm really excited to help you out.";
 }
 
 function sayGreeting() {
+  /* BUILD 484. ONE HELLO, NOT TWO. 5 Dec 2026, 01:28: two callers reached the greeting 20ms apart (greet.start
+     23:28:34.561, greet.sent .049, greet.start .081), so the model was asked twice and both answers were
+     transcribed into one buffer: "Hello Boss.Hello Boss. II soundsound likelike". The trace said it plainly, and
+     the words were doubled, not the audio. A greeting is claimed once per session. */
+  if (greetClaimed) {
+    try { logLine('greet.skip', 'a greeting has already been sent in this session, so this one is dropped',
+      { level: 'info', target: 'mouth' }); } catch (e) {}
+    return;
+  }
   /* BUILD 411. THE CHOICE OF FIRST WORDS LEAVES A RECORD.
      29 Nov 2026, 21:33: the door opened and said nothing, and the record could not say whether a line was ever
      sent, because this path wrote nothing and sendOpeningLine wrote nothing either. A silent door and a door that
@@ -15671,6 +15681,7 @@ function openOpeningDirective(line) {
 function sendOpeningLine(line, note) {
   /* BUILD 411. THE ONE LINE THE DOOR OPENS WITH MUST LEAVE A TRACE. A send that is never recorded cannot be
      told apart from a door that decided to stay quiet, and tonight was spent guessing between the two. */
+  greetClaimed = true;
   try { logLine('greet.sent', String(line || '').slice(0, 160), { level: 'info', target: 'mouth' }); } catch (e) {}
   /* BUILD 413. Open the mouth BEFORE the line goes out, so not one frame of it can arrive unasked. */
   try { openOpeningDirective(line); } catch (e) {}
@@ -15867,7 +15878,7 @@ function handleFrame(text) {
     // The session is up, but the channel is NOT open yet. He hears one line first, and the
     // input opens when that line has finished, so nothing he had already started saying can
     // be caught in halves. (Build 39)
-    sessionUp = true; busy = true; listening = false; greeting = true;
+    sessionUp = true; busy = true; listening = false; greeting = true; greetClaimed = false;
     refused = null;                        // the voice is back: any earlier refusal is history
     // The session and the microphone must be awake together. A suspended context at
     // this instant is the "door opens but does not listen" failure exactly.
@@ -16068,7 +16079,16 @@ function handleFrame(text) {
          above (held while searching, dropped while thinking, muted when the session is muted); only the sound is
          thrown away, and its words are spoken by Chris from the transcription below. */
       else { mouthGreetingDue = false; replyAudible = true; heardAt = Date.now();
-        if (modelAudioDropped < 2) { modelAudioDropped++;
+        /* BUILD 484. A SILENT FALLBACK IS WORSE THAN THE WRONG VOICE. 5 Dec 2026: the relay was unreachable from
+           the page, so every line failed, and because 483 discards the model's sound he heard nothing at all. When
+           the chosen voice cannot speak, the model's own voice is played: the wrong voice beats silence, and the
+           trace already records that the voice is down. */
+        if (TTS_DOWN) {
+          try { playPcm(data, p.inlineData.mimeType); } catch (e) {}
+          if (Date.now() - modelAudioDroppedAt > 5000) { modelAudioDroppedAt = Date.now();
+            try { logLine('mouth.voice.fallback', 'the chosen voice is down, so the model speaks rather than silence',
+              { level: 'warn', target: 'mouth' }); } catch (e) {} }
+        } else if (Date.now() - modelAudioDroppedAt > 5000) { modelAudioDroppedAt = Date.now();
           try { logLine('mouth.voice', 'the model spoke and its sound was discarded, because the door speaks in the chosen voice',
             { level: 'info', target: 'mouth' }); } catch (e) {} } }
     }
@@ -16415,7 +16435,7 @@ async function vpEnrolThenGreet() {
          because a door that apologises for a capability it never had is worse than one that simply carries on. */
       logLine('vp.relay.old', 'the relay answered no measurement, so the door carries on without a voice on record',
         { level: 'warn', target: 'voice' });
-      try { greeting = true; } catch (e) {}
+      try { greeting = true; greetClaimed = false; } catch (e) {}
       if (sessionUp) sayGreeting();
       return;
     }
@@ -16450,7 +16470,7 @@ async function vpEnrolThenGreet() {
   }
   /* The enrolment line is spoken by the mouth, which clears the greeting flag as it speaks. The door's own first
      question still has to be asked after it, so the flag is set again rather than the greeting being lost. */
-  try { greeting = true; } catch (e) {}
+  try { greeting = true; greetClaimed = false; } catch (e) {}
   if (sessionUp) sayGreeting();
 }
 
