@@ -94,7 +94,7 @@ SCRIBE_TIMEOUT = float(os.environ.get("SCRIBE_TIMEOUT", "25"))
 #    can time that path, so the relay now does: /alive?probe=1 times a bare unauthenticated GET to
 #    api.elevenlabs.io from here and reports it. A 401 is a perfect result; it still crossed the wire and
 #    it costs nothing.
-BUILD = "477b"
+BUILD = "477c"
 
 # BUILD 476. THE LEG PROBE. The scribe call is made from here, in Johannesburg, and the function that
 # used to make it measured 288-577ms for the same model. A bare GET from here to their API alone is
@@ -720,11 +720,10 @@ async def stt(request):
                     # end only the commit remains. A failure here turns the turn back into an ordinary one
                     # rather than losing it - he has already spoken and the ear still has his words.
                     try:
+                        # the declaration already opened this turn's session; if it is gone, say so rather
+                        # than silently streaming into nothing
                         if live_ws is None or live_ws.closed:
-                            if live_session is None or live_session.closed:
-                                live_session = aiohttp.ClientSession()
-                            live_ws = await live_open(live_session)
-                            live_frames = 0
+                            raise RuntimeError("live session is not open for this turn")
                         await live_ws.send_str(json.dumps({
                             "message_type": "input_audio_chunk",
                             "audio_base_64": base64.b64encode(msg.data).decode(),
@@ -756,7 +755,22 @@ async def stt(request):
                     # audio whether to stream it. A turn that never declared is never opened.
                     want_live = str(frame.get("reader") or "") == "live" and bool(ELEVENLABS_KEY)
                     if want_live:
-                        log("live turn declared")
+                        # ONE SESSION PER TURN, OPENED HERE. I argued for one per sitting and Boss's own run
+                        # proved me wrong on 5 Dec 2026: after a commit ElevenLabs ends the session, and the
+                        # dead transport still reported closed=False, so the next turn sent into it and lost
+                        # the reader. The handshake costs ~200-400ms and happens while he is still talking,
+                        # so it is hidden - which is exactly why the 471 lesson does not apply here.
+                        try:
+                            if live_session is None or live_session.closed:
+                                live_session = aiohttp.ClientSession()
+                            live_ws = await live_open(live_session)
+                            live_frames = 0
+                            log("live turn declared, fresh session")
+                        except Exception as e:
+                            log("live open failed:", type(e).__name__, str(e)[:160])
+                            await say({"t": "dbg", "step": "live.fail",
+                                       "why": "open: %s: %s" % (type(e).__name__, str(e)[:140])})
+                            want_live = False
                     continue
                 if frame.get("t") == "end":
                     want_scribe = bool(frame.get("scribe"))
@@ -872,15 +886,16 @@ async def stt(request):
             got = await live_task
             await say({"t": "scribe", "reader": "live", "frames": live_frames,
                        "bytes": len(scribe_audio), "model": LIVE_MODEL, **got})
-            if not got.get("ok"):
-                # a session that failed to commit is not reused: the next turn opens a clean one rather than
-                # inheriting whatever state broke it
-                try:
-                    if live_ws is not None:
-                        await live_ws.close()
-                except Exception:
-                    pass
-                live_ws = None
+            # ALWAYS CLOSED, NEVER REUSED. ElevenLabs ends the session at the commit, so the socket that
+            # just answered is finished whether or not it said so; the next turn opens its own. Leaving it
+            # open is what lost Boss's second turn on 5 Dec: the transport was closing while closed read
+            # False, so the next turn's audio went into a dead socket and the reader silently stood down.
+            try:
+                if live_ws is not None:
+                    await live_ws.close()
+            except Exception:
+                pass
+            live_ws = None
         if scribe_task is not None:
             got = await scribe_task
             await say({"t": "scribe", "reader": "scribe", "model": SCRIBE_MODEL, **got})

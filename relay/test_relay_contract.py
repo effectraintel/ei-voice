@@ -347,7 +347,7 @@ class _AliveReq:
 
 
 _alive = json.loads(asyncio.run(relay.alive(_AliveReq())).text)
-ok("the revision names itself", _alive.get("build") == "477b", str(_alive.get("build")))
+ok("the revision names itself", _alive.get("build") == "477c", str(_alive.get("build")))
 ok("the response carries the live reader", "live" in _alive)
 ok("it names the live model", _alive.get("live_model") == relay.LIVE_MODEL, str(_alive.get("live_model")))
 ok("it counts the keyterms it will send", _alive.get("live_keyterms") == len(relay.KEYTERMS),
@@ -391,6 +391,23 @@ ok("it addresses the realtime endpoint", "speech-to-text/realtime" in relay.live
 
 _stt2 = _inspect.getsource(relay.stt)
 ok("a live failure is reported, not swallowed", '"step": "live.fail"' in _stt2)
+
+# BUILD 477c. ONE SESSION PER TURN, AND IT IS CLOSED AFTERWARDS. Boss's own run on 5 Dec proved one socket
+# per sitting cannot work: ElevenLabs ends the session at the commit, and the dead transport still reported
+# closed=False, so the next turn sent into it and the reader stood down silently. Proved by driving two
+# commits on one socket: the second send raised ClientConnectionResetError "Cannot write to closing transport"
+# while ws.closed was False. So the declaration opens the turn's own session, and the commit always closes it.
+_stt3 = _inspect.getsource(relay.stt)
+_decl = _stt3[_stt3.index('frame.get("t") == "reader"'):_stt3.index('frame.get("t") == "end"')]
+ok("the declaration opens the turn's own session", "live_open(live_session)" in _decl)
+ok("it does so before any audio of that turn", "live_open(live_session)" in _decl and "continue" in _decl)
+ok("a session that cannot open stands the reader down and says so", '"step": "live.fail"' in _decl)
+_fin = _stt3[_stt3.index("if live_task is not None:"):]
+ok("the commit always closes the session", "await live_ws.close()" in _fin.split("if scribe_task")[0])
+ok("and never reuses it", "live_ws = None" in _fin.split("if scribe_task")[0])
+# the frame path must never open its own socket: the declaration owns that, so a dead session is refused
+ok("the per-frame path refuses a dead session instead of opening one",
+   'raise RuntimeError("live session is not open for this turn")' in _stt3)
 
 print("\n%d checks, %d failed" % (CHECKS[0], len(FAILS)))
 for f in FAILS:
