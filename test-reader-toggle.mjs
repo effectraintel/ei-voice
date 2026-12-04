@@ -50,7 +50,9 @@ const carryBody = html.slice(carryAt, carryAt + 2000);
 ok(carryAt > 0, 'the handover function exists');
 ok(!/earOpen\(|earWs\s*=\s*new|earClosed\s*=/.test(carryBody),
   'no reader opens, closes or reopens the ear: the clock is not theirs to move');
-const handoverAt = html.indexOf('if (READER === \'ear\') { heardSettle(text, why); scribeDone(); } else readerCarry(text, why);');
+/* BUILD 474 put drawProvisional on this same line, so the assertion is on the call site rather than on the
+   exact string: what matters is that the handover is ONE place and that it comes after the ear's verdict. */
+const handoverAt = html.indexOf('readerCarry(text, why)');
 const verdictAt = html.indexOf('earVerdictNow(text)');
 ok(handoverAt > 0, 'the handover is a single named place');
 ok(verdictAt > 0 && verdictAt < handoverAt,

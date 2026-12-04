@@ -73,6 +73,10 @@
   /* A long unbroken word could always push a bubble wider than the screen: not clipped, overflowed. */
   .said { white-space:pre-wrap; overflow-wrap:anywhere; }
   .turn.you .said { color:#cfc6b6; }
+  /* BUILD 474. HIS WORDS ARRIVE BEFORE THE READER FINISHES. The line is drawn at the ear's close and settles when
+     the reader lands, so the dimming is the honesty: it says these words are still being settled, and it goes the
+     instant they are. Nothing is hidden; a misheard word visibly corrects itself. */
+  .turn.you.prov .said { opacity:.55; transition:opacity .18s ease; }
   .lat { margin-top:5px; font-size:11.5px; color:var(--gold); letter-spacing:.04em; }
   /* BUILD 375. The Shelve button: small, quiet, beside the line it belongs to. */
   .lat.chip { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
@@ -657,8 +661,8 @@ function reciteActs(list) {
   return lead + parts.join('; ') + tail + '. Nothing is being done.';
 }
 
-const BUILD = '2026-12-04T20:08';
-const BUILD_NO = 470;
+const BUILD = '2026-12-04T22:47';
+const BUILD_NO = 474;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -1373,7 +1377,12 @@ async function heardFlush(why) {
         heard: heard.slice(0, 400) });
   }
   heardFrom = ''; earSettled = ''; gemText = '';
-  if (!heard) return;
+  if (!heard) {
+    /* BUILD 474. Nothing settled, so the provisional line stops claiming to be in flight. The words stay,
+       because they were heard; only the promise of a correction is withdrawn. */
+    try { if (provTurn) { provTurn.classList.remove('prov'); provTurn = null; provWords = ''; provAt = 0; } } catch (e) {}
+    return;
+  }
   if (isNoise(heard)) {
     appendLive('noise', heard);
     logLine('turn.noise', heard + ' \u00b7 ' + why, { role: 'noise' });
@@ -3090,7 +3099,62 @@ function heardLine(understood, raw) {
   const main = String(understood || '').replace(/^([a-z])/, (m) => m.toUpperCase());
   return { main: main, tag: 'heard as \u201c' + String(raw || '').trim() + '\u201d' };
 }
+/* ===================== BUILD 474. HIS WORDS DO NOT WAIT FOR THE READER =====================
+   Boss, 22:46: "the delay sits between my talking and when the first text of my words hits my screen... then the
+   response or reply is almost immediate." He was right, and it named the fault precisely: across seven measured
+   turns the words landed 809-1213ms after he stopped, and the answer behind them was already fast. The ear closes
+   every turn and already holds its own words at that instant, so only the reader was making the screen wait.
+   The ear's words are therefore drawn the moment the turn closes, dimmed, and the reader's words replace them in
+   the SAME block when they land. THE TURN STILL ANSWERS FROM THE READER: this changes when he sees his words,
+   never whose words are acted on. It is a replacement, never an append, because appendLive glues fragments and a
+   second call would double the line. */
+let provTurn = null, provWords = '', provAt = 0;
+
+function drawProvisional(text) {
+  const t = String(text || '').trim();
+  if (!t || isNoise(t)) return false;
+  try {
+    if (!turns.you) { turns.you = addTurn('you', ''); said.you = ''; streamMode.you = null; }
+    turns.you.querySelector('.said').textContent = t;
+    turns.you.classList.add('prov');
+    provTurn = turns.you; provWords = t; provAt = Date.now();
+    logEl.scrollTop = logEl.scrollHeight;
+    return true;
+  } catch (e) { return false; }
+}
+
+function settleProvisional(main) {
+  if (!provTurn) return false;
+  const waited = provAt ? (Date.now() - provAt) : 0;
+  try {
+    provTurn.querySelector('.said').textContent = main;
+    provTurn.classList.remove('prov');
+  } catch (e) { provTurn = null; provWords = ''; provAt = 0; return false; }
+  said.you = main;
+  /* The record of the win, so it is measured rather than believed. */
+  logLine('hear.prov', 'his words were on screen ' + waited + 'ms before the ' + READER + ' settled them',
+    { level: 'info', target: 'hear', ms: waited, reader: READER,
+      prov: String(provWords).slice(0, 200), settled: String(main).slice(0, 200) });
+  provTurn = null; provWords = ''; provAt = 0;
+  logEl.scrollTop = logEl.scrollHeight;
+  return true;
+}
+
 function appendLive(who, text) {
+  /* BUILD 474. A provisional line on screen is REPLACED by the settled words in the same block. */
+  if (who === 'you' && provTurn) {
+    let main = String(text || '');
+    if (heardAs) {
+      const note = heardAs; heardAs = '';
+      const line = heardLine(note, main);
+      main = line.main;
+      const tag = document.createElement('div');
+      tag.className = 'lat heard';
+      tag.textContent = line.tag;
+      try { provTurn.appendChild(tag); } catch (e) {}
+    }
+    if (settleProvisional(main)) return;
+  }
   if (who === 'you' && heardAs) {
     const note = heardAs; heardAs = '';
     /* Build 319: the line he reads is what the door understood, because that is the record of the turn; the raw
@@ -17341,7 +17405,8 @@ function earFinish(why) {
      answering, which is the other half of the deadlock above. */
   turnInFlight = false; awaitingFirstAudio = false;
   /* BUILD 466: whose words reach the turn. The ear still ended it; only the reading changes hands. */
-  try { if (READER === 'ear') { heardSettle(text, why); scribeDone(); } else readerCarry(text, why); }
+  /* BUILD 474. The ear's words go on screen before the reader is asked for better ones. */
+  try { if (READER === 'ear') { heardSettle(text, why); scribeDone(); } else { drawProvisional(text); readerCarry(text, why); } }
   catch (e) { logLine('ear.turn.fail', String((e && e.message) || e), { level: 'error', target: 'hear' }); }
 }
 
