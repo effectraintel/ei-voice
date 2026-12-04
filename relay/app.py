@@ -94,7 +94,7 @@ SCRIBE_TIMEOUT = float(os.environ.get("SCRIBE_TIMEOUT", "25"))
 #    can time that path, so the relay now does: /alive?probe=1 times a bare unauthenticated GET to
 #    api.elevenlabs.io from here and reports it. A 401 is a perfect result; it still crossed the wire and
 #    it costs nothing.
-BUILD = "473"
+BUILD = "477"
 
 # BUILD 476. THE LEG PROBE. The scribe call is made from here, in Johannesburg, and the function that
 # used to make it measured 288-577ms for the same model. A bare GET from here to their API alone is
@@ -390,6 +390,12 @@ async def alive(request):
         # scribe is false the key did not land on the service and the door will use its old HTTP path.
         "scribe": bool(ELEVENLABS_KEY),
         "scribe_model": SCRIBE_MODEL if ELEVENLABS_KEY else None,
+        # BUILD 477. The fourth reader, published for the same reason as everything above it: on 4 Dec the
+        # deploy was reported as done while the service was still serving 473, and /alive could not tell them
+        # apart because I never bumped this marker. It says 477 now, and `live` is the reader itself.
+        "live": bool(ELEVENLABS_KEY),
+        "live_model": LIVE_MODEL if ELEVENLABS_KEY else None,
+        "live_keyterms": len(KEYTERMS) if ELEVENLABS_KEY else 0,
         "counts": True,
     })
 
