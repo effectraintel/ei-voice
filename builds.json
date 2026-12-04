@@ -2,6 +2,16 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 468,
+   "at": "2026-12-04T15:44",
+   "file": "v468.html",
+   "title": "The scribe reads the room by default",
+   "summary": "on his own voice it was the only reader that got every name right, so it carries unless he taps the chip",
+   "detail": [
+    "BUILD 468. THE SCRIBE IS THE DEFAULT READER, because on Boss's own voice it is the only one that got\n   every name right, and names are the part that matters. Boss's verdict, 4 Dec 2026 17:43: \"Scribe it is\n   clearly the winner on my Afrikaans accent.\" The order of evidence: build 466's laptop run (all names, no\n   misses), the 17:38 run (Aletta van Zyl, Bloemfontein, Kimberley, Nadia van Zyl, and Jacques Oosthuizen,\n   where the probe wrote \"Jock Zonfrillo\" and the ear wrote \"jog, with Tyson\"). The ear is still the clock in\n   every mode and still the fallback when a reader returns nothing, so choosing the scribe never leaves him\n   with nothing. The chip still cycles, so any turn can be put back on the ear or the probe.\n   THE COST IS NAMED RATHER THAN HIDDEN: the scribe lands 1.2-2.2s after he stops speaking, where the probe\n   costs nothing extra. That is the trade he accepted by calling the scribe the winner."
+   ]
+  },
+  {
    "n": 467,
    "at": "2026-12-04T14:57",
    "file": "v467.html",

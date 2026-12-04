@@ -657,8 +657,8 @@ function reciteActs(list) {
   return lead + parts.join('; ') + tail + '. Nothing is being done.';
 }
 
-const BUILD = '2026-12-04T14:57';
-const BUILD_NO = 467;
+const BUILD = '2026-12-04T15:44';
+const BUILD_NO = 468;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -16710,7 +16710,16 @@ function earClose() {
    nouns per clip. v2 scored 3 of 8, v1 and v3 scored 0 of 8, our ear scored 2 of
    8. The newest Scribe is the worst of the three on the question this door cares
    about. See sa-voice-stack-teardown-2026-12-04.md section 10. */
-let READER = 'ear';
+/* BUILD 468. THE SCRIBE IS THE DEFAULT READER, because on Boss's own voice it is the only one that got
+   every name right, and names are the part that matters. Boss's verdict, 4 Dec 2026 17:43: "Scribe it is
+   clearly the winner on my Afrikaans accent." The order of evidence: build 466's laptop run (all names, no
+   misses), the 17:38 run (Aletta van Zyl, Bloemfontein, Kimberley, Nadia van Zyl, and Jacques Oosthuizen,
+   where the probe wrote "Jock Zonfrillo" and the ear wrote "jog, with Tyson"). The ear is still the clock in
+   every mode and still the fallback when a reader returns nothing, so choosing the scribe never leaves him
+   with nothing. The chip still cycles, so any turn can be put back on the ear or the probe.
+   THE COST IS NAMED RATHER THAN HIDDEN: the scribe lands 1.2-2.2s after he stops speaking, where the probe
+   costs nothing extra. That is the trade he accepted by calling the scribe the winner. */
+let READER = 'scribe';
 try { const saved = localStorage.getItem('ei.reader'); if (saved === 'probe' || saved === 'scribe' || saved === 'ear') READER = saved; } catch (e) {}
 let scribeChunks = [], scribeOn = false, scribeBytes = 0;
 const SCRIBE_MAX_BYTES = 16000 * 2 * 25;          /* 25 seconds is more than any turn */

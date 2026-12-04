@@ -8,7 +8,9 @@
  *
  * WHAT IT ASSERTS:
  *   1. there are three readers, and the chip cycles them in one fixed order
- *   2. the default is the ear, because it is the only reader that streams and can therefore end a turn
+ *   2. the default is the SCRIBE as of build 468, because on Boss's own voice it was the only reader that got
+ *      every name right ("Scribe it is clearly the winner on my Afrikaans accent", 4 Dec 2026 17:43). The ear
+ *      is still the clock in every mode and still the fallback, so the default never leaves him with nothing.
  *   3. the choice survives a reload
  *   4. the EAR STILL ENDS THE TURN IN EVERY MODE: the handover sits after the ear's own verdict, and no
  *      reader function opens, closes or reopens the ear
@@ -30,13 +32,13 @@ const ok = (cond, what) => { if (cond) { pass++; console.log('  ok   ' + what); 
 const has = (s, t) => s.indexOf(t) > -1;
 
 console.log('\n1. three readers, one chip, one fixed order');
-ok(has(html, "let READER = 'ear';"), 'the reader state exists and defaults to the ear');
+ok(has(html, "let READER = 'scribe';"), 'the reader state exists and defaults to the scribe (468)');
 ok(has(html, "READER === 'ear' ? 'probe' : READER === 'probe' ? 'scribe' : 'ear'"),
   'the chip cycles ear -> probe -> scribe -> ear, one order and no fourth');
 ok(has(html, 'id="readerchip"') && has(html, 'id="readername"'),
   'there is a chip showing which reader carries the turn');
 
-console.log('\n2. the default is the ear');
+console.log('\n2. the ear still owns the clock, whatever carries the words');
 ok(has(html, "const saved = localStorage.getItem('ei.reader')"), 'a saved choice is honoured');
 ok(/saved === 'probe' \|\| saved === 'scribe' \|\| saved === 'ear'/.test(html),
   'only the three known readers are accepted back from storage');
