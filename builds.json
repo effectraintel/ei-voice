@@ -2,6 +2,16 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 467,
+   "at": "2026-12-04T14:34",
+   "file": "v467.html",
+   "title": "The ear was handed silence",
+   "summary": "the scribe buffer held floats truncated to zero, so it heard nothing and the trace could not say why",
+   "detail": [
+    "BUILD 467. THE BUFFER WAS SILENCE, AND THIS IS WHY.\n       4 Dec 2026, 14:54:22, Boss's own laptop run: the one turn he put on the scribe came back\n       \"scribe: empty text\" and fell back to the ear. The fault was not the scribe and not the\n       network. Build 466 copied the frame with new Int16Array(n) + set(f32), and downsample()\n       returns a Float32Array in the range -1..1, so every sample truncated to 0 or 1: the WAV\n       held pure silence, and Scribe answered it exactly right, with no text.\n       This is the SAME fault build 452 found in the probe, in a new place - a float buffer\n       treated as 16-bit samples - so the conversion here is earPcm's, reused rather than\n       reinvented. A reader cannot hear what was never put in the file."
+   ]
+  },
+  {
    "n": 466,
    "at": "2026-12-04T14:34",
    "file": "v466.html",

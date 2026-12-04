@@ -91,5 +91,17 @@ ok(has(html, "logLine('reader.set'"), 'switching reader is written down');
 ok(has(html, "logLine('reader.carry'"), 'which reader carried a turn is written down');
 ok(has(html, "logLine('hear.scribe'"), 'the scribe\'s reading is written down with its latency');
 
+console.log('\n10. the buffer is real audio, not floats truncated to silence (build 467)');
+const pcmAt = html.indexOf('function scribePcm(');
+const pcmBody = html.slice(pcmAt, pcmAt + 1600);
+ok(pcmAt > 0, 'scribePcm exists');
+ok(!/new Int16Array\(\w+\.length\);\s*\n\s*copy\.set\(/.test(pcmBody),
+  'it does not copy a float buffer straight into an Int16Array, which is the 466 fault');
+ok(/v < 0 \? v \* 0x8000 : v \* 0x7fff/.test(pcmBody),
+  'it scales floats to 16-bit samples the same way earPcm does');
+ok(/Math\.max\(-1, Math\.min\(1, f32\[i\]\)\)/.test(pcmBody), 'it clamps before scaling');
+ok(has(html, "logLine('hear.scribe.silent'"), 'a near-silent buffer is named as a capture fault, not a deaf reader');
+ok(has(html, 'peak: peak') && has(html, 'secs: Math.round'), 'every scribe line carries bytes, seconds and peak');
+
 console.log('\n' + (fail ? fail + ' FAILED' : 'ALL PASSED') + '  (' + pass + ' passed)');
 process.exit(fail ? 1 : 0);

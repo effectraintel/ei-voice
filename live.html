@@ -658,7 +658,7 @@ function reciteActs(list) {
 }
 
 const BUILD = '2026-12-04T14:34';
-const BUILD_NO = 466;
+const BUILD_NO = 467;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -16715,15 +16715,27 @@ try { const saved = localStorage.getItem('ei.reader'); if (saved === 'probe' || 
 let scribeChunks = [], scribeOn = false, scribeBytes = 0;
 const SCRIBE_MAX_BYTES = 16000 * 2 * 25;          /* 25 seconds is more than any turn */
 
-function scribePcm(pcm16, voiced) {
+function scribePcm(f32, voiced) {
   try {
     if (voiced && !scribeOn) { scribeOn = true; scribeChunks = []; scribeBytes = 0; }
     if (!scribeOn) return;
     if (scribeBytes >= SCRIBE_MAX_BYTES) return;
-    const copy = new Int16Array(pcm16.length);
-    copy.set(pcm16);
-    scribeChunks.push(copy);
-    scribeBytes += copy.length * 2;
+    /* BUILD 467. THE BUFFER WAS SILENCE, AND THIS IS WHY.
+       4 Dec 2026, 14:54:22, Boss's own laptop run: the one turn he put on the scribe came back
+       "scribe: empty text" and fell back to the ear. The fault was not the scribe and not the
+       network. Build 466 copied the frame with new Int16Array(n) + set(f32), and downsample()
+       returns a Float32Array in the range -1..1, so every sample truncated to 0 or 1: the WAV
+       held pure silence, and Scribe answered it exactly right, with no text.
+       This is the SAME fault build 452 found in the probe, in a new place - a float buffer
+       treated as 16-bit samples - so the conversion here is earPcm's, reused rather than
+       reinvented. A reader cannot hear what was never put in the file. */
+    const i16 = new Int16Array(f32.length);
+    for (let i = 0; i < f32.length; i++) {
+      const v = Math.max(-1, Math.min(1, f32[i]));
+      i16[i] = v < 0 ? v * 0x8000 : v * 0x7fff;
+    }
+    scribeChunks.push(i16);
+    scribeBytes += i16.length * 2;
   } catch (e) {}
 }
 function scribeDone() { scribeOn = false; scribeChunks = []; scribeBytes = 0; }
@@ -16759,6 +16771,14 @@ async function scribeTurn(earText, why) {
   }
   const wav = scribeWav();
   scribeDone();
+  /* BUILD 467. A failure has to say whether the audio was real, or the next run cannot tell a
+     silent buffer from a deaf reader - which is exactly how 466's fault hid. */
+  const secs = (wav.length - 44) / 32000;
+  let peak = 0;
+  for (let i = 44; i + 1 < wav.length; i += 2) {
+    const v = Math.abs((wav[i] | (wav[i + 1] << 8)) << 16 >> 16);
+    if (v > peak) peak = v;
+  }
   const t0 = Date.now();
   try {
     const r = await fetch(FNBASE + 'eiVoiceHear', {
@@ -16769,12 +16789,17 @@ async function scribeTurn(earText, why) {
     const ms = Date.now() - t0;
     const text = String((d && d.text) || '').trim();
     if (d && d.ok && text) {
-      logLine('hear.scribe', text, { level: 'info', target: 'hear', reader: 'scribe', ms: ms, model: d.model, bytes: wav.length });
+      logLine('hear.scribe', text, { level: 'info', target: 'hear', reader: 'scribe', ms: ms, model: d.model, bytes: wav.length, secs: Math.round(secs * 100) / 100, peak: peak });
       logLine('reader.carry', 'the scribe carries the turn \u00b7 ' + ms + 'ms \u00b7 ' + text.slice(0, 120),
         { level: 'info', target: 'hear', reader: 'scribe' });
       return heardSettle(text, why);
     }
-    logLine('hear.scribe.fail', JSON.stringify(d).slice(0, 300), { level: 'warn', target: 'hear', ms: ms });
+    logLine('hear.scribe.fail', JSON.stringify(d).slice(0, 300), { level: 'warn', target: 'hear', ms: ms, bytes: wav.length, secs: Math.round(secs * 100) / 100, peak: peak });
+    if (peak < 300) {
+      logLine('hear.scribe.silent', 'the buffer peaked at ' + peak + ' of 32767 over ' + secs.toFixed(2)
+        + 's, so the scribe was handed near-silence: this is a capture fault, not a deaf reader',
+        { level: 'warn', target: 'hear', peak: peak, secs: Math.round(secs * 100) / 100 });
+    }
     logLine('reader.fallback', 'the scribe returned nothing, so the ear carries this turn',
       { level: 'warn', target: 'hear', reader: 'scribe' });
     return heardSettle(earText, why);
