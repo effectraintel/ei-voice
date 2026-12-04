@@ -626,7 +626,10 @@ LIVE_MODEL = os.environ.get("LIVE_MODEL", "scribe_v2_realtime")
 # his credits. A Base44 function is no good either, because Johannesburg to Base44 already measures 1220ms and that
 # would eat the whole saving. So the relay proxies it: it already runs in africa-south1, it is the same distance
 # from him as his browser is, and it already holds the key.
-TTS_VOICE = os.environ.get("TTS_VOICE", "T720RsqorTx4ZZWohrNN")
+# Boss settled the voice on Chris at 01:05. This default was Katie until then, which made /alive publish a voice
+# the door does not use: the page sends its own id, so the record was the only thing wrong. A record that names
+# the wrong voice is the built-versus-written-down split in miniature.
+TTS_VOICE = os.environ.get("TTS_VOICE", "iP95p4xoKVk53GoZ742B")
 TTS_MODEL = os.environ.get("TTS_MODEL", "eleven_flash_v2_5")
 # PCM, NOT MP3, BECAUSE THE DOOR ALREADY HAS ONE PLACE A WORD IS HEARD. playPcm(b64, "audio/pcm;rate=24000") is
 # that place (BUILD 410) and it takes base64 Int16 PCM, so the same bytes feed the echo guard, the first-word log,
