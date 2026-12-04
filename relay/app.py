@@ -76,6 +76,22 @@ RELAY_TOKEN = os.environ.get("RELAY_TOKEN", "")
 ELEVENLABS_KEY = os.environ.get("ELEVENLABS_API_KEY", "")
 SCRIBE_MODEL = os.environ.get("SCRIBE_MODEL", "scribe_v2")
 SCRIBE_TIMEOUT = float(os.environ.get("SCRIBE_TIMEOUT", "25"))
+
+# BUILD 472. TWO THINGS BOSS ASKED FOR AT 22:38.
+# 1. "stop the wrap." ElevenLabs' own parameter list for /v1/speech-to-text has file_format, and its
+#    description says of pcm_s16le_16: "the input audio must be 16-bit PCM at a 16kHz sample rate, single
+#    channel (mono), and little-endian byte order. Latency will be lower than with passing an encoded
+#    waveform." Our frames are already exactly that, so the WAV header we were adding was 44 bytes of
+#    container to tell them something they can be told in a field. The wrap goes; the fallback stays,
+#    because a rejected format must not cost him a turn.
+# 2. "Jhb to 11 labs.. we should confirm that not assume". I said the fixed ~700ms was the Johannesburg to
+#    ElevenLabs distance and I had not measured it. It cannot be measured from the engine's sandbox either:
+#    from there both api.elevenlabs.io and this relay answer in 54ms, because Cloud Run's anycast edge
+#    terminates TLS near the caller, which hides the backbone entirely. Only code running IN Johannesburg
+#    can time that path, so the relay now does: /alive?probe=1 times a bare unauthenticated GET to
+#    api.elevenlabs.io from here and reports it. A 401 is a perfect result; it still crossed the wire and
+#    it costs nothing.
+BUILD = "472"
 MAX_STREAM_SECONDS = int(os.environ.get("MAX_STREAM_SECONDS", "600"))
 
 # THE DOOR'S OWN WORDS, SO THE RECOGNISER LEANS TOWARD THEM.
@@ -299,7 +315,11 @@ def vad_frame(resp):
 
 
 async def alive(request):
+    # BUILD 472: a deploy must be provable from outside, so the revision names itself.
+    if request.query.get("probe") == "1":
+        return web.json_response({"build": BUILD, "path": await probe_path()})
     return web.json_response({
+        "build": BUILD,
         "ok": bool(PROJECT),
         "project": PROJECT or None,
         "location": LOCATION,
@@ -380,6 +400,48 @@ def wav_bytes(pcm, rate=SAMPLE_RATE, channels=1, width=2):
             + b"data" + struct.pack("<I", len(pcm)) + pcm)
 
 
+async def scribe_turn_wrapped(pcm, t0):
+    """The old shape, kept only as the fallback for a refused file_format. Costs one extra request."""
+    form = aiohttp.FormData()
+    form.add_field("file", wav_bytes(pcm), filename="turn.wav", content_type="audio/wav")
+    form.add_field("model_id", SCRIBE_MODEL)
+    sess = scribe_session()
+    async with sess.post("https://api.elevenlabs.io/v1/speech-to-text",
+                         headers={"xi-api-key": ELEVENLABS_KEY}, data=form) as r:
+        body = await r.text()
+        if r.status != 200:
+            return {"ok": False, "why": "scribe wrapped %d: %s" % (r.status, body[:160]),
+                    "model_ms": int((time.time() - t0) * 1000)}
+        d = json.loads(body or "{}")
+        text = str(d.get("text") or "").strip()
+        return {"ok": bool(text), "text": text, "why": None if text else "scribe returned no words",
+                "model_ms": int((time.time() - t0) * 1000), "wrapped": True,
+                "bytes": len(pcm), "secs": round(len(pcm) / (SAMPLE_RATE * 2), 2)}
+
+
+async def probe_path():
+    """BUILD 472. How far away is ElevenLabs, measured from Johannesburg rather than assumed.
+    A bare unauthenticated GET: no audio, no model, no credits. A 401 is the expected answer and still
+    proves the round trip, which is the whole question."""
+    t0 = time.time()
+    out = {"from": "africa-south1", "target": "api.elevenlabs.io"}
+    try:
+        timeout = aiohttp.ClientTimeout(total=20)
+        async with aiohttp.ClientSession(timeout=timeout) as sess:
+            t1 = time.time()
+            async with sess.get("https://api.elevenlabs.io/v1/models") as r:
+                t2 = time.time()
+                await r.text()
+                t3 = time.time()
+                out.update({"ok": True, "status": r.status,
+                            "headers_ms": int((t2 - t1) * 1000),
+                            "total_ms": int((t3 - t0) * 1000)})
+    except Exception as e:
+        out.update({"ok": False, "why": "%s: %s" % (type(e).__name__, str(e)[:160]),
+                    "total_ms": int((time.time() - t0) * 1000)})
+    return out
+
+
 async def scribe_turn(pcm):
     """Hand this turn's own bytes to ElevenLabs. Never raises: a refusal is a returned fact."""
     t0 = time.time()
@@ -387,16 +449,21 @@ async def scribe_turn(pcm):
         return {"ok": False, "why": "no ELEVENLABS_API_KEY on the relay"}
     if not pcm:
         return {"ok": False, "why": "the turn held no audio"}
-    wav = wav_bytes(pcm)
     try:
         form = aiohttp.FormData()
-        form.add_field("file", wav, filename="turn.wav", content_type="audio/wav")
+        # RAW PCM, NO CONTAINER. These bytes are already 16-bit little-endian mono at 16kHz.
+        form.add_field("file", pcm, filename="turn.pcm", content_type="application/octet-stream")
         form.add_field("model_id", SCRIBE_MODEL)
+        form.add_field("file_format", "pcm_s16le_16")
         sess = scribe_session()
         async with sess.post("https://api.elevenlabs.io/v1/speech-to-text",
                              headers={"xi-api-key": ELEVENLABS_KEY}, data=form) as r:
             body = await r.text()
             if r.status != 200:
+                # A refused format must not cost him a turn: one retry, wrapped, only for a 4xx.
+                if 400 <= r.status < 500:
+                    log("pcm refused (%d), retrying wrapped: %s" % (r.status, body[:120]))
+                    return await scribe_turn_wrapped(pcm, t0)
                 return {"ok": False, "why": "scribe %d: %s" % (r.status, body[:160]),
                         "model_ms": int((time.time() - t0) * 1000)}
             d = json.loads(body or "{}")

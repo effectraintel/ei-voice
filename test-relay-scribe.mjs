@@ -68,10 +68,27 @@ console.log('\n7. the TLS session is paid once, not per turn');
 ok(has(relay, '_SCRIBE_SESSION = None'), 'one session is held at module level');
 ok(has(relay, 'def scribe_session():'), 'and reached through a single function');
 ok(has(relay, 'if _SCRIBE_SESSION is None or _SCRIBE_SESSION.closed:'), 'rebuilt only when missing or closed');
-ok(!has(relay, 'async with aiohttp.ClientSession(timeout=timeout) as sess:'),
-  'no fresh session is opened inside the turn any more');
+/* The PROBE deliberately opens a cold session, because a warm one would measure nothing. What must not
+   happen is a cold session inside a TURN, so the check is scoped to scribe_turn rather than the file. */
+const turnStart = relay.indexOf('async def scribe_turn(pcm):');
+const turnBody = relay.slice(turnStart, relay.indexOf('\nasync def ', turnStart + 10));
+ok(!has(turnBody, 'aiohttp.ClientSession('), 'no fresh session is opened inside the turn any more');
+ok(has(turnBody, 'sess = scribe_session()'), 'the turn reaches the warm session instead');
 
-console.log('\n8. what the ear still owns, untouched');
+console.log('\n8. build 472: no container, and the distance measured rather than assumed');
+ok(has(relay, 'form.add_field("file_format", "pcm_s16le_16")'),
+  'the turn is declared as raw PCM, which their docs say is lower latency than an encoded waveform');
+ok(has(relay, 'form.add_field("file", pcm, filename="turn.pcm", content_type="application/octet-stream")'),
+  'and the raw frames are what is posted, not a WAV');
+ok(relay.indexOf('wav_bytes(pcm)') > relay.indexOf('async def scribe_turn_wrapped'),
+  'the WAV header survives only inside the fallback');
+ok(has(relay, 'if 400 <= r.status < 500:'), 'a refused format falls back once instead of costing a turn');
+ok(has(relay, 'async def probe_path():'), 'the relay can time its own path to ElevenLabs');
+ok(has(relay, 'request.query.get("probe") == "1"'), 'reached as /alive?probe=1, unauthenticated and free');
+ok(has(relay, '"headers_ms"') && has(relay, '"total_ms"'), 'it reports headers and the whole round trip');
+ok(has(relay, 'BUILD = "472"') && has(relay, '"build": BUILD'), 'and the revision names itself, so a deploy is provable');
+
+console.log('\n9. what the ear still owns, untouched');
 ok(has(relay, 'await say({"t": "end"})'), 'the relay still closes every turn exactly as before');
 ok(has(page, "if (f.t === 'end') { earFinish('the ear finished the turn'); return; }"),
   'the ear still decides when a turn is over');
