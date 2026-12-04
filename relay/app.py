@@ -91,7 +91,7 @@ SCRIBE_TIMEOUT = float(os.environ.get("SCRIBE_TIMEOUT", "25"))
 #    can time that path, so the relay now does: /alive?probe=1 times a bare unauthenticated GET to
 #    api.elevenlabs.io from here and reports it. A 401 is a perfect result; it still crossed the wire and
 #    it costs nothing.
-BUILD = "472"
+BUILD = "473"
 MAX_STREAM_SECONDS = int(os.environ.get("MAX_STREAM_SECONDS", "600"))
 
 # THE DOOR'S OWN WORDS, SO THE RECOGNISER LEANS TOWARD THEM.
@@ -471,7 +471,13 @@ async def scribe_turn(pcm):
             return {"ok": bool(text), "text": text,
                     "why": None if text else "scribe returned no words",
                     "model_ms": int((time.time() - t0) * 1000),
-                    "bytes": len(wav), "secs": round(len(pcm) / (SAMPLE_RATE * 2), 2)}
+                    # BUILD 473. THIS LINE SAID len(wav) AND wav NO LONGER EXISTED.
+                    # 472 stopped building the WAV but left this reference, so every scribe call raised
+                    # NameError AFTER the HTTP request had already returned a good transcript. The turn was
+                    # then carried by the ear, which is why Boss saw no silence and no wrong words: the
+                    # safety net held while the reader was dead. Found in the trace at 20:43:55, 20:44:09
+                    # and 20:44:36, all three reading "NameError: name 'wav' is not defined".
+                    "bytes": len(pcm), "secs": round(len(pcm) / (SAMPLE_RATE * 2), 2)}
     except Exception as e:
         return {"ok": False, "why": "%s: %s" % (type(e).__name__, str(e)[:160]),
                 "model_ms": int((time.time() - t0) * 1000)}
