@@ -96,7 +96,7 @@ SCRIBE_TIMEOUT = float(os.environ.get("SCRIBE_TIMEOUT", "25"))
 #    it costs nothing.
 # The relay's OWN revision counter, not the page's, and digits only: a deploy must be provable from
 # outside, and the suite pins the mechanism rather than a digit so a letter suffix would defeat it.
-BUILD = "478"
+BUILD = "480"
 
 # BUILD 476. THE LEG PROBE. The scribe call is made from here, in Johannesburg, and the function that
 # used to make it measured 288-577ms for the same model. A bare GET from here to their API alone is
@@ -357,6 +357,68 @@ async def leg_probe():
     return out
 
 
+async def tts(request):
+    """BUILD 480. One line in, the same line spoken, as base64 PCM the door's own play path already takes.
+
+    WHAT IT REFUSES, STATED HERE SO IT IS NOT DISCOVERED LATER: no key, no voice, an empty line, or a line over
+    TTS_MAX_CHARS is refused with a reason rather than spoken. The text is passed through verbatim - this endpoint
+    does not rewrite, summarise or punctuate, because the door has already decided exactly what it wants said.
+    """
+    if not ELEVENLABS_KEY:
+        return web.json_response({"ok": False, "why": "no key on the relay"}, status=503)
+    try:
+        body = await request.json()
+    except Exception:
+        return web.json_response({"ok": False, "why": "not json"}, status=400)
+    text = str((body or {}).get("text") or "").strip()
+    if not text:
+        return web.json_response({"ok": False, "why": "nothing to say"}, status=400)
+    if len(text) > TTS_MAX_CHARS:
+        return web.json_response({"ok": False, "why": "line too long: %d chars, max %d" % (len(text), TTS_MAX_CHARS)},
+                                 status=400)
+    voice = str((body or {}).get("voice") or TTS_VOICE)
+    model = str((body or {}).get("model") or TTS_MODEL)
+    url = "https://api.elevenlabs.io/v1/text-to-speech/%s/stream?output_format=%s" % (voice, TTS_FORMAT)
+    payload = json.dumps({"text": text, "model_id": model}).encode()
+    t0 = time.time()
+    ttfb = None
+    chunks = []
+    try:
+        timeout = aiohttp.ClientTimeout(total=30)
+        async with aiohttp.ClientSession(timeout=timeout) as sess:
+            async with sess.post(url, data=payload,
+                                 headers={"xi-api-key": ELEVENLABS_KEY, "content-type": "application/json"}) as r:
+                if r.status != 200:
+                    detail = (await r.text())[:200]
+                    log("tts refused by the voice:", r.status, detail)
+                    return web.json_response({"ok": False, "why": "voice refused: %d %s" % (r.status, detail)},
+                                             status=502)
+                async for chunk in r.content.iter_chunked(4096):
+                    if ttfb is None:
+                        ttfb = time.time() - t0
+                    chunks.append(chunk)
+    except Exception as e:
+        log("tts failed:", type(e).__name__, str(e)[:160])
+        return web.json_response({"ok": False, "why": "%s: %s" % (type(e).__name__, str(e)[:160])}, status=502)
+    pcm = b"".join(chunks)
+    total = time.time() - t0
+    # measured, not assumed: the door logs these beside its own first-word time
+    log("tts spoke %d chars in %dms (first byte %dms) as %s" % (
+        len(text), int(total * 1000), int((ttfb or total) * 1000), TTS_FORMAT))
+    return web.json_response({
+        "ok": True,
+        "voice": voice,
+        "model": model,
+        "format": TTS_FORMAT,
+        "rate": TTS_RATE,
+        "chars": len(text),
+        "bytes": len(pcm),
+        "ttfb_ms": int((ttfb or total) * 1000),
+        "total_ms": int(total * 1000),
+        "pcm_b64": base64.b64encode(pcm).decode(),
+    })
+
+
 async def alive(request):
     # BUILD 472: a deploy must be provable from outside, so the revision names itself.
     if request.query.get("leg") == "1":
@@ -398,6 +460,11 @@ async def alive(request):
         "live": bool(ELEVENLABS_KEY),
         "live_model": LIVE_MODEL if ELEVENLABS_KEY else None,
         "live_keyterms": len(KEYTERMS) if ELEVENLABS_KEY else 0,
+        # BUILD 480. The voice, published for the same reason: a deploy must be provable from outside.
+        "tts": bool(ELEVENLABS_KEY),
+        "tts_voice": TTS_VOICE if ELEVENLABS_KEY else None,
+        "tts_model": TTS_MODEL if ELEVENLABS_KEY else None,
+        "tts_format": TTS_FORMAT,
         "counts": True,
     })
 
@@ -552,6 +619,21 @@ async def scribe_turn(pcm):
 # carries the reader; a turn that did not ask never opens a socket, so the toggle keeps its promise and
 # nothing is spent on a reader he is not using.
 LIVE_MODEL = os.environ.get("LIVE_MODEL", "scribe_v2_realtime")
+
+# BUILD 480. THE DOOR'S VOICE IS SPOKEN BY ELEVENLABS, THROUGH HERE.
+# Boss, 5 Dec 2026 00:43: "This one T720RsqorTx4ZZWohrNN" - Katie. The door cannot call ElevenLabs itself: it is a
+# static page, so a key in it would be public to anyone with the URL and a TTS-only key still lets a stranger spend
+# his credits. A Base44 function is no good either, because Johannesburg to Base44 already measures 1220ms and that
+# would eat the whole saving. So the relay proxies it: it already runs in africa-south1, it is the same distance
+# from him as his browser is, and it already holds the key.
+TTS_VOICE = os.environ.get("TTS_VOICE", "T720RsqorTx4ZZWohrNN")
+TTS_MODEL = os.environ.get("TTS_MODEL", "eleven_flash_v2_5")
+# PCM, NOT MP3, BECAUSE THE DOOR ALREADY HAS ONE PLACE A WORD IS HEARD. playPcm(b64, "audio/pcm;rate=24000") is
+# that place (BUILD 410) and it takes base64 Int16 PCM, so the same bytes feed the echo guard, the first-word log,
+# the rate handling and the accent capture with nothing changed on that side.
+TTS_FORMAT = os.environ.get("TTS_FORMAT", "pcm_24000")
+TTS_RATE = int(TTS_FORMAT.rsplit("_", 1)[-1]) if TTS_FORMAT.startswith("pcm") else 24000
+TTS_MAX_CHARS = 600
 
 # The name list is the whole reason realtime is usable. Kept beside the ear's phrase list but deliberately
 # NOT the same thing: PHRASES biases Google's decoder toward what he says, while these are the proper nouns
@@ -926,6 +1008,7 @@ def main():
     app = web.Application()
     app.router.add_get("/alive", alive)
     app.router.add_get("/stt", stt)
+    app.router.add_post("/tts", tts)
     web.run_app(app, host="0.0.0.0", port=int(os.environ.get("PORT", "8080")), print=None)
 
 

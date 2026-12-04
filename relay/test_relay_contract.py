@@ -347,7 +347,7 @@ class _AliveReq:
 
 
 _alive = json.loads(asyncio.run(relay.alive(_AliveReq())).text)
-ok("the revision names itself", _alive.get("build") == "478", str(_alive.get("build")))
+ok("the revision names itself", _alive.get("build") == "480", str(_alive.get("build")))
 ok("the response carries the live reader", "live" in _alive)
 ok("it names the live model", _alive.get("live_model") == relay.LIVE_MODEL, str(_alive.get("live_model")))
 ok("it counts the keyterms it will send", _alive.get("live_keyterms") == len(relay.KEYTERMS),
@@ -408,6 +408,23 @@ ok("and never reuses it", "live_ws = None" in _fin.split("if scribe_task")[0])
 # the frame path must never open its own socket: the declaration owns that, so a dead session is refused
 ok("the per-frame path refuses a dead session instead of opening one",
    'raise RuntimeError("live session is not open for this turn")' in _stt3)
+
+# BUILD 480. THE DOOR'S VOICE IS PROXIED HERE, so the key never reaches a public page. These assertions are about
+# the two things that would be silent failures: a route that is not registered, and a response that leaks the key.
+ok("the voice endpoint is registered", 'add_post("/tts", tts)' in open("app.py", encoding="utf-8").read())
+_alive2 = json.loads(asyncio.run(relay.alive(_AliveReq())).text)
+ok("it publishes the voice it will speak with", _alive2.get("tts_voice") == relay.TTS_VOICE, str(_alive2.get("tts_voice")))
+ok("and the model", _alive2.get("tts_model") == relay.TTS_MODEL, str(_alive2.get("tts_model")))
+ok("and it speaks PCM, which is the only thing the door's play path takes",
+   str(_alive2.get("tts_format", "")).startswith("pcm"), str(_alive2.get("tts_format")))
+ok("the rate is read off the format rather than assumed", relay.TTS_RATE == int(relay.TTS_FORMAT.rsplit("_", 1)[-1]))
+_tts_src = _inspect.getsource(relay.tts)
+ok("it refuses a line it was not given", '"nothing to say"' in _tts_src)
+ok("it refuses a line longer than it will speak", "TTS_MAX_CHARS" in _tts_src)
+ok("it refuses plainly when the key is missing", '"no key on the relay"' in _tts_src)
+ok("THE KEY IS NEVER IN A RESPONSE", '"xi-api-key"' not in _tts_src.split("return web.json_response")[-1])
+ok("the text is passed through verbatim, never rewritten",
+   '"text": text' in _tts_src and ".replace(" not in _tts_src)
 
 print("\n%d checks, %d failed" % (CHECKS[0], len(FAILS)))
 for f in FAILS:
