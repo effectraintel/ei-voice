@@ -92,6 +92,16 @@ SCRIBE_TIMEOUT = float(os.environ.get("SCRIBE_TIMEOUT", "25"))
 #    api.elevenlabs.io from here and reports it. A 401 is a perfect result; it still crossed the wire and
 #    it costs nothing.
 BUILD = "473"
+
+# BUILD 476. THE LEG PROBE. The scribe call is made from here, in Johannesburg, and the function that
+# used to make it measured 288-577ms for the same model. A bare GET from here to their API alone is
+# 435-680ms, so the distance is most of the difference. Before moving the call, measure the leg with a
+# turn-sized body: a probe that transcribes nothing costs nothing, and the pad keeps it honest.
+VOICE_FN_URL = os.environ.get(
+    "VOICE_FN_URL",
+    "https://base44.app/api/apps/6a9992461f0a08877ba0f3a1/functions/eiVoiceHear",
+)
+TURN_BYTES = 348 * 1024
 MAX_STREAM_SECONDS = int(os.environ.get("MAX_STREAM_SECONDS", "600"))
 
 # THE DOOR'S OWN WORDS, SO THE RECOGNISER LEANS TOWARD THEM.
@@ -314,8 +324,40 @@ def vad_frame(resp):
     return out
 
 
+async def leg_probe():
+    # BUILD 476. How long a turn-sized body takes to reach eiVoiceHear and come back.
+    # Not a transcription: the function answers a ping before it requires audio, so this measures the
+    # leg and nothing else - our hop, the function waking, and the reply. Run twice, because the first
+    # call may be paying a cold start that a live turn would never pay.
+    body = json.dumps({"provider": "ping", "pad": "A" * TURN_BYTES}).encode()
+    out = {"ok": False, "bytes": len(body), "url": VOICE_FN_URL}
+    t0 = time.time()
+    try:
+        async with aiohttp.ClientSession() as s:
+            async with s.post(VOICE_FN_URL, data=body,
+                              headers={"content-type": "application/json"},
+                              timeout=aiohttp.ClientTimeout(total=30)) as r:
+                d = await r.json(content_type=None)
+                status = r.status
+        out.update({
+            "ok": bool(d.get("ok")),
+            "leg_ms": round((time.time() - t0) * 1000),
+            "fn_ms": d.get("fn_ms"),
+            "via": d.get("via"),
+            "pad_bytes": d.get("pad_bytes"),
+            "status": status,
+        })
+    except Exception as e:
+        out.update({"why": str(e)[:200], "leg_ms": round((time.time() - t0) * 1000)})
+    return out
+
+
 async def alive(request):
     # BUILD 472: a deploy must be provable from outside, so the revision names itself.
+    if request.query.get("leg") == "1":
+        first = await leg_probe()
+        second = await leg_probe()
+        return web.json_response({"build": BUILD, "leg": {"cold": first, "warm": second}})
     if request.query.get("probe") == "1":
         return web.json_response({"build": BUILD, "path": await probe_path()})
     return web.json_response({

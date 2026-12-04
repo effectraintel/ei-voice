@@ -227,6 +227,38 @@ finally:
         _os.environ["STT_LANGUAGE"] = _prev
     importlib.reload(relay)
 
+# ---------------------------------------------------------------------------------------------------
+# BUILD 476. THE LEG PROBE. Boss agreed to measure the relay-to-here leg before moving the scribe call,
+# so the instrument itself has to be held to something: it must send a TURN-SIZED body (a small probe
+# would flatter the leg), it must ask for a ping rather than a transcription (so it can never cost a
+# model call), and the function must answer it BEFORE it requires audio (so a ping can never reach a
+# provider even if one is named by accident).
+import inspect
+import re
+
+ok("a leg probe exists", hasattr(relay, "leg_probe"))
+ok("the function url is configured", "eiVoiceHear" in relay.VOICE_FN_URL, relay.VOICE_FN_URL)
+ok("the probe sends a turn-sized body", relay.TURN_BYTES >= 300 * 1024, str(relay.TURN_BYTES))
+
+_src = inspect.getsource(relay.leg_probe)
+ok("the probe asks for a ping", '"provider": "ping"' in _src)
+ok("the probe pads to turn size", '"pad": "A" * TURN_BYTES' in _src)
+ok("the probe reports the leg", '"leg_ms"' in _src)
+ok("the probe reports the function's own time", '"fn_ms"' in _src)
+
+_alive = inspect.getsource(relay.alive)
+ok("alive answers leg=1", 'get("leg") == "1"' in _alive)
+ok("the leg probe runs twice, cold then warm", _alive.count("await leg_probe()") == 2)
+ok("the leg branch comes before the elevenlabs probe",
+   _alive.index('get("leg")') < _alive.index('get("probe")'))
+
+# the function side: the ping must sit before the audio requirement, or a ping could reach a model
+_fn = open("/app/conversations/6a9992aa180e3a24469c27de/functions/eiVoiceHear.ts", encoding="utf-8").read()
+ok("the function answers a ping", "=== 'ping'" in _fn)
+if "=== 'ping'" in _fn and "const b64 = String(body.audio_base64" in _fn:
+    ok("the ping returns before audio is required",
+       _fn.index("=== 'ping'") < _fn.index("const b64 = String(body.audio_base64"))
+
 print("\n%d checks, %d failed" % (CHECKS[0], len(FAILS)))
 for f in FAILS:
     print("  FAIL:", f)
