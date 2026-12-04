@@ -657,8 +657,8 @@ function reciteActs(list) {
   return lead + parts.join('; ') + tail + '. Nothing is being done.';
 }
 
-const BUILD = '2026-12-04T18:21';
-const BUILD_NO = 469;
+const BUILD = '2026-12-04T20:08';
+const BUILD_NO = 470;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -16557,7 +16557,7 @@ function earOpen() {
         try { const lost = held.length; } catch (e) {}
         if (held.length) logLine('ear.flush', held.length + ' frame(s) held while the ear was opening were sent', { level: 'warn', target: 'hear' });
         for (const h of held) { try { s.send(h.b); } catch (e) {} }
-        if (earEndPending) { earEndPending = false; s.send(JSON.stringify({ t: 'end' })); }
+        if (earEndPending) { earEndPending = false; s.send(earEndFrame()); }
       } catch (e) {}
       logLine('ear.open', 'the ear is Google\u2019s: en-US, streaming, our own boundary', { level: 'info', target: 'hear' });
       if (!earBeat) earBeat = setInterval(() => {
@@ -16580,6 +16580,26 @@ function earOpen() {
       if (!f) return;
       /* BUILD 449. GOOGLE'S OWN VOICE ACTIVITY. He spoke, or he did not: this is the only line that can say which
          when the transcript is empty. Nothing acts on it. */
+      if (f.t === 'dbg' && f.step === 'open') {
+        const can = f.scribe === true;
+        if (can !== relayScribe) {
+          relayScribe = can;
+          logLine('reader.relay', can
+            ? 'the relay can scribe the turn it already holds (' + String(f.scribe_model || '') + '), so the page sends no audio'
+            : 'the relay cannot scribe, so the page keeps its own upload path',
+            { level: 'info', target: 'hear', reader: 'scribe', relay_scribe: can });
+        }
+        return;
+      }
+      /* BUILD 470. The words the relay made of the turn it was already holding. */
+      if (f.t === 'scribe') {
+        const arm = relayScribeArm; relayScribeArm = null;
+        logLine('hear.scribe.relay', String(f.text || f.why || '') + ' \u00b7 ' + (f.model_ms || '?') + 'ms in the relay',
+          { level: f.ok ? 'info' : 'warn', target: 'hear', reader: 'scribe', ok: !!f.ok,
+            model_ms: f.model_ms, bytes: f.bytes, secs: f.secs, why: f.why });
+        if (arm && arm.resolve) arm.resolve(f);
+        return;
+      }
       if (f.t === 'vad') {
         const at = (typeof f.off === 'number') ? (f.off / 1000).toFixed(2) + 's' : '?';
         const what = f.event === 'begin' ? 'speech began' : (f.event === 'end' ? 'speech ended' : 'the utterance closed');
@@ -16722,6 +16742,28 @@ function earClose() {
 let READER = 'scribe';
 try { const saved = localStorage.getItem('ei.reader'); if (saved === 'probe' || saved === 'scribe' || saved === 'ear') READER = saved; } catch (e) {}
 let scribeChunks = [], scribeOn = false, scribeBytes = 0;
+
+/* BUILD 470. THE RELAY CARRIES THE SCRIBE, SO NOTHING IS UPLOADED.
+   Boss, 4 Dec 2026 22:07, after 469 split the wait: of a 2276ms scribe turn ElevenLabs took 350ms and 1923ms
+   was the page pushing a 348KB WAV up his own line at about 1.4Mbps (measured the same hour from the engine's
+   side, the same body reaches the function in 0.22s, so it is the burst, not the platform and not the model).
+   The relay has been receiving those frames one at a time for the whole turn and threw them away.
+   THE RELAY ANNOUNCES WHETHER IT CAN. Its opening frame carries scribe:true only when an ElevenLabs key is on
+   the service, so a page shipped ahead of a deploy keeps its old path exactly and cannot half-break a turn.
+   The page then asks with a flag on the end frame and sends no audio at all. */
+let relayScribe = false;      // set only by the relay's own opening frame
+let relayScribeArm = null;    // {p, resolve} for the turn that asked; null when nothing asked
+
+function armRelayScribe() {
+  if (READER !== 'scribe' || !relayScribe) return false;
+  const arm = {};
+  arm.p = new Promise((res) => { arm.resolve = res; });
+  relayScribeArm = arm;
+  return true;
+}
+function earEndFrame() {
+  return JSON.stringify(armRelayScribe() ? { t: 'end', scribe: true } : { t: 'end' });
+}
 const SCRIBE_MAX_BYTES = 16000 * 2 * 25;          /* 25 seconds is more than any turn */
 
 function scribePcm(f32, voiced) {
@@ -16772,6 +16814,29 @@ function scribeB64(u8) {
 }
 
 async function scribeTurn(earText, why) {
+  /* BUILD 470. If the relay was asked, the words are already being made from audio it never had to be sent.
+     If it cannot answer, the ear carries the turn - he has already waited, and the ear's reading is already
+     in hand, so falling back to an upload would spend another two seconds to say the same thing. */
+  const arm = relayScribeArm;
+  if (arm) {
+    const t0 = Date.now();
+    let f = null;
+    try {
+      f = await Promise.race([arm.p, new Promise((r) => setTimeout(() => r(null), 6000))]);
+    } catch (e) { f = null; }
+    relayScribeArm = null;
+    scribeDone();
+    if (f && f.ok && String(f.text || '').trim()) {
+      const text = String(f.text).trim();
+      logLine('reader.carry', 'the relay carried the turn \u00b7 ' + (Date.now() - t0) + 'ms after the ear closed it'
+        + ' \u00b7 ' + text.slice(0, 120),
+        { level: 'info', target: 'hear', reader: 'scribe', via: 'relay', model_ms: f.model_ms });
+      return heardSettle(text, why);
+    }
+    logLine('reader.fallback', 'the relay did not return words for this turn (' + (f ? String(f.why || 'empty') : 'no answer')
+      + '), so the ear carries it', { level: 'warn', target: 'hear', reader: 'scribe' });
+    return heardSettle(earText, why);
+  }
   const n = scribeChunks.reduce((a, c) => a + c.length, 0);
   if (!n) {
     logLine('reader.fallback', 'nothing was captured for the scribe, so the ear carries this turn',
@@ -16788,6 +16853,9 @@ async function scribeTurn(earText, why) {
     const v = Math.abs((wav[i] | (wav[i + 1] << 8)) << 16 >> 16);
     if (v > peak) peak = v;
   }
+  /* This path now runs only when the relay said it cannot scribe (no key on the service), which is the
+     deploy-before-key case. It is kept rather than deleted so that a key landing on the relay later needs no
+     page build; once the relay is proved in service this is the line to remove. */
   const t0 = Date.now();
   try {
     const r = await fetch(FNBASE + 'eiVoiceHear', {
@@ -17034,7 +17102,7 @@ function earFeed(data, rms, ours) {
     earClosed = true;
     logLine('ear.turn.end', 'he stopped speaking; the ear is finishing the turn', { level: 'info', target: 'hear' });
     try {
-      if (earOn()) earWs.send(JSON.stringify({ t: 'end' }));
+      if (earOn()) earWs.send(earEndFrame());
       else { earEndPending = true; earOpen(); }
     } catch (e) { earEndPending = true; }
     /* The door does not hang on the ear: if it never says it has finished, what it did hear is still used. */

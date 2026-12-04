@@ -2,6 +2,16 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 470,
+   "at": "2026-12-04T20:08",
+   "file": "v470.html",
+   "title": "The relay scribes the turn it already holds",
+   "summary": "the page stops uploading 348KB up his own line, and asks with a flag instead",
+   "detail": [
+    "BUILD 470. The words the relay made of the turn it was already holding."
+   ]
+  },
+  {
    "n": 469,
    "at": "2026-12-04T18:21",
    "file": "v469.html",

@@ -38,6 +38,7 @@ import time
 import traceback
 from datetime import timedelta
 
+import aiohttp
 from aiohttp import web, WSMsgType
 from google.cloud import speech_v2
 from google.cloud.speech_v2.types import cloud_speech
@@ -62,6 +63,19 @@ MODEL = os.environ.get("STT_MODEL", "latest_long")
 SAMPLE_RATE = int(os.environ.get("STT_SAMPLE_RATE", "16000"))
 ALLOWED_ORIGIN = os.environ.get("ALLOWED_ORIGIN", "https://door.effectra.ai")
 RELAY_TOKEN = os.environ.get("RELAY_TOKEN", "")
+
+# BUILD 470. THE SCRIBE IS HANDED AUDIO THE RELAY ALREADY HAS.
+# Boss, 4 Dec 2026 22:07, after build 469 named the cost: of a 2276ms scribe turn, ElevenLabs took 350ms
+# and the OTHER 1923ms was the page pushing a 348KB WAV up his own line at about 1.4Mbps. Measured the same
+# hour from the engine's side, the identical body reaches the function in 0.22s, so the wait is the burst,
+# not the platform and not the model. The relay has been receiving those frames one by one the whole time
+# the turn was being spoken, and until now it threw them away after measuring the voiceprint. So the relay
+# does the scribe, server to server, and the page sends a flag instead of a file.
+# THE KEY IS THE SWITCH: with no ELEVENLABS_API_KEY the relay announces scribe:false and behaves exactly as
+# before, so an undeployed key cannot half-break a turn.
+ELEVENLABS_KEY = os.environ.get("ELEVENLABS_API_KEY", "")
+SCRIBE_MODEL = os.environ.get("SCRIBE_MODEL", "scribe_v2")
+SCRIBE_TIMEOUT = float(os.environ.get("SCRIBE_TIMEOUT", "25"))
 MAX_STREAM_SECONDS = int(os.environ.get("MAX_STREAM_SECONDS", "600"))
 
 # THE DOOR'S OWN WORDS, SO THE RECOGNISER LEANS TOWARD THEM.
@@ -307,6 +321,10 @@ async def alive(request):
         "vad_start_ms": VAD_START_MS if not FEATURES_OFF else 0,
         "features_off": FEATURES_OFF,
         "max_alternatives": ALTS if not FEATURES_OFF else 1,
+        # BUILD 470. The scribe, published so a deploy can be seen from outside rather than assumed: if
+        # scribe is false the key did not land on the service and the door will use its old HTTP path.
+        "scribe": bool(ELEVENLABS_KEY),
+        "scribe_model": SCRIBE_MODEL if ELEVENLABS_KEY else None,
         "counts": True,
     })
 
@@ -333,6 +351,46 @@ def google_worker(audio, out, loop, cfg):
         log("google failed:", type(e).__name__, str(e)[:300])
     finally:
         loop.call_soon_threadsafe(out.put_nowait, ("done", None))
+
+
+def wav_bytes(pcm, rate=SAMPLE_RATE, channels=1, width=2):
+    """The turn as a WAV, built here so nothing has to travel to build it."""
+    import struct
+    return (b"RIFF" + struct.pack("<I", 36 + len(pcm)) + b"WAVEfmt "
+            + struct.pack("<IHHIIHH", 16, 1, channels, rate,
+                          rate * channels * width, channels * width, width * 8)
+            + b"data" + struct.pack("<I", len(pcm)) + pcm)
+
+
+async def scribe_turn(pcm):
+    """Hand this turn's own bytes to ElevenLabs. Never raises: a refusal is a returned fact."""
+    t0 = time.time()
+    if not ELEVENLABS_KEY:
+        return {"ok": False, "why": "no ELEVENLABS_API_KEY on the relay"}
+    if not pcm:
+        return {"ok": False, "why": "the turn held no audio"}
+    wav = wav_bytes(pcm)
+    try:
+        form = aiohttp.FormData()
+        form.add_field("file", wav, filename="turn.wav", content_type="audio/wav")
+        form.add_field("model_id", SCRIBE_MODEL)
+        timeout = aiohttp.ClientTimeout(total=SCRIBE_TIMEOUT)
+        async with aiohttp.ClientSession(timeout=timeout) as sess:
+            async with sess.post("https://api.elevenlabs.io/v1/speech-to-text",
+                                 headers={"xi-api-key": ELEVENLABS_KEY}, data=form) as r:
+                body = await r.text()
+                if r.status != 200:
+                    return {"ok": False, "why": "scribe %d: %s" % (r.status, body[:160]),
+                            "model_ms": int((time.time() - t0) * 1000)}
+                d = json.loads(body or "{}")
+                text = str(d.get("text") or "").strip()
+                return {"ok": bool(text), "text": text,
+                        "why": None if text else "scribe returned no words",
+                        "model_ms": int((time.time() - t0) * 1000),
+                        "bytes": len(wav), "secs": round(len(pcm) / (SAMPLE_RATE * 2), 2)}
+    except Exception as e:
+        return {"ok": False, "why": "%s: %s" % (type(e).__name__, str(e)[:160]),
+                "model_ms": int((time.time() - t0) * 1000)}
 
 
 async def stt(request):
@@ -365,7 +423,8 @@ async def stt(request):
         return ws
 
     log("open recognizer=%s" % recognizer_path())
-    await say({"t": "dbg", "step": "open", "recognizer": recognizer_path()})
+    await say({"t": "dbg", "step": "open", "recognizer": recognizer_path(),
+                   "scribe": bool(ELEVENLABS_KEY), "scribe_model": SCRIBE_MODEL})
 
     # ONE SOCKET, MANY TURNS. The door keeps this connection for the whole sitting and marks the end of each
 #       utterance with {"t":"end"}; the relay finishes that turn's gRPC stream, says {"t":"end"} back, and waits for
@@ -375,7 +434,8 @@ async def stt(request):
         out = asyncio.Queue()
         worker = None
         closed = False
-        heard = bytearray()          # this turn's sound, for the voiceprint only; dropped at the end of the turn
+        heard = bytearray()          # this turn's sound, for the voiceprint and the scribe; dropped at turn end
+        want_scribe = False          # set only by an end frame that asks; a timeout or a closed socket leaves it False
         counts = StreamCount()       # what this relay actually received this turn, sent back even when it is nothing
         cfg = streaming_config()     # rebuilt per turn so a refused flag falls back on the next one
         # read his frames until he finishes this turn. NO STREAM UNTIL THERE IS AUDIO: Google aborts a stream that
@@ -388,7 +448,10 @@ async def stt(request):
                 closed = True
                 break
             if msg.type == WSMsgType.BINARY:
-                if VP_ON and len(heard) < MAX_TURN_AUDIO:
+                # The turn is kept when it might be handed to the scribe as well as measured, because the
+                # relay cannot know at frame time whether this turn will be scribed - the flag arrives with
+                # the end frame, after the audio. MAX_TURN_AUDIO still bounds it.
+                if (VP_ON or ELEVENLABS_KEY) and len(heard) < MAX_TURN_AUDIO:
                     heard.extend(msg.data)
                 if enrol:
                     continue          # an enrolment is measured here and never sent to Google
@@ -406,6 +469,7 @@ async def stt(request):
                 except Exception:
                     continue
                 if frame.get("t") == "end":
+                    want_scribe = bool(frame.get("scribe"))
                     break
             else:
                 closed = True
@@ -462,6 +526,11 @@ async def stt(request):
                     vp_score["v"] = sig["v"]
             except Exception as e:
                 log("measure failed:", type(e).__name__, str(e)[:160])
+        # START THE SCRIBE BEFORE GOOGLE'S FINALS GO BACK, so the ElevenLabs call overlaps the flush
+        # instead of queueing behind it. This is the whole latency argument: the model costs 350ms, and it
+        # should be spent while something else is happening.
+        scribe_audio = bytes(heard) if want_scribe else b""
+        scribe_task = asyncio.create_task(scribe_turn(scribe_audio)) if scribe_audio else None
         heard = bytearray()
         # forward what Google made of it, then close the turn
         turn_deadline = time.time() + 12
@@ -504,6 +573,11 @@ async def stt(request):
                 break
         await say(counts.frame())
         await say({"t": "end"})
+        # THE TURN IS CLOSED BEFORE THE SCRIBE ANSWERS, so the ear's clock never waits on the scribe. The
+        # page settles the turn on {"t":"end"} exactly as before and takes the words when this lands.
+        if scribe_task is not None:
+            got = await scribe_task
+            await say({"t": "scribe", "reader": "scribe", "model": SCRIBE_MODEL, **got})
         if closed:
             break
     try:
