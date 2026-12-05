@@ -2,6 +2,16 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 516,
+   "at": "2026-12-05T19:10",
+   "file": "v516.html",
+   "title": "The town the recogniser was never told",
+   "summary": "His bubble is the reader verbatim and the relay wrote Dallstrom; the voice is the model's own sentence, which knows the town and spells it Dullstroom. Dullstroom added to the page vocabulary and the relay keyterms.",
+   "detail": [
+    "BUILD 516. 5 Dec 2026, 18:54: \"can you check for me why when my words get printed it reads dalstroon and when\n     the voice answers it gets corrected to dullstroom (which is correct by the way)\". The trace at 16:52:27 shows\n     the whole fault in one breath: the probe wrote \"Dalstroom\", the ear wrote \"dullstroom ... Dahlstrom\", and the\n     relay - which CARRIES the turn - wrote \"Dallstrom\", so that is what printed in his bubble. The model then\n     answered \"Dullstroom is a beautiful place, Boss\", because a language model knows the town and a recogniser\n     only knows what it was told. Same cure as Annalize: put the name on the list."
+   ]
+  },
+  {
    "n": 515,
    "at": "2026-12-05T19:00",
    "file": "v515.html",

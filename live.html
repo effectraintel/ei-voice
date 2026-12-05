@@ -978,8 +978,8 @@ function reciteActs(list) {
    20 assertions in test-mouth-502.mjs executing the real cut test and the real clause; 73 in test-whitelist-500.mjs still
    green. ROLLBACK: 501. */
 
-const BUILD = '2026-12-05T19:00';
-const BUILD_NO = 515;
+const BUILD = '2026-12-05T19:10';
+const BUILD_NO = 516;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -18562,6 +18562,13 @@ const PROBE_VOCAB = [
   'Stanger', 'KwaZulu-Natal', 'Zululand', 'Pietermaritzburg',
   /* where he has been, and the towns that have already been misheard */
   'Nieu-Bethesda', 'Nquthu', 'Bloemfontein', 'Kimberley', 'Pretoria', 'Johannesburg', 'Cape Town',
+  /* BUILD 516. 5 Dec 2026, 18:54: "can you check for me why when my words get printed it reads dalstroon and when
+     the voice answers it gets corrected to dullstroom (which is correct by the way)". The trace at 16:52:27 shows
+     the whole fault in one breath: the probe wrote "Dalstroom", the ear wrote "dullstroom ... Dahlstrom", and the
+     relay - which CARRIES the turn - wrote "Dallstrom", so that is what printed in his bubble. The model then
+     answered "Dullstroom is a beautiful place, Boss", because a language model knows the town and a recogniser
+     only knows what it was told. Same cure as Annalize: put the name on the list. */
+  'Dullstroom',
   /* his people */
   'Edwin van Zyl', 'Aletta van Zyl', 'Nadia van Zyl', 'Marinda van Zyl', 'Jacques Oosthuizen',
   'Pierre Oosthuizen', 'Carol Paterson', 'Kiara Govender', 'Liezl Pienaar', 'Georgie Schoeman',
