@@ -978,8 +978,8 @@ function reciteActs(list) {
    20 assertions in test-mouth-502.mjs executing the real cut test and the real clause; 73 in test-whitelist-500.mjs still
    green. ROLLBACK: 501. */
 
-const BUILD = '2026-12-05T18:30';
-const BUILD_NO = 510;
+const BUILD = '2026-12-05T18:45';
+const BUILD_NO = 511;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -12677,7 +12677,7 @@ function mouthTextFlush(all) {
   }
   out = String(out).trim();
   if (out.length < 2) return;
-  if (!mouthMaySound()) return;
+  if (!mouthMaySound()) { drawSpoken(out); return; }   // no voice on a typed or muted turn, so the words are shown
   /* BUILD 483. BUILD 332'S RULE SURVIVES THE LOSS OF THE AUDIO PATH. 18 Nov: after an act landed the mouth invented
      a question of its own and the guard corrected it aloud, so he heard a question and its withdrawal in one breath.
      That guard used to run on audio frames; the frames are discarded now, so it runs here or it is lost. */
@@ -12700,6 +12700,10 @@ function mouthTextFlush(all) {
       mouthHeldTries++;
       if (mouthHeldTimer) { try { clearTimeout(mouthHeldTimer); } catch (e) {} }
       mouthHeldTimer = setTimeout(() => { mouthHeldTimer = 0; try { mouthTextFlush(false); } catch (e) {} }, 300);
+    } else {
+      /* Nothing ever asked for these words, so no voice will ever say them: the screen says them rather than
+         letting them disappear. */
+      drawSpoken(out);
     }
     try {
       logLine('mouth.held', 'nothing has asked for words yet, so this waits: ' + out.slice(0, 110),
@@ -12708,7 +12712,9 @@ function mouthTextFlush(all) {
     return;
   }
   try { engineSpokeNow(); } catch (e) {}
-  ttsChain = ttsChain.then(() => sayWithVoice(out)).catch((e) => {
+  ttsChain = ttsChain.then(() => sayWithVoice(out, { draw: true })).catch((e) => {
+    /* The voice could not say it, so it is shown at once. A failed relay must cost the sound, never the words. */
+    drawSpoken(out);
     try {
       logLine('mouth.tts.failed', String((e && e.message) || e).slice(0, 160),
         { level: 'warn', target: 'mouth' });
@@ -12835,7 +12841,27 @@ function spokenForm(text) {
   return s.replace(/\s{2,}/g, ' ').trim();
 }
 
-async function sayWithVoice(line) {
+/* BUILD 511. THE SCREEN SHOWS WHAT THE VOICE SAID, WHEN IT SAYS IT.
+   Boss, 5 Dec 2026 18:25: "why is it that the words get printed first and then only after it is done the voice
+   speaks?" Measured on his own 16:20:08 turn: the model's first word reached the screen at 1049ms, the sentence was
+   complete at 2135ms, Chris was asked then, and the first sound came at 3064ms - so the text finished roughly a
+   second before he heard a word of it. He answered the choice put to him ("Yes that should me a huge difference as
+   it doesn't feel good"), so the words are no longer drawn at the model's writing pace. The model still streams into
+   the pump exactly as before; the DRAW now waits for the voice.
+   HOW IT IS TIED: the pump hands each finished sentence to the voice, and the draw happens at the buffer's real
+   start time inside playPcm, so a queued second sentence appears when its own sound begins rather than while the
+   first is still being spoken.
+   NOTHING IS EVER LOST IN SILENCE, which is the half that matters: a typed turn and a muted turn have no voice, so
+   the sentence is drawn at once; a sentence the voice fails to say is drawn by the catch; and a held sentence that
+   is finally given up is drawn rather than dropped. */
+function drawSpoken(text) {
+  try {
+    const t = String(text || '').trim();
+    if (t) appendLive('engine', t);
+  } catch (e) {}
+}
+
+async function sayWithVoice(line, opts) {
   /* BUILD 489. THE RELAY'S OWN TIME IS NOT THE PAGE'S TIME, AND ONLY THEIR DIFFERENCE CAN NAME THE 870ms.
      5 Dec 2026, 01:52: on Boss's turn 2 a HANDED line - no model, no pump - did not ask the voice until 870ms after
      the note, where the same path normally starts in about 20ms. Nothing in the model or the pump can explain that,
@@ -12883,7 +12909,8 @@ async function sayWithVoice(line) {
     const secs = (Number(d.bytes) || 0) / (rate * 2);
     try { mouthGreetingDue = false; replyAudible = true; heardAt = Date.now(); } catch (e) {}
     try { speaking = true; speakingAt = Date.now(); } catch (e) {}
-    playPcm(d.pcm_b64, 'audio/pcm;rate=' + rate);
+    playPcm(d.pcm_b64, 'audio/pcm;rate=' + rate,
+      (opts && opts.draw) ? () => drawSpoken(line) : null);
     if (secs > 0) {
       setTimeout(() => { try { if (speaking) speaking = false; } catch (e) {} }, Math.round(secs * 1000) + 250);
     }
@@ -16954,7 +16981,9 @@ function handleFrame(text) {
           }
         }
       } catch (e) {}
-      engineSpokeNow(); appendLive('engine', outText);
+      engineSpokeNow();
+      /* BUILD 511: the words are NOT drawn here any more. The pump hands them to the voice, and the screen draws
+         each sentence at the instant its sound begins. */
       /* BUILD 483. THE WORDS THE MODEL WROTE, SAID BY THE VOICE BOSS CHOSE. This is the only place the reply's
          words exist, so it is where they are handed to the pump; the guards have already run above, and the pump
          asks its own before anything is said. */
@@ -19029,7 +19058,7 @@ function flushFingerprint() {
   fpZc = 0; fpN = 0; fpSq = 0; fpParts = 0;
   fpPcm = []; fpPcmN = 0; fpF0 = []; fpVoiced = 0; fpWindows = 0;
 }
-function playPcm(b64, mime) {
+function playPcm(b64, mime, onAir) {
   /* BUILD 410. THIS IS THE ONLY PLACE A WORD IS HEARD. */
   /* BUILD 502. THE STAMP IS NOT THE LOG, AND CONFLATING THEM SHUT THE MOUTH MID-ANSWER.
      5 Dec 2026, 03:25:20 on 501: two lines were spoken at 03:25:12 and 03:25:13, and fourteen seconds later the door
@@ -19102,6 +19131,16 @@ function playPcm(b64, mime) {
   src.buffer = buf;
   src.connect(ctx.destination);
   src.start(playAt);
+  /* BUILD 511. THE MOMENT A SENTENCE IS ACTUALLY IN THE AIR, ON THE PAGE'S OWN CLOCK.
+     Buffers are queued with playAt, so a second sentence is scheduled while the first is still sounding. Anything
+     that wants to move in step with the voice has to be told the real start time of THIS buffer, not the moment its
+     audio arrived. */
+  if (typeof onAir === 'function') {
+    try {
+      const lead = Math.max(0, (playAt - ctx.currentTime) * 1000);
+      setTimeout(() => { try { onAir(); } catch (e) {} }, lead);
+    } catch (e) {}
+  }
   playAt += buf.duration;
   // When our own last syllable will be in the air, on the page's clock. The speaker and the
   // room keep sounding for a moment after that, and that tail is what the microphone was

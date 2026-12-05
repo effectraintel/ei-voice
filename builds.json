@@ -2,6 +2,16 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 511,
+   "at": "2026-12-05T18:45",
+   "file": "v511.html",
+   "title": "The screen speaks when the voice speaks",
+   "summary": "Words are no longer drawn at the model's writing pace: each sentence appears at the instant its own audio starts, so he reads it as Chris says it instead of a second ahead.",
+   "detail": [
+    "BUILD 511. THE SCREEN SHOWS WHAT THE VOICE SAID, WHEN IT SAYS IT.\n   Boss, 5 Dec 2026 18:25: \"why is it that the words get printed first and then only after it is done the voice\n   speaks?\" Measured on his own 16:20:08 turn: the model's first word reached the screen at 1049ms, the sentence was\n   complete at 2135ms, Chris was asked then, and the first sound came at 3064ms - so the text finished roughly a\n   second before he heard a word of it. He answered the choice put to him (\"Yes that should me a huge difference as\n   it doesn't feel good\"), so the words are no longer drawn at the model's writing pace. The model still streams into\n   the pump exactly as before; the DRAW now waits for the voice.\n   HOW IT IS TIED: the pump hands each finished sentence to the voice, and the draw happens at the buffer's real\n   start time inside playPcm, so a queued second sentence appears when its own sound begins rather than while the\n   first is still being spoken.\n   NOTHING IS EVER LOST IN SILENCE, which is the half that matters: a typed turn and a muted turn have no voice, so\n   the sentence is drawn at once; a sentence the voice fails to say is drawn by the catch; and a held sentence that\n   is finally given up is drawn rather than dropped."
+   ]
+  },
+  {
    "n": 510,
    "at": "2026-12-05T18:30",
    "file": "v510.html",
