@@ -2,6 +2,16 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 527,
+   "at": "2026-12-05T22:05",
+   "file": "v527.html",
+   "title": "the relay may not carry alone",
+   "summary": "one breath read three ways, no shared word, so neither reading is his",
+   "detail": [
+    "BUILD 527. THE AGREEMENT RULE NOW GUARDS THE CARRY ITSELF, NOT ONLY THE RESCUE.\n         Boss, 5 Dec 2026 21:55: \"Check where this came from: \\\"En ons het 'n tis\\\"\". At 19:53:49 one breath was read\n         three ways: the ear wrote \"can also just,\" at 0.77, the relay wrote \"En ons het 'n tis\", and the probe wrote\n         \"I'm all set to just\". Three readers, no shared word, so nobody heard him. The relay's Afrikaans went into his\n         bubble anyway, and the door then answered \"Boss, I heard you, and nothing came back on that one.\"\n         WHY 513 DID NOT STOP IT. relayMayCarry exists and does exactly this comparison, but it is only called from the\n         late-arrival path at the doubt site. This fast path, the one that carries every ordinary turn, took the relay's\n         words straight to heardSettle with no comparison at all. So the rule protected the rescue and left the front\n         door open, which is the same fault shape as 505 patching one of two copies.\n         THE CONDITION IS THE SAME ONE, NOT A NEW RULE: if the ear produced words and the relay shares not one word\n         with them, two independent recognisers of one utterance disagree, so neither is his and the ear carries. If\n         the ear produced NO words there is no disagreement to detect, only one reading, so the relay still carries -\n         an unsure ear is not an unheard man, which is 510's rule and it stands.\n         A refusal is visible in the trace as reader.carry.refused, with both readings, so a future mishearing is one\n         line to find rather than a hunt."
+   ]
+  },
+  {
    "n": 526,
    "at": "2026-12-05T21:40",
    "file": "v526.html",

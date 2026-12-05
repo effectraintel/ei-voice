@@ -979,8 +979,8 @@ function reciteActs(list) {
    20 assertions in test-mouth-502.mjs executing the real cut test and the real clause; 73 in test-whitelist-500.mjs still
    green. ROLLBACK: 501. */
 
-const BUILD = '2026-12-05T21:40';
-const BUILD_NO = 526;
+const BUILD = '2026-12-05T22:05';
+const BUILD_NO = 527;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -18686,6 +18686,31 @@ async function scribeTurn(earText, why) {
     scribeDone();
     if (f && f.ok && String(f.text || '').trim()) {
       const text = String(f.text).trim();
+      /* BUILD 527. THE AGREEMENT RULE NOW GUARDS THE CARRY ITSELF, NOT ONLY THE RESCUE.
+         Boss, 5 Dec 2026 21:55: "Check where this came from: \"En ons het 'n tis\"". At 19:53:49 one breath was read
+         three ways: the ear wrote "can also just," at 0.77, the relay wrote "En ons het 'n tis", and the probe wrote
+         "I'm all set to just". Three readers, no shared word, so nobody heard him. The relay's Afrikaans went into his
+         bubble anyway, and the door then answered "Boss, I heard you, and nothing came back on that one."
+         WHY 513 DID NOT STOP IT. relayMayCarry exists and does exactly this comparison, but it is only called from the
+         late-arrival path at the doubt site. This fast path, the one that carries every ordinary turn, took the relay's
+         words straight to heardSettle with no comparison at all. So the rule protected the rescue and left the front
+         door open, which is the same fault shape as 505 patching one of two copies.
+         THE CONDITION IS THE SAME ONE, NOT A NEW RULE: if the ear produced words and the relay shares not one word
+         with them, two independent recognisers of one utterance disagree, so neither is his and the ear carries. If
+         the ear produced NO words there is no disagreement to detect, only one reading, so the relay still carries -
+         an unsure ear is not an unheard man, which is 510's rule and it stands.
+         A refusal is visible in the trace as reader.carry.refused, with both readings, so a future mishearing is one
+         line to find rather than a hunt. */
+      const earWords = wordsForOverlap(earText);
+      const relWords = wordsForOverlap(text);
+      const disagrees = earWords.length > 0 && relWords.length > 0
+        && !relWords.some((w) => earWords.indexOf(w) >= 0);
+      if (disagrees) {
+        logLine('reader.carry.refused', 'the relay and the ear share no word, so neither is his and the ear carries'
+          + ' \u00b7 relay "' + text.slice(0, 80) + '" \u00b7 ear "' + String(earText || '').slice(0, 80) + '"',
+          { level: 'warn', target: 'hear', reader: 'scribe', via: 'relay' });
+        return heardSettle(earText, why);
+      }
       logLine('reader.carry', 'the relay carried the turn \u00b7 ' + (Date.now() - t0) + 'ms after the ear closed it'
         + ' \u00b7 ' + text.slice(0, 120),
         { level: 'info', target: 'hear', reader: 'scribe', via: 'relay', model_ms: f.model_ms });
