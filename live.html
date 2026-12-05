@@ -838,8 +838,44 @@ function reciteActs(list) {
 
    ROLLBACK: 497. */
 
-const BUILD = '2026-12-05T03:20';
-const BUILD_NO = 498;
+/* BUILD 499. THE DOOR HAD NO FACTS ABOUT HIM AT ALL, AND THE SONG GUARD SPOKE OVER HIM.
+   Boss's run on 498, 5 Dec 2026 01:10:56: "can you tell me about myself, Edwin van Zyl and Effectra?" The mouth
+   answered "The door is missing a step, and I cannot find information about you and Effectra", and then a song line
+   was spoken: "Nothing has been searched yet, Boss. Which song is it?" He pasted it back with "Song search popping
+   up :)" - the joke being that the door had gone looking for a song while he asked about himself.
+
+   FAULT ONE, AND IT WAS NOT THE LICENCE AT ALL. The trace reads:
+       01:10:34.782  call.ask   doorNowPack {}
+       01:10:35.287  call.fail  doorNowPack -> this door only opens from the EI pages
+   The facts pack was REFUSED at page open, so the brief fell back to its no-clock line and the mouth held NOTHING about
+   him - no facts, no clock, no people, no ventures. Asked about himself it said the only true thing available to it.
+   The cause: doorNowPack's ORIGINS list still named only effectraintel.github.io, knownforme.com and localhost, while
+   doorKeyAdmin and payRequestFromDoor were updated when the addresses moved and this one was MISSED. So since the door
+   moved to door.effectra.ai the pack has never once loaded, and a whole family of "the door is missing a step" answers
+   across this session were the mouth improvising around an empty brief.
+   FIXED at the deployed source and proved both ways: from door.effectra.ai the call now reaches the session check
+   ("the door is locked: no session") instead of the origin refusal, and from a stranger's origin it is still refused.
+   The list is now identical to doorKeyAdmin's, so the next address move cannot leave one function behind again.
+
+   FAULT TWO, THE SONG GUARD HUNTING. judgeClaim is the SONG rail's guard: the mouth says "cannot find", no rail call is
+   behind it, so the door corrected it with "Nothing has been searched yet, Boss. Which song is it?" That was written
+   when a "cannot find" could only mean a song had failed. It has no such monopoly now - the licence makes the mouth
+   refuse out loud - so any honest "I cannot find" was read as a song excuse and answered with a song line. The guard
+   now asks the only question that matters first, WAS A SONG IN PLAY, counting songDraft, songMaking(), songInFlight(),
+   a share stage off idle, a made share, or a rail ask inside two minutes. With none of those it records claim.notsong
+   and says nothing, which is also Boss's own 18 Nov rule that the door never hunts. A real song turn is untouched.
+
+   WHAT THIS DOES NOT FIX, stated plainly: the pack now arriving is the pack as it stands, and its content is what the
+   mouth will answer from. If it holds little about him, the door will answer little and say so honestly, which is the
+   next thing to look at rather than a fault in this build.
+
+   PROVED: 23 assertions in test-pack-origin-499.mjs, including that every origin the key admin allows is allowed here
+   and that the gate stands before the song line rather than after it.
+
+   ROLLBACK: 498 for the page. The pack origin fix is separate and reverting it alone restores the 403. */
+
+const BUILD = '2026-12-05T03:34';
+const BUILD_NO = 499;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -9159,6 +9195,34 @@ function judgeClaim() {
       logLine('claim.excused', 'calls=' + railCallsThisTurn + ' · answered ' + (Date.now() - railAnsweredAt)
         + 'ms ago · told ' + (Date.now() - railToldAt) + 'ms ago · searching=' + (doorSearching ? 'yes' : 'no')
         + ' · ' + t.slice(0, 60), { level: 'info', target: 'claim' });
+      return;
+    }
+    /* BUILD 499. A "CANNOT FIND" WITH NO SONG IN PLAY IS NOT THE SONG RAIL'S EXCUSE.
+       Boss's run on 498, 5 Dec 2026 01:11:03: he asked "can you tell me about myself, Edwin van Zyl and Effectra?",
+       the mouth answered "The door is missing a step, and I cannot find information about you and Effectra", and THIS
+       guard caught the words "cannot find", found no rail call behind them, and corrected him with "Nothing has been
+       searched yet, Boss. Which song is it?" - a song line spoken over a question about himself. He heard the song
+       line; the refusal stayed on the screen.
+       The guard is the SONG rail's, and it was written when a "cannot find" could only mean a song had failed. It has
+       no such monopoly now: the licence makes the mouth refuse out loud, and any honest "I cannot find" was being
+       read as a song excuse. So the guard now asks the only question that matters first - was a song in play at all -
+       and stays silent when none was. That is also the rule Boss set on 18 Nov, "the door never hunts": asking which
+       song on a question about himself is the door hunting.
+       What this does NOT change: a song turn behaves exactly as before, because every one of these signals is true
+       there. */
+    const songInPlay = (() => {
+      try {
+        if (songDraft && songDraft.at) return true;
+        if (songMaking() || songInFlight()) return true;
+        if (shareStage && shareStage !== 'idle') return true;
+        if (madeShare && madeShare.stage && madeShare.stage !== 'idle') return true;
+        if (awaitSong && Date.now() - awaitSong < 120000) return true;
+      } catch (e) {}
+      return false;
+    })();
+    if (!songInPlay) {
+      logLine('claim.notsong', 'a "cannot find" with no song in play is not a song-rail excuse, so no song line is '
+        + 'spoken and his own sentence stands \u00b7 ' + t.slice(0, 110), { level: 'info', target: 'no-rail-call' });
       return;
     }
     if (Date.now() - unbackedWarnedAt < 15000) return;    // one correction, not a chorus
