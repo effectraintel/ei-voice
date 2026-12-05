@@ -717,8 +717,58 @@ function reciteActs(list) {
 
    ROLLBACK: 494 is the pin. */
 
-const BUILD = '2026-12-05T02:44';
-const BUILD_NO = 495;
+/* BUILD 496. THE FIRST CONTROL OF THE CONTROL PLANE: THE LICENCE, ONE SUBJECT, AND IT IS HIM.
+   Boss, 5 Dec 2026, 02:55: "the controls we are going to build is the same controls that we will use in knownforme...
+   that is the control plane in motion and this is the first part of it... So for now I want to control what can be
+   searched and invented. In the answer is simple only one, information on me edwin van zyl"
+
+   WHY HE IS RIGHT THAT IT IS THE CONTROL PLANE. Known For Me's parked question was "what does the world hold about
+   me" - the mirror. A mirror has a subject by definition, and the subject is the member. So the licence that bounds the
+   door's searching and inventing is the same licence a mirror needs. He recognised the first control because he had
+   already designed its second use.
+
+   WHAT IT GOVERNS. The two powers that have no record behind them: what may be SEARCHED, and what may be INVENTED. It
+   deliberately leaves ACTS alone, because an act is already governed by the register and the warrant gate, and a
+   licence that could veto an act would be a second decider on the one thing the door decides properly. He said
+   "searched and invented" and that boundary is honoured exactly.
+
+   THE TWO HALVES ARE NOT EQUALLY STRONG, AND SAYING SO IS THE POINT.
+   - SEARCH IS FENCED MECHANICALLY. The page reads the queries that were actually run (groundingMetadata.
+     webSearchQueries) and a query outside the subject is discarded before any of it is used: no worldGrounding, no
+     shelfFromGrounding, no "looked". Logged as licence.search.refused, or licence.search.allowed. A model cannot argue
+     with a check on the words it sent to the search.
+   - INVENTION IS BOUND BY THE BRIEF, and a brief is words. The clause outranks the rest and forbids answering an
+     out-of-subject question from memory, offering a title, a name, a fact or an opinion about it. It is the strongest
+     instrument available for composed speech and it is NOT a fence. What makes it measurable is that the door already
+     reports a line that does not answer its note (mouth.not.owed, mouth.diverged), so whether the licence holds is read
+     from the trace rather than assumed.
+
+   THE VOCABULARY IS HIS RECORD, NOT A LIST I TYPED. His name, plus the proper nouns the facts pack already holds for
+   him, minus function and role words. If the pack is empty the licence knows only his name and refuses everything else,
+   which is the safe direction to fail.
+
+   THE FALSE SENTENCE IT REMOVES. The remark note told the mouth "No tool is available to you this turn and you may not
+   call one", which was untrue: googleSearch and the Known For Me declarations are bound at the SESSION. Boss caught the
+   consequence at 00:44 himself, asking "did you search the web for that?" and getting a recital instead of an answer.
+   The note now says what is true and narrower: he may look, and what he may look for is one man.
+
+   TWO FAULTS CAUGHT BEFORE PUBLISH, BOTH MINE, BOTH BY TEST. (1) 'effectra' was in the stop list, so the licence
+   refused a search about "Effectra Intelligence funding" - his own venture, the most his thing there is. A word is
+   stopped when it is a function or a role, never when it is his; 'intelligence' stays stopped because it is an ordinary
+   noun that would otherwise licence "artificial intelligence news". (2) test-declaration-stands asserted the very
+   sentence this build removes, because it pinned a shape rather than a truth; it now pins the correction, that the lie
+   stays gone and the licence is carried instead. That is the third shape-pinned assertion to go red today and the
+   lesson is the same each time: assert the behaviour, never the wording that happened to implement it.
+
+   PROVED: 39 assertions in test-licence-496.mjs execute the real licenceVocabulary and licenceAllows - his name
+   allowed, a film refused, an empty query refused, a person and a place and a venture from the pack allowed, the fence
+   refusing a turn that ran one good query and one bad, the refused branch setting none of the three things that make
+   grounding real, the licence never consulted in the act dispatch, and the false sentence gone from the code.
+
+   ROLLBACK: 495 is the pin. */
+
+const BUILD = '2026-12-05T03:05';
+const BUILD_NO = 496;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -2253,9 +2303,15 @@ function talkTurn(heard) {
         { level: dv.verdict === 'doubted' ? 'warn' : 'info', target: 'know' });
     } catch (e) {}
   }
+  /* BUILD 496. THE FALSE SENTENCE IS GONE. It said "no tool is available to you this turn and you may not call one",
+     and it was untrue: googleSearch and the Known For Me declarations are bound at the SESSION, so they are there on
+     every turn and a sentence in a note cannot unbind them. Boss caught the consequence himself on 5 Dec at 00:44,
+     when he asked "did you search the web for that?" and the door could not answer. The truth is narrower, and it is
+     the licence: he may look, and what he may look for is one man. */
   return doorNote('He said, in his own words: ' + said + '. That is a remark he made to you, not a request '
     + 'for anything. Reply to what he said, in one or two short sentences, in your own words.' + standing
-    + ' No tool is available to you this turn and you may not call one.', true);
+    + ' Your licence is one subject and it is him, as the standing brief says: if what he raised sits outside it, say'
+    + ' so in one short line and do not answer it from memory.', true);
 }
 
 function doorTurn(heard) {
@@ -2582,6 +2638,78 @@ const NO_CLAIM = 'You cannot send, post or deliver anything by talking. A send e
   + 'sharing tool: if you have not called it in this turn and read its answer, nothing has been sent, and you must '
   + 'not say it has, or that it is on its way, or that he should look for it. Never fill a silence with a claim. '
   + 'If he has not answered the question you asked, ask it again in fewer words. ';
+
+/* BUILD 496. THE LICENCE: ONE SUBJECT, AND THE SUBJECT IS HIM.
+   Boss, 5 Dec 2026, 02:55: "the controls we are going to build is the same controls that we will use in knownforme...
+   that is the control plane in motion and this is the first part of it... So for now I want to control what can be
+   searched and invented. In the answer is simple only one, information on me edwin van zyl"
+
+   WHY THIS IS THE RIGHT FIRST CONTROL, in his own framing. Known For Me's parked question was "what does the world hold
+   about me" - the mirror. A mirror has a subject by definition, and the subject is the member. So the licence that
+   bounds the door's searching and inventing is the same licence a mirror needs, which is why he recognised it as the
+   control plane starting rather than a patch on one page.
+
+   WHAT IT GOVERNS, AND WHAT IT DELIBERATELY DOES NOT. He said "what can be searched and invented". So this bounds the
+   two powers that have no record behind them, and it leaves ACTS ALONE: an act is still governed by the register and
+   the warrant gate, which are older and stricter. A licence that also claimed to govern acts would be a second decider
+   on the one thing the door already decides properly.
+
+   TWO HALVES, AND THEY ARE NOT EQUALLY STRONG. Say so plainly rather than letting them look alike:
+   - THE SEARCH IS FENCED MECHANICALLY. The page sees the queries that were actually run (groundingMetadata.
+     webSearchQueries), and a query outside the subject is discarded before any of it is used: no grounding, no shelf
+     card, no "looked". That is a fence on an event, not an interpretation of his words.
+   - THE INVENTION IS BOUND BY THE BRIEF, and a brief is words. It is the strongest thing available for composed
+     speech, and it is NOT a fence. What makes it checkable is that the door already reports when a line does not
+     answer the note it was given (mouth.not.owed, mouth.diverged), so the licence's effect is measurable in the trace
+     rather than assumed. Saying this out loud is the difference between a control and a claim.
+
+   THE VOCABULARY IS HIS RECORD, NOT MY IMAGINATION. His name, plus the proper nouns the facts pack already holds for
+   him. Nothing about his life is typed here; if the pack holds it, the licence knows it, and if the pack is empty the
+   licence knows only his name and refuses more. */
+const LICENCE_SUBJECT = 'Edwin van Zyl';
+const LICENCE_CLAUSE = '\n\nTHE LICENCE, and it outranks every other instruction about what to say:\n'
+  + 'You have exactly one subject, and it is ' + LICENCE_SUBJECT + ', the man you are speaking to. You may look up '
+  + 'and you may speak about him and what is his: his ventures, his properties, his music, his people, his town, his '
+  + 'day, his work, and anything he has told you.\n'
+  + 'You may not answer anything else. If he asks about something outside that one subject, say in one short line '
+  + 'that it sits outside what you are licensed for and that you only speak about him. Do not answer such a question '
+  + 'from memory, do not offer a title, a name, a fact or an opinion about it, and never present a recalled thing as '
+  + 'something you know.\n'
+  + 'A search is only ever about him. A search about anything else is thrown away before it reaches you, so a fact '
+  + 'you did not look up and that is not about him is not yours to say.\n'
+  + 'Never claim a tool is unavailable to you. What is true is narrower and more useful: you may look, and what you '
+  + 'may look for is him.';
+/* The facts pack, kept so the licence's vocabulary is his record rather than a list someone typed. */
+let packText = '';
+const LICENCE_STOP = new Set(('the a an and or but if when then that this these those it its is are was were be been '
+  + 'you your he him his she her they them we us our i me my not no never always only say says said do does did can '
+  + 'may must will would should about from with into over under than there here what which who whom how why where '
+  /* BUILD 496, found by test-licence-496.mjs BEFORE publish: 'effectra' was in this stop list, so the licence refused a
+     search about "Effectra Intelligence funding" - his own venture, which is the most his thing there is. The rule the
+     list must keep is narrower than "words that appear a lot": a word is stopped when it is a FUNCTION or a ROLE, never
+     when it is his. So 'effectra' is out of the list and stays a licence term, while 'intelligence' stays stopped
+     because it is an ordinary noun that would otherwise licence "artificial intelligence news". */
+  + 'boss door intelligence engine session clock date time today now one two three first last new old same '
+  + 'more most less least any all some each every other another such own very just also again still yet').split(' '));
+function licenceVocabulary() {
+  const terms = ['edwin', 'van zyl'];
+  try {
+    const caps = String(packText || '').match(/\b[A-Z][a-zA-Z'\u2019-]{2,}\b/g) || [];
+    for (const w of caps) {
+      const t = String(w).toLowerCase();
+      if (t.length < 3 || LICENCE_STOP.has(t)) continue;
+      if (terms.indexOf(t) < 0) terms.push(t);
+    }
+  } catch (e) {}
+  return terms;
+}
+/* A query is allowed only if it names him or something the pack already holds for him. An empty query is not a
+   question about him, so it is refused rather than waved through. */
+function licenceAllows(query) {
+  const q = String(query || '').toLowerCase().trim();
+  if (!q) return false;
+  return licenceVocabulary().some((t) => q.indexOf(t) >= 0);
+}
 
 const BRIEF = NO_CLAIM + ONE_LINE +
   'You are Effectra, the Effectra Intelligence engine, speaking aloud to Edwin, your owner. When you look something up, say where you got it and keep to what that source actually says; if the sources do not settle it, say you cannot confirm it rather than picking an answer. Never guess a result, a score, a price or a date and present it as fact. Never say that anything is on his shelf, and never mention a shelf at all: what he looks up is held and he taps a button himself if he wants to keep it. ' +
@@ -5001,8 +5129,10 @@ async function openDoor() {
     // say so rather than letting the model guess at the clock.
     let brief = BRIEF + SONG_SCRIPT + MANNERS + GUESS_BRIEF + sittingHandover();
     const np = await nowPack;
-    if (np && np.text) brief = BRIEF + '\n\n' + np.text + MANNERS;
-    else brief = BRIEF + '\n\n(The clock is unavailable on this door right now. If asked the time or the date, say you cannot see it.)' + MANNERS;
+    /* BUILD 496. The pack is also the licence's vocabulary, so it is kept where the fence can read it. */
+    if (np && np.text) { packText = String(np.text); }
+    if (np && np.text) brief = BRIEF + LICENCE_CLAUSE + '\n\n' + np.text + MANNERS;
+    else brief = BRIEF + LICENCE_CLAUSE + '\n\n(The clock is unavailable on this door right now. If asked the time or the date, say you cannot see it.)' + MANNERS;
 
     stage('opening the voice');
     await micWarm;
@@ -16131,12 +16261,25 @@ function handleFrame(text) {
   // claim we can back with the metadata that produced it.
   const gm = sc.groundingMetadata;
   if (gm) {
-    worldGrounding = true;
-    shelfFromGrounding(gm);
-    const src = (gm.webSearchQueries || []).length
-      ? gm.webSearchQueries.join(' · ')
-      : ((gm.groundingChunks || []).length + ' sources');
-    looked = src;
+    /* BUILD 496. THE LICENCE FENCES THE SEARCH ITSELF, on the queries that were actually run.
+       A query outside the one subject is thrown away before anything of it is used: no grounding flag, no shelf card,
+       no "looked". This is the half of the licence that is mechanical, so it is the half that can be proved - a model
+       cannot argue with a check on the words it sent to the search. */
+    const ranQueries = (gm.webSearchQueries || []).map((x) => String(x || ''));
+    const outside = ranQueries.filter((q) => !licenceAllows(q));
+    if (outside.length) {
+      logLine('licence.search.refused', 'a search outside the one subject was discarded and none of it was used · '
+        + outside.join(' · ').slice(0, 150), { level: 'warn', target: 'licence' });
+    } else {
+      worldGrounding = true;
+      shelfFromGrounding(gm);
+      const src = ranQueries.length
+        ? ranQueries.join(' · ')
+        : ((gm.groundingChunks || []).length + ' sources');
+      looked = src;
+      logLine('licence.search.allowed', 'the search was about him, so it stands · ' + String(src).slice(0, 120),
+        { level: 'info', target: 'licence' });
+    }
   }
 
   if (sc.inputTranscription && sc.inputTranscription.text) {

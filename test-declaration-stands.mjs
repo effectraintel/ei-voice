@@ -94,7 +94,13 @@ check('it still asks for a reply to what he said', /Reply to what he said/i.test
 
 /* ---- 4. NOTHING ELSE MOVED --------------------------------------------------- */
 check('the route is still held on a talk turn', /turnRoute\s*=\s*'talk'/.test(talkBody), talkBody);
-check('no tool is still reachable on a talk turn', /No tool is available to you this turn/i.test(noteText), noteText.slice(0, 400));
+/* REVERSED ON PURPOSE, 5 Dec 2026, BUILD 496. This used to assert that the note said "No tool is available to you this
+   turn and you may not call one" - and that sentence was UNTRUE. googleSearch and the Known For Me declarations are
+   bound at the session, so they are callable on every turn and a sentence cannot unbind them. Boss caught the
+   consequence himself at 00:44 when he asked "did you search the web for that?" and the door could not answer. The
+   assertion now pins the correction: the lie must stay gone, and the licence must be what the mouth is told instead. */
+check('the false no-tool claim stays gone', !/No tool is available to you this turn/i.test(noteText), noteText.slice(0, 400));
+check('and the licence is what the note carries instead', /licence is one subject and it is him/i.test(noteText), noteText.slice(0, 400));
 check('the remark note no longer carries the routing verdict', !/NOTHING IS TO BE DONE/.test(talkBody), talkBody);
 check('the declaration is not itself altered: build 435 still speaks it', /decl \|\| pointer/.test(declPath), declPath);
 
