@@ -978,8 +978,8 @@ function reciteActs(list) {
    20 assertions in test-mouth-502.mjs executing the real cut test and the real clause; 73 in test-whitelist-500.mjs still
    green. ROLLBACK: 501. */
 
-const BUILD = '2026-12-05T09:57';
-const BUILD_NO = 503;
+const BUILD = '2026-12-05T10:30';
+const BUILD_NO = 504;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -2959,10 +2959,20 @@ const LICENCE_CLAUSE = '\n\nTHE LICENCE, and it outranks every other instruction
   + 'you hold about him is what his own site, www.edwinvanzyl.com, declares - it is in front of you, and it is yours to '
   + 'answer from fully and freely. When he asks about himself, answer him from it. That is the one thing you are here '
   + 'for, and the licence is never a reason to refuse him.\n'
-  + 'Anything the site does not carry, you do not know. If he asks about something outside it, say in one short line '
-  + 'that his site does not carry that, so it is not yours to answer. That line is for something outside the site and '
-  + 'for nothing else: never say it when he asked about something the site does carry, and never use it to explain a '
-  + 'fault.\n'
+  + 'THE SITE IS A RECORD ABOUT HIM. IT IS NOT YOUR KNOWLEDGE OF THE WORLD, AND IT IS NEVER AN ANSWER BY ITSELF. '
+  + 'Boss, 5 Dec 2026 12:07, after a full sitting on 503: "it seems to go to my personal site information for '
+  + 'everything now, travel etc... so it is hunting, but ends at my personal site". He was talking about his own '
+  + 'credit card and travel plans, and the door answered "Your site mentions building ventures and making music, but '
+  + 'nothing about credit facilities" - reciting the record at a man who was talking to it. The clause above says the '
+  + 'site is what you hold ABOUT HIM, and that is all it means: it answers a question about him and nothing else. So '
+  + 'never recite it, never list what it mentions, and never tell him what his site does or does not carry unless he '
+  + 'has asked you what it carries. When he is talking rather than asking about himself - a remark, a plan, a '
+  + 'correction, a figure he says himself, a joke - answer him as yourself, in your own words, and leave the site out '
+  + 'of it entirely. A recital is not an answer, it is a man being read his own file.\n'
+  + 'ABOUT HIM, anything the site does not carry you do not know, and if he asks you for it, say in one short line '
+  + 'that his site does not carry that. That line is for a question about HIM and for nothing else: never say it when '
+  + 'he asked about something the site does carry, never say it when he was not asking about himself at all, and '
+  + 'never use it to explain a fault.\n'
   + 'Never present a recalled thing as something you know. Never claim a tool is unavailable to you, and never say you '
   + 'cannot look something up: you can. But looking is fenced to the site as well. A search may only be about something '
   + 'the site declares, and a query carrying any word the site does not use is thrown away before it reaches you. So '
@@ -17737,6 +17747,8 @@ function earOpen() {
           String(f.text || f.why || '') + ' \u00b7 ' + (f.model_ms || '?') + 'ms in the relay',
           { level: f.ok ? 'info' : 'warn', target: 'hear', reader: isLive ? 'live' : 'scribe', ok: !!f.ok,
             model_ms: f.model_ms, bytes: f.bytes, secs: f.secs, frames: f.frames, why: f.why });
+        /* BUILD 504. HELD EVEN WHEN NOTHING IS WAITING ON IT, because the ear may lose this hearing in a moment. */
+        if (f.ok && String(f.text || '').trim()) { relayWords = String(f.text).trim(); relayWordsAt = Date.now(); }
         if (arm && arm.resolve) arm.resolve(f);
         return;
       }
@@ -17946,6 +17958,15 @@ let scribeChunks = [], scribeOn = false, scribeBytes = 0;
    The page then asks with a flag on the end frame and sends no audio at all. */
 let relayScribe = false;      // set only by the relay's own opening frame
 let relayScribeArm = null;    // {p, resolve} for the turn that asked; null when nothing asked
+/* BUILD 504. THE RELAY'S OWN WORDS, KEPT EVEN WHEN NOTHING ASKED FOR THEM.
+   Boss, 5 Dec 2026 12:07: "There was a couple of awkward silences". Three of his breaths in one sitting came back
+   from the ear with NOTHING while the relay beside it had heard him perfectly: 12:00:54 "Hey, ja, nee, sure. Ja, I'm
+   not doing anything in the credit facilities...", 12:01:03, 12:03:45. The relay's frame arrived 245ms AFTER the ear
+   had already decided he had said nothing, and with the reader on "ear" the page never asked for it - it only logged
+   it. So the words existed, the door had them, and it said nothing. This holds the relay's reading of the turn it is
+   already carrying, so a hearing the ear loses can still be recovered. */
+let relayWords = '';          // the relay's words for the turn it was holding
+let relayWordsAt = 0;         // when they arrived, so an older reading can never be used for a newer breath
 
 function armRelayScribe() {
   /* BUILD 477. The live reader rides the same arm, because the page waits for its words the same way: the
@@ -18538,6 +18559,26 @@ function earFinish(why) {
     }
     logLine('ear.empty.quiet', 'a voice came through and no words came back, so nothing is said',
       { level: 'warn', target: 'hear' });
+    /* BUILD 504. BEFORE THE DOOR GIVES UP ON HIM, IT ASKS THE READER BESIDE IT.
+       The ear said nothing and the relay heard a voice, so the words are already being made from audio the relay is
+       holding. They land a quarter of a second later, which is why every one of these turns was lost: the door decided
+       in the same instant the ear did. So it waits 700ms for a reading that arrived AFTER this decision - an older
+       reading can never be used, because the stamp has to be newer than the moment of giving up - and if one comes it
+       carries the turn exactly as a relay-carried turn always has. If none comes, nothing changes and nothing is said,
+       which is what happened before. */
+    const gaveUpAt = Date.now();
+    setTimeout(() => {
+      try {
+        if (!relayWords || relayWordsAt <= gaveUpAt) return;
+        const t = relayWords;
+        relayWords = ''; relayWordsAt = 0;
+        logLine('ear.empty.relay', 'the ear returned nothing and the relay had his words, so the relay carries the '
+          + 'turn \u00b7 ' + t.slice(0, 120), { level: 'info', target: 'hear', reader: 'relay' });
+        return heardSettle(t, 'the relay carried a hearing the ear lost');
+      } catch (e) {
+        logLine('ear.empty.relay.fail', String((e && e.message) || e).slice(0, 120), { level: 'warn', target: 'hear' });
+      }
+    }, 700);
     return;
   }
   logLine('ear.turn', why + ' \u00b7 ' + text.slice(0, 200), { level: 'info', target: 'hear' });
