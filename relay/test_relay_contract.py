@@ -347,7 +347,14 @@ class _AliveReq:
 
 
 _alive = json.loads(asyncio.run(relay.alive(_AliveReq())).text)
-ok("the revision names itself", _alive.get("build") == "480", str(_alive.get("build")))
+# BUILD 507. THIS ASSERTED A FROZEN NUMBER ("480") AND SO FAILED ON EVERY LATER BUMP, which is a test measuring the
+# calendar rather than the contract. The contract is that /alive names the revision THIS CODE is, so it is asked of
+# the module instead of being written down twice.
+ok("the revision names itself", _alive.get("build") == relay.BUILD, str(_alive.get("build")))
+ok("it publishes the pace it speaks at", _alive.get("tts_speed") == relay.TTS_SPEED, str(_alive.get("tts_speed")))
+ok("it publishes the length it will accept", _alive.get("tts_max_chars") == relay.TTS_MAX_CHARS,
+   str(_alive.get("tts_max_chars")))
+ok("the pace is the one Boss asked for, not the default", abs(relay.TTS_SPEED - 0.9) < 1e-9, str(relay.TTS_SPEED))
 ok("the response carries the live reader", "live" in _alive)
 ok("it names the live model", _alive.get("live_model") == relay.LIVE_MODEL, str(_alive.get("live_model")))
 ok("it counts the keyterms it will send", _alive.get("live_keyterms") == len(relay.KEYTERMS),

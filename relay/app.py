@@ -96,7 +96,7 @@ SCRIBE_TIMEOUT = float(os.environ.get("SCRIBE_TIMEOUT", "25"))
 #    it costs nothing.
 # The relay's OWN revision counter, not the page's, and digits only: a deploy must be provable from
 # outside, and the suite pins the mechanism rather than a digit so a letter suffix would defeat it.
-BUILD = "484"
+BUILD = "507"
 
 # BUILD 476. THE LEG PROBE. The scribe call is made from here, in Johannesburg, and the function that
 # used to make it measured 288-577ms for the same model. A bare GET from here to their API alone is
@@ -379,7 +379,11 @@ async def tts(request):
     voice = str((body or {}).get("voice") or TTS_VOICE)
     model = str((body or {}).get("model") or TTS_MODEL)
     url = "https://api.elevenlabs.io/v1/text-to-speech/%s/stream?output_format=%s" % (voice, TTS_FORMAT)
-    payload = json.dumps({"text": text, "model_id": model}).encode()
+    # BUILD 507. The settings are sent with every line, and speed is the only one: stability, similarity and style
+    # are left at the model's own defaults because Boss chose this voice for how it already sounds, and moving them
+    # would change the voice he picked rather than the pace he asked for.
+    payload = json.dumps({"text": text, "model_id": model,
+                          "voice_settings": {"speed": TTS_SPEED}}).encode()
     t0 = time.time()
     ttfb = None
     chunks = []
@@ -502,6 +506,10 @@ async def alive(request):
         "tts_voice": TTS_VOICE if ELEVENLABS_KEY else None,
         "tts_model": TTS_MODEL if ELEVENLABS_KEY else None,
         "tts_format": TTS_FORMAT,
+        # BUILD 507: the pace, published for the same reason as the voice above it. A deploy that did not land
+        # would otherwise look identical from outside.
+        "tts_speed": TTS_SPEED if ELEVENLABS_KEY else None,
+        "tts_max_chars": TTS_MAX_CHARS,
         "counts": True,
     })
 
@@ -673,7 +681,21 @@ TTS_MODEL = os.environ.get("TTS_MODEL", "eleven_flash_v2_5")
 # the rate handling and the accent capture with nothing changed on that side.
 TTS_FORMAT = os.environ.get("TTS_FORMAT", "pcm_24000")
 TTS_RATE = int(TTS_FORMAT.rsplit("_", 1)[-1]) if TTS_FORMAT.startswith("pcm") else 24000
-TTS_MAX_CHARS = 600
+# BUILD 507. THE VOICE IS SLOWED, AND IT IS SLOWED HERE BECAUSE ONLY HERE CAN IT BE.
+# Boss, 5 Dec 2026 12:36: "When the voice starts reading numbers it sound like he is rushing and almost like he have
+# couple of drinks in... like slightly drunk person speaking." Measured against ElevenLabs with his own voice: the
+# money line takes 12.2s as digits and 15.4s as words, so digits alone are read about 21% fast. Page 507 hands the
+# voice words instead of digits; this setting is the other half of his instruction ("Slower with words so both B and
+# C"). It is here and not on the page for the same reason the key is: a static page cannot hold a secret, and speed
+# is a synthesis setting, not something a caller should be able to push around.
+# ElevenLabs' own scale is 0.7-1.2 with 1.0 the default. 0.9 measured 14.07s on the money line against 12.17s at
+# 1.0, and the pitch is preserved because it is a time stretch, not a resample. Env-overridable so Boss can move it
+# without a code edit: --update-env-vars TTS_SPEED=0.85.
+TTS_SPEED = float(os.environ.get("TTS_SPEED", "0.9"))
+# 600 was the limit while every line was sent as written. A spoken form is longer than its digits - the money line
+# goes from 149 characters to 310 - so the ceiling moves with it, and page 507 keeps its own spoken form under 580
+# so nothing is ever refused for length.
+TTS_MAX_CHARS = int(os.environ.get("TTS_MAX_CHARS", "1200"))
 
 # The name list is the whole reason realtime is usable. Kept beside the ear's phrase list but deliberately
 # NOT the same thing: PHRASES biases Google's decoder toward what he says, while these are the proper nouns
