@@ -80,7 +80,12 @@ const earFeedBody = (src.match(/function earFeed\(data, rms, ours\) \{[\s\S]*?\n
 console.log('\nTHE THIRD ROUTE · a transcriber that may never answer\n');
 check('the probe opener exists', probeBody.length > 0);
 check('the probe opens its own socket', /new WebSocket\(p\.ws/.test(probeBody));
-check('the probe asks for input transcription', /inputAudioTranscription: \{\}/.test(probeBody));
+/* 491: this used to assert the empty object, which WAS the fault. An empty inputAudioTranscription means the reader
+   that carries every turn has no bias at all, and on Boss's 00:05:32 turn it wrote "Valletta" for "Ballito". The
+   assertion now requires the field AND the vocabulary inside it. */
+check('the probe asks for input transcription', /inputAudioTranscription:\s*\{/.test(probeBody));
+check('and it is no longer empty', !/inputAudioTranscription:\s*\{\s*\}/.test(probeBody));
+check('it carries the words the estate actually says', /customVocabulary:\s*PROBE_VOCAB/.test(probeBody));
 check('the probe cannot decide a turn: activity detection disabled',
   /automaticActivityDetection: \{ disabled: true \}/.test(probeBody));
 check('the probe is given a start boundary', /activityStart/.test(probePcmBody));
