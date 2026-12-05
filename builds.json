@@ -2,6 +2,14 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 524,
+   "at": "2026-12-05T21:04",
+   "file": "v524.html",
+   "title": "A fence is not the end of the answer",
+   "summary": "When a lookup returns nothing the door may read, it now answers from its own settled knowledge instead of stopping at the fence and calling it a missing step.",
+   "detail": []
+  },
+  {
    "n": 523,
    "at": "2026-12-05T20:52",
    "file": "v523.html",
