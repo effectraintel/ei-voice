@@ -805,8 +805,41 @@ function reciteActs(list) {
    ROLLBACK: 496 is the pin. The route change is separate and is proved above; reverting it alone restores the
    over-refusal without touching this page. */
 
-const BUILD = '2026-12-05T03:14';
-const BUILD_NO = 497;
+/* BUILD 498. IT IS ALLOWED TO LOOK, AND IT DID NOT KNOW.
+   Boss, 5 Dec 2026 03:08, running 497: "Well it didn't go to my website or googled me if that is what you mean, but it
+   did tell me it is me." He was right on both counts, and the trace is worse than he knew: across the whole session
+   ZERO licence.search lines fired, and at 01:06:15 he said "just go and find my bio, etwinvanzyl.com, and tell me more
+   about myself" - a lookup squarely inside the licence he had just set - and the door answered "The door is missing a
+   step, but I can't look that up for you right now, Boss. I only speak about you from what I already hold." It said a
+   version of that three times.
+
+   THE CAUSE WAS THE NOTE, AND IT WAS MINE. The remark note told the mouth "that is a remark he made to you, not a
+   request for anything", and the mouth read that as: do not reach for anything, including the search. The standing
+   brief already said "you may look", and the note won, because the note is what arrives with his words on the turn he
+   actually asked. Two instruments disagreeing is not a safeguard; it is a coin toss the closer one always wins.
+
+   SO THE GUARD IS SPLIT, NOT WEAKENED, and the distinction is the whole build. "A remark rather than an instruction to
+   change anything of his" keeps every act shut, which is the guard 493 needed and which must never soften. A LOOKUP IS
+   NAMED AS PERMITTED, because a lookup changes nothing: it reads the open web about him and writes nothing. The
+   closing sentence names the four things it may never do (change, send, pay, record), so nothing is left to inference.
+
+   THE FENCE ALSO LEARNED THAT A DOMAIN HAS NO SPACES. He said "etwinvanzyl.com" - the ear dropped the d, which is a
+   reader fault and not this one - but it exposed a real gap: comparing raw strings meant "van zyl" could never match
+   "vanzyl", so a site, a handle or a hyphenated name would be refused while being plainly his. Both sides are now
+   stripped to letters and digits. This only WIDENS the match inside his own name and record, so it cannot licence a
+   subject that was outside before, and the film and Antarctica cases still refuse.
+
+   20 assertions in test-licence-498.mjs, and the note assertions EXECUTE the page's own note expression rather than
+   slicing its source, because the last two faults today were tests pinned to a shape instead of a behaviour.
+
+   WHAT IS NOT YET PROVED, stated plainly: no live voice turn has been run on this. The search is expected to fire as
+   licence.search.allowed now, and if the mouth still refuses to look, the next thing to examine is whether googleSearch
+   is genuinely reachable on a talk turn at all, which is the question 496 raised and could not settle.
+
+   ROLLBACK: 497. */
+
+const BUILD = '2026-12-05T03:20';
+const BUILD_NO = 498;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -2346,10 +2379,25 @@ function talkTurn(heard) {
      every turn and a sentence in a note cannot unbind them. Boss caught the consequence himself on 5 Dec at 00:44,
      when he asked "did you search the web for that?" and the door could not answer. The truth is narrower, and it is
      the licence: he may look, and what he may look for is one man. */
-  return doorNote('He said, in his own words: ' + said + '. That is a remark he made to you, not a request '
-    + 'for anything. Reply to what he said, in one or two short sentences, in your own words.' + standing
+  /* BUILD 498. A LOOKUP IS NOT AN ACT, AND THE GUARD WAS FORBIDDING BOTH.
+     Boss, 5 Dec 2026 03:08, running 497: "Well it didn't go to my website or googled me if that is what you mean, but it
+     did tell me it is me." The trace agrees and it is worse than he knew: ZERO licence.search lines fired in the whole
+     session, and at 01:06:15 he said "just go and find my bio, etwinvanzyl.com, and tell me more about myself" - a
+     lookup squarely inside the licence - and the door answered "The door is missing a step, but I can't look that up
+     for you right now, Boss. I only speak about you from what I already hold." Twice more it said the same.
+     THE CAUSE IS THIS NOTE. It told the mouth "that is a remark he made to you, not a request for anything", and the
+     mouth read that as: do not reach for anything, including the search. The brief said the opposite ("you may look")
+     and the note won, because the note is what arrives with his words.
+     SO THE GUARD IS SPLIT, NOT WEAKENED. "Not a request to CHANGE anything of his" keeps every act shut, which is the
+     guard 493 needed. A lookup is named as permitted, because it changes nothing: it reads the open web about him.
+     What it may never do is change, send, pay or record, and that sentence stays whole. */
+  return doorNote('He said, in his own words: ' + said + '. That is a remark he made to you rather than an '
+    + 'instruction to change anything of his. Reply to what he said, in one or two short sentences, in your own '
+    + 'words.' + standing
     + ' Your licence is one subject and it is him, as the standing brief says: if what he raised is about him, answer'
-    + ' it from what you hold; if it sits outside him, say so in one short line and do not answer it from memory.', true);
+    + ' it from what you hold, and if he asked you to find something about himself, look it up and answer from what'
+    + ' you find. If it sits outside him, say so in one short line and do not answer it from memory.'
+    + ' You may look, because looking changes nothing; you may not change, send, pay or record anything of his.', true);
 }
 
 function doorTurn(heard) {
@@ -2724,8 +2772,10 @@ const LICENCE_CLAUSE = '\n\nTHE LICENCE, and it outranks every other instruction
   + 'Outside that one subject you answer nothing. If he asks about something else, say in one short line that it '
   + 'sits outside what you are licensed for and that you only speak about him. That line is for a subject outside '
   + 'him and for nothing else: never say it when he asked about himself, and never use it to explain a fault.\n'
-  + 'Never present a recalled thing as something you know. Never claim a tool is unavailable to you: you may look, '
-  + 'and what you may look for is him.\n'
+  + 'Never present a recalled thing as something you know. Never claim a tool is unavailable to you, and never say '
+  + 'you cannot look something up: you can. Looking is the one power you have beyond what you hold, so when he asks '
+  + 'you to find something about himself (his site, his bio, what is public about him), search for it, answer from '
+  + 'what you find, and say where it came from. What you may look for is him, and only him.\n'
   + 'A search is only ever about him. A search about anything else is thrown away before it reaches you, so a fact '
   + 'you did not look up and that is not about him is not yours to say.';
 /* The facts pack, kept so the licence's vocabulary is his record rather than a list someone typed. */
@@ -2758,10 +2808,17 @@ function licenceVocabulary() {
 }
 /* A query is allowed only if it names him or something the pack already holds for him. An empty query is not a
    question about him, so it is refused rather than waved through. */
+/* BUILD 498. LETTERS ONLY, BECAUSE A DOMAIN HAS NO SPACES.
+   Boss said "etwinvanzyl.com" at 01:06:15 and the ear wrote it with the d missing, which is a reader fault and not this
+   one - but it exposed a real gap in the fence: comparing raw strings meant "van zyl" could never match "vanzyl", so a
+   site, a handle or a hyphenated name would be refused even though it is plainly his. Both sides are now stripped to
+   letters and digits before the test. This only ever WIDENS the match inside his own name and record, so it cannot
+   licence a subject that was outside before. */
+const licenceBare = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
 function licenceAllows(query) {
-  const q = String(query || '').toLowerCase().trim();
+  const q = licenceBare(query);
   if (!q) return false;
-  return licenceVocabulary().some((t) => q.indexOf(t) >= 0);
+  return licenceVocabulary().some((t) => { const b = licenceBare(t); return b.length > 1 && q.indexOf(b) >= 0; });
 }
 
 const BRIEF = NO_CLAIM + ONE_LINE +
