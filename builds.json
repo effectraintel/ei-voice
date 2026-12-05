@@ -2,6 +2,16 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 493,
+   "at": "2026-12-05T02:34",
+   "file": "v493.html",
+   "title": "The reply is written while the route is still out, and only the voice waits",
+   "summary": "On Boss's own turn the route took 1120ms and the writing took 1214ms one after the other for no reason; his words now go to the mouth at commit and the route is asked beside it, with the voice held until it answers, so a remark is spoken as soon as the route says so and an act's line interrupts and discards the remark before it can be heard",
+   "detail": [
+    "BUILD 493. HIS WORDS GO TO THE MOUTH NOW, AND THE VOICE IS HELD UNTIL THE ROUTE ANSWERS. This is the whole\n         build: the writing and the routing were serial for no reason, and on his own turn that was 1120ms of silence\n         with the answer to a remark only 1214ms away. Nothing is decided here - the route still decides everything -\n         only the order of two independent pieces of work changes."
+   ]
+  },
+  {
    "n": 492,
    "at": "2026-12-05T02:26",
    "file": "v492.html",

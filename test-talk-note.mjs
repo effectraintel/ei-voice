@@ -38,7 +38,12 @@ function check(name, ok, detail) {
 }
 
 /* the body of talkTurn, which is the one place a remark's note is written */
-const talkBody = (src.match(/function talkTurn\(heard\) \{[\s\S]*?\n\}/) || [''])[0];
+/* BUILD 493 moved the remark's text out of talkTurn into remarkNoteText, because the note is now sent from two
+   places: early, before the route is known, and when the route says this is a remark. The assertions below are
+   about the NOTE, not about which function holds it, so they read both - and one of them checks that talkTurn
+   really does use it, or the note could be perfect and never sent. */
+const talkBody = ((src.match(/function remarkNoteText\(said\) \{[\s\S]*?\n\}/) || [''])[0]
+  + (src.match(/function talkTurn\(heard\) \{[\s\S]*?\n\}/) || [''])[0]);
 check('the talk turn exists and writes a note', talkBody.length > 0 && /doorNote\(/.test(talkBody), talkBody.slice(0, 200));
 
 /* 1. THE VERDICT IS NOT THE MOUTH'S BUSINESS */
@@ -75,5 +80,7 @@ check('the brief separates having nothing to DO from having something to SAY',
   /nothing to do|nothing to DO/i.test(brief), brief);
 check('the brief still forbids a tool of its own', /Never decide for yourself/i.test(brief), brief);
 
+check('and talkTurn actually sends it', /doorNote\(remarkNoteText\(said\)/.test(src),
+  'the note is built in remarkNoteText and sent by talkTurn');
 console.log('\n' + (fail === 0 ? 'ALL PASSED' : fail + ' FAILED') + '  (' + pass + ' passed)');
 process.exit(fail === 0 ? 0 : 1);

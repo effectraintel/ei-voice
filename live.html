@@ -661,8 +661,8 @@ function reciteActs(list) {
   return lead + parts.join('; ') + tail + '. Nothing is being done.';
 }
 
-const BUILD = '2026-12-05T02:26';
-const BUILD_NO = 492;
+const BUILD = '2026-12-05T02:34';
+const BUILD_NO = 493;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -1547,6 +1547,31 @@ async function heardFlush(why) {
          search, which is the safe direction: a door that says nothing is better than one that acts on a guess. */
       lastRoute = '';
       worldReachAllowed = false;
+      /* BUILD 493. HIS WORDS GO TO THE MOUTH NOW, AND THE VOICE IS HELD UNTIL THE ROUTE ANSWERS. This is the whole
+         build: the writing and the routing were serial for no reason, and on his own turn that was 1120ms of silence
+         with the answer to a remark only 1214ms away. Nothing is decided here - the route still decides everything -
+         only the order of two independent pieces of work changes. */
+      try {
+        routeHoldOn = false; routeHeldLines = []; earlyRemarkSent = false; earlyRemarkText = '';
+        if (ws && ws.readyState === 1 && sessionUp) {
+          const earlyText = remarkNoteText(acted);
+          earlyRemarkText = earlyText;
+          earlyRemarkSent = true;
+          routeHoldOn = true;
+          logLine('route.hold.early', 'his words went to the mouth before the route was asked, and the voice is held '
+            + 'until it answers', { level: 'info', target: 'route' });
+          /* A HOLD NOBODY CLAIMS MUST NOT LEAVE HIM WITH SILENCE. If no path has released or dropped it by then,
+             nothing claimed the turn, so the remark is the answer he gets and it is spoken. The timer is a floor on
+             silence, never a way to speak over an act: an act's note discards the hold long before this fires. */
+          if (routeHoldTimer) { try { clearTimeout(routeHoldTimer); } catch (e) {} }
+          routeHoldTimer = setTimeout(() => {
+            routeHoldTimer = 0;
+            if (!routeHoldOn) return;
+            releaseRouteHold('nothing claimed the turn in time, so the remark written during the route is spoken');
+          }, 6000);
+          doorNote(earlyText, true);
+        }
+      } catch (e) { routeHoldOn = false; routeHeldLines = []; earlyRemarkSent = false; earlyRemarkText = ''; }
       /* BUILD 478. Already asked while the breath was settling? Then this is only a wait for an answer that
          was already on its way. A changed sentence is asked fresh, because a route on half a sentence is a
          guess and the door does not act on guesses. */
@@ -1565,6 +1590,12 @@ async function heardFlush(why) {
         m = await lakeAsk(acted);
       }
       routeWarm = null;
+      /* BUILD 493. IF THE ROUTE FOUND AN ACT, THE HELD REMARK LOSES HERE rather than waiting for a note that may
+         never come: a claim on the lake, or a route of act, means the door has something of its own to say. */
+      if (routeHoldOn) {
+        const actWins = !!(lastRoute === 'act' || (m && (m.outcome === 'resolved' || m.outcome === 'ask')));
+        if (actWins) discardRouteHold('the routing decision found an act, so the remark written during it is dropped');
+      }
       /* BUILD 479. A new turn starts with no speculation carried over and its budget restored. */
       routePart = null; routeSpecCalls = 0;
       lastRoute = String((m && m.route) || '');
@@ -2160,11 +2191,12 @@ function doubtDeclaration() {
     why: 'declared this turn, from this turn\u2019s own read' };
 }
 
-function talkTurn(heard) {
-  const said = String(heard || '').trim();
-  if (!said) return;
-  turnRoute = 'talk';
-  try { turnClaim('the routing decision'); } catch (e) {}
+/* BUILD 493. THE REMARK'S NOTE IS BUILT IN ONE PLACE, because it is now sent from two: early, before the route is
+   known, and at the moment the route says this is a remark. Two copies of a note that must be identical would drift
+   the day one of them was edited, and the whole point of the early send is that its text is the text that would have
+   been sent anyway. */
+function remarkNoteText(said) {
+  const saidT = String(said || '').trim();
   /* BUILD 458. IF A DECLARATION STANDS, THE MOUTH IS TOLD THE TRUTH ABOUT IT.
      Not a police rule on the mouth's output - Boss's standing instruction is to stop writing pattern rules for
      every change - but the truth handed over so the mouth can only say what is true. It is added only while a
@@ -2195,9 +2227,24 @@ function talkTurn(heard) {
         { level: dv.verdict === 'doubted' ? 'warn' : 'info', target: 'know' });
     } catch (e) {}
   }
-  return doorNote('He said, in his own words: ' + said + '. That is a remark he made to you, not a request '
+  return 'He said, in his own words: ' + saidT + '. That is a remark he made to you, not a request '
     + 'for anything. Reply to what he said, in one or two short sentences, in your own words.' + standing
-    + ' No tool is available to you this turn and you may not call one.', true);
+    + ' No tool is available to you this turn and you may not call one.';
+}
+
+function talkTurn(heard) {
+  const said = String(heard || '').trim();
+  if (!said) return;
+  turnRoute = 'talk';
+  try { turnClaim('the routing decision'); } catch (e) {}
+  /* BUILD 493. The route has now said this is a remark, and the reply to it may already be written. If the early
+     note went out, this turn's note was already sent: re-sending it would ask the mouth the same question twice and
+     give him two answers. So the already-written line is spoken and nothing is sent again. */
+  if (earlyRemarkSent) {
+    earlyRemarkSent = false;
+    return releaseRouteHold('the routing decision found nothing to do, so the reply written during it is spoken');
+  }
+  return doorNote(remarkNoteText(said), true);
 }
 
 function doorTurn(heard) {
@@ -12002,6 +12049,60 @@ let mouthTextBuf = '';
 let mouthTextTimer = 0;
 let ttsChain = Promise.resolve();
 
+/* BUILD 493. THE VOICE WAITS FOR THE ROUTING DECISION, BUT THE WRITING DOES NOT.
+   5 Dec 2026, 02:20, Boss: "Build", after the measurement that named this. On his own 00:13:48 turn the door spent
+   1120ms asking the routing decision and THEN 1214ms having the reply written, one after the other, for no reason:
+   the two share nothing. The route only decides WHICH answer wins, and the writing is only useful if the answer is
+   a remark. So his words now go to the mouth the moment they are committed, and the route is asked beside it. The
+   reply is written while the route is still travelling, and the only thing held back is the VOICE.
+   WHAT MAKES IT SAFE, and it is the whole reason this can be built at all: a note sent with turnComplete interrupts
+   any answer in flight (Google's own words for the live API: "turn_complete=true unconditionally interrupts
+   generation"). So when the route comes back with an act, the act's own note interrupts the remark already being
+   written, the held sentences are dropped, and the partial sentence in the buffer is cleared. Nothing composed for
+   a turn that was not a remark can reach his ear.
+   THE COST, STATED BEFORE IT IS PAID: on a turn that turns out to be an act, one model call was spent writing a
+   remark that is then thrown away. That is the engine's own speculation paying for itself, and it is logged as
+   route.hold.discarded with how many sentences were dropped, so it is never invisible.
+   NOT A GUESS ABOUT WHICH TURNS ARE ACTS: there is no local test deciding whether to speculate. Every turn
+   speculates and the route decides, because a local test for "is this an act" is exactly the kind of pattern rule
+   that has been wrong every time it was tried. */
+let routeHoldOn = false, routeHeldLines = [], earlyRemarkSent = false, earlyRemarkText = '', routeHoldTimer = 0;
+
+function releaseRouteHold(why) {
+  const lines = routeHeldLines.slice();
+  routeHeldLines = [];
+  routeHoldOn = false;
+  if (routeHoldTimer) { try { clearTimeout(routeHoldTimer); } catch (e) {} routeHoldTimer = 0; }
+  try {
+    logLine('route.hold.released', why + ' \u00b7 ' + lines.length + ' sentence(s) already written are spoken now',
+      { level: 'info', target: 'route', lines: String(lines.length) });
+  } catch (e) {}
+  for (const line of lines) {
+    try { engineSpokeNow(); } catch (e) {}
+    ttsChain = ttsChain.then(() => sayWithVoice(line)).catch((e) => {
+      try { logLine('mouth.tts.failed', String((e && e.message) || e).slice(0, 160), { level: 'warn', target: 'mouth' }); } catch (e2) {}
+    });
+  }
+  /* A sentence still unfinished at the release is finished by the pump as usual, because the hold is off. */
+  if (String(mouthTextBuf || '').trim()) { try { mouthTextFlush(false); } catch (e) {} }
+}
+
+function discardRouteHold(why) {
+  if (routeHoldTimer) { try { clearTimeout(routeHoldTimer); } catch (e) {} routeHoldTimer = 0; }
+  const n = routeHeldLines.length;
+  const first = routeHeldLines[0] || '';
+  routeHeldLines = [];
+  routeHoldOn = false;
+  /* The partial sentence belongs to the answer that lost, so it goes with it. The note that caused this discard is
+     sent with turnComplete and interrupts the model, so no tail of the losing answer follows this. */
+  mouthTextBuf = '';
+  try {
+    logLine('route.hold.discarded', why + ' \u00b7 ' + n + ' sentence(s) written for a turn that was not a remark '
+      + 'were dropped before they could be spoken' + (first ? ' \u00b7 ' + first.slice(0, 110) : ''),
+      { level: 'warn', target: 'route', lines: String(n) });
+  } catch (e) {}
+}
+
 function mouthTextChunk(t) {
   /* BUILD 485. TWO FAULTS OF MY OWN, BOTH FOUND IN BOSS'S OWN TRANSCRIPT AT 01:36.
      (1) THE SCREEN SAID EVERY WORD TWICE. In 481 the pump was the ONLY writer of the reply, so it appended to
@@ -12082,6 +12183,16 @@ function mouthTextFlush(all) {
     try {
       logLine('mouth.held', 'nothing has asked for words yet, so this waits: ' + out.slice(0, 110),
         { level: 'info', target: 'mouth' });
+    } catch (e) {}
+    return;
+  }
+  /* BUILD 493. THE VOICE IS HELD, NOT THE WRITING. A finished sentence composed while the route is still out is
+     kept whole and silent; it is spoken if the route says this is a remark, and dropped if it is an act. */
+  if (routeHoldOn) {
+    routeHeldLines.push(out);
+    try {
+      logLine('route.hold', 'written and waiting for the routing decision \u00b7 ' + out.slice(0, 100),
+        { level: 'info', target: 'route' });
     } catch (e) {}
     return;
   }
@@ -12172,6 +12283,12 @@ async function mouthSpeakTts(line, note) {
 function doorNote(text, speak) {
   const t = String(text || '').trim();
   if (!t) return;
+  /* BUILD 493. A NOTE THAT IS NOT THE EARLY REMARK MEANS THE ROUTE FOUND SOMETHING ELSE, so the remark written
+     ahead of the decision loses before it is heard. Every door line travels through here - a declaration, a
+     refusal, a recital, a money answer - so this one place covers all of them. */
+  try {
+    if (routeHoldOn && t !== earlyRemarkText) discardRouteHold('the door had its own line to say');
+  } catch (e) {}
   /* BUILD 333. WHAT THE DOOR SAID TO THE MOUTH IS REMEMBERED WHERE IT IS WRITTEN, not only where it is sent, so a
      note that waits in the queue is still recognised if the mouth repeats it. */
   try {

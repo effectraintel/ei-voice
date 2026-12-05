@@ -70,7 +70,12 @@ check('the record keeps the act it promised, not just a flag',
   /standingDeclaration\s*=\s*\{[\s\S]{0,400}?action\s*:/.test(declPath), declPath);
 
 /* ---- 2. THE REMARK NOTE CARRIES IT ------------------------------------------- */
-const talkBody = (src.match(/function talkTurn\(heard\) \{[\s\S]*?\n\}/) || [''])[0];
+/* BUILD 493 moved the remark's text out of talkTurn into remarkNoteText, because the note is now sent from two
+   places: early, before the route is known, and when the route says this is a remark. The assertions below are
+   about the NOTE, not about which function holds it, so they read both - and one of them checks that talkTurn
+   really does use it, or the note could be perfect and never sent. */
+const talkBody = ((src.match(/function remarkNoteText\(said\) \{[\s\S]*?\n\}/) || [''])[0]
+  + (src.match(/function talkTurn\(heard\) \{[\s\S]*?\n\}/) || [''])[0]);
 check('the talk turn exists', talkBody.length > 0, talkBody.slice(0, 120));
 check('the remark note carries the standing declaration',
   /standingDeclaration/.test(talkBody), talkBody);
@@ -93,5 +98,7 @@ check('no tool is still reachable on a talk turn', /No tool is available to you 
 check('the remark note no longer carries the routing verdict', !/NOTHING IS TO BE DONE/.test(talkBody), talkBody);
 check('the declaration is not itself altered: build 435 still speaks it', /decl \|\| pointer/.test(declPath), declPath);
 
+check('and talkTurn actually sends it', /doorNote\(remarkNoteText\(said\)/.test(src),
+  'the note is built in remarkNoteText and sent by talkTurn');
 console.log('\n' + (fail === 0 ? 'ALL PASSED' : fail + ' FAILED') + '  (' + pass + ' passed)');
 process.exit(fail === 0 ? 0 : 1);

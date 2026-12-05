@@ -114,7 +114,12 @@ const performed = run({ ...base, performed: true }, { version: 'v9', at: 3000 },
 check('a performed declaration stands for nothing', performed && performed.verdict === 'performed', JSON.stringify(performed));
 
 /* ---- 5. THE REMARK NOTE TELLS THE TRUTH FOR EACH VERDICT --------------------- */
-const talkBody = (src.match(/function talkTurn\(heard\) \{[\s\S]*?\n\}/) || [''])[0];
+/* BUILD 493 moved the remark's text out of talkTurn into remarkNoteText, because the note is now sent from two
+   places: early, before the route is known, and when the route says this is a remark. The assertions below are
+   about the NOTE, not about which function holds it, so they read both - and one of them checks that talkTurn
+   really does use it, or the note could be perfect and never sent. */
+const talkBody = ((src.match(/function remarkNoteText\(said\) \{[\s\S]*?\n\}/) || [''])[0]
+  + (src.match(/function talkTurn\(heard\) \{[\s\S]*?\n\}/) || [''])[0]);
 check('the talk turn still carries the standing declaration', /standingDeclaration/.test(talkBody), talkBody.slice(0, 120));
 const noteText = (talkBody.match(/'((?:[^'\\]|\\.)*)'/g) || []).join('').replace(/'/g, '').replace(/\s+/g, ' ');
 check('it still says nothing is running', /nothing is running/i.test(noteText), noteText.slice(0, 400));
@@ -125,5 +130,7 @@ check('it speaks the unknown when nothing has been rechecked', /not been recheck
 /* ---- 6. THE VERDICT IS PRINTED, SO IT CAN BE READ IN THE TRACE --------------- */
 check('the verdict is logged', /logLine\('know\.meaning'/.test(src));
 
+check('and talkTurn actually sends it', /doorNote\(remarkNoteText\(said\)/.test(src),
+  'the note is built in remarkNoteText and sent by talkTurn');
 console.log('\n' + (fail === 0 ? 'ALL PASSED' : fail + ' FAILED') + '  (' + pass + ' passed)');
 process.exit(fail === 0 ? 0 : 1);
