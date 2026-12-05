@@ -100,11 +100,28 @@ check("when v3 is available it is the model used", model2 == "scribe_v3_live", m
 check("and it is asked exactly once", len(s2.urls) == 1, s2.urls)
 check("and it is handed the library on frame 0", app.library_for(model2, 0) == app.KEYTERM_LIBRARY)
 
+print("the image carries every file the app opens at boot (521's fault, made impossible)")
+import re as _re
+_src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "app.py"), encoding="utf-8").read()
+_loaded = set(_re.findall(r'os\.path\.join\(os\.path\.dirname\(os\.path\.abspath\(__file__\)\),\s*"([^"]+)"', _src))
+_docker = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "Dockerfile"), encoding="utf-8").read()
+_copied = set()
+for _line in _docker.splitlines():
+    if _line.strip().upper().startswith("COPY"):
+        _copied.update(x for x in _line.split()[1:-1] if not x.startswith("--"))
+check("the app loads at least one file of its own", len(_loaded) >= 1, _loaded)
+check("every file it loads is copied into the image", not (_loaded - _copied), _loaded - _copied)
+check("the library is named in the Dockerfile", "keyterm_library.json" in _copied)
+
 print("a landed deploy is visible from outside")
 src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "app.py"), encoding="utf-8").read()
 check("/alive publishes the library count", '"live_library"' in src)
 check("/alive publishes the fallback", '"live_fallback_model"' in src)
-check("the build marker moved, or a deploy cannot be told apart", 'BUILD = "520"' in src)
+# the marker must have moved past 520, which is the build that was serving while the library was absent. A
+# hardcoded number here would fail on every later build, so the assertion is the threshold, not the literal.
+_marker = __import__("re").search(r'BUILD = "(\d+)"', src)
+check("the build marker moved past 520, or a deploy cannot be told apart",
+      bool(_marker) and int(_marker.group(1)) >= 521, _marker.group(1) if _marker else None)
 check("the library file ships with the relay", os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), "keyterm_library.json")))
 
 print("")

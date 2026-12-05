@@ -99,7 +99,7 @@ SCRIBE_TIMEOUT = float(os.environ.get("SCRIBE_TIMEOUT", "25"))
 # 5 Dec 2026, 19:20: the marker was left at 508 when Dullstroom was added, so a deploy carrying the new keyterm
 # would still report 508 and neither Boss nor EI could tell whether it had landed. /alive is the only proof a
 # deploy took, so it moves with every change to this file. 519 carries Dullstroom: 19 live keyterms.
-BUILD = "520"
+BUILD = "521"
 
 # BUILD 476. THE LEG PROBE. The scribe call is made from here, in Johannesburg, and the function that
 # used to make it measured 288-577ms for the same model. A bare GET from here to their API alone is
@@ -510,6 +510,9 @@ async def alive(request):
         # BUILD 520: the library, published because a deploy must be provable from outside. If this reads 0 the
         # file did not land on the image and v3 Live would be running on keyterms alone without saying so.
         "live_library": len(KEYTERM_LIBRARY) if ELEVENLABS_KEY else 0,
+        # BUILD 521: a library model with no library is a misconfiguration, not a preference. Said once at boot so
+        # the Cloud Run log names it, because /alive can only publish the count and a 0 has more than one cause.
+        "live_library_expected": LIVE_MODEL in LIBRARY_MODELS,
         # BUILD 480. The voice, published for the same reason: a deploy must be provable from outside.
         "tts": bool(ELEVENLABS_KEY),
         "tts_voice": TTS_VOICE if ELEVENLABS_KEY else None,
