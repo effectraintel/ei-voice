@@ -978,8 +978,8 @@ function reciteActs(list) {
    20 assertions in test-mouth-502.mjs executing the real cut test and the real clause; 73 in test-whitelist-500.mjs still
    green. ROLLBACK: 501. */
 
-const BUILD = '2026-12-05T10:30';
-const BUILD_NO = 504;
+const BUILD = '2026-12-05T10:45';
+const BUILD_NO = 505;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -2484,9 +2484,23 @@ function talkTurn(heard) {
        its content, and it can only say what is true. */
     const dv = doubtDeclaration() || { verdict: 'unknown', action: standingDeclaration.action };
     const act = String(dv.action || 'an act');
-    standing = ' A moment ago the door told him it was going to perform ' + act + '. Nothing is '
-      + 'running and no result will arrive, so never say you are working on it, never promise results and '
-      + 'never say you will report back. If he speaks about it, say plainly that nothing is being done yet.';
+    /* BUILD 505. AN ACT THAT WAS DECLARED IS A RECORD, NOT A TOPIC.
+       Boss, 5 Dec 2026 12:20, running 504: "every time it came back it mention the freaken credit cards after it
+       responded to something earlier.. So something is stuck around that". He was right, and this sentence was the
+       stuck thing. Build 458 handed the mouth the standing declaration so it could not promise work it was not
+       doing - a good guard - but it named the act as the SUBJECT of every talk turn, so the mouth dutifully
+       mentioned it: 12:14:50 "Nothing is being done about the credit card at the moment", 12:15:30 the same again,
+       then 12:15:51 "I understand, Boss, I won't bring up the credit card again. I'm not working on anything
+       related to it at the moment." He had said "I don't care about the credit card. That discussion is done."
+       So the guard now forbids and no longer names: the act is given ONLY as the answer to a question he asks, and
+       the mouth is told in terms that leave it nothing to bring up on its own. The record keeps the act; the room
+       does not. */
+    standing = ' Nothing is running in the background and no result will arrive for anything you have said you '
+      + 'would do: never claim you are working on something, never promise a result and never say you will report '
+      + 'back. Do not raise any earlier declaration yourself, and never name one as a subject of conversation - '
+      + 'what was declared is a record, not a topic, and mentioning it unprompted is talking over him. Only if he '
+      + 'asks you directly what you said you would do, answer plainly that nothing is being done yet, in one short '
+      + 'line, and then leave it: the last thing declared was ' + act + '.';
     if (dv.verdict === 'doubted') {
       standing += ' The ground has changed since it was declared: the register was read at ' + String(dv.was)
         + ' and it is ' + String(dv.now) + ' now, so what was declared may no longer be possible. Say plainly '
@@ -12271,7 +12285,23 @@ function turnRecord() { return curTurn ? Object.assign({}, curTurn) : null; }
   
   /* Build 397: the one definition of "the door is busy", so the close and the queue cannot disagree. */
   function noteBusy() {
-    return !!(turnInFlight || speaking || awaitingFirstAudio || sentenceInFlight);
+    /* BUILD 505. A TURN CANNOT ANSWER WITHOUT ITS OWN NOTE, SO THE NOTE MAY NOT WAIT FOR IT.
+       Boss, 5 Dec 2026 12:20: "There was interruption in the conversation. It just stop and I had to initiate it
+       again." Measured on his 504 sitting, this is the interruption and it happened four times. The door writes its
+       answer, queues it, and the queue asks "is the door busy?" - and `turnInFlight` is true because THIS turn is
+       the thing in flight. So the answer waits behind the question it is the answer to, nothing can clear the flag
+       because only the note could, and eight seconds later build 351's stale line lets it go. What he heard each
+       time: nothing, then "Boss, I heard you, and nothing came back on that one" (12:16:47), or worse, at 12:12:07
+       his cash answer was dropped altogether and a nine-minute-old weather refusal was spoken in its place.
+       It is a race, which is why it was invisible: at 12:16:09 the note was sent 4ms BEFORE turn.begin set the
+       flag and went out fine; at 12:16:36 it was queued 36ms AFTER and went stale. The ordering decides it, so the
+       flag must not be what decides. SOUND IN THE AIR still blocks a note absolutely, because that is the one real
+       reason to wait. The other three now block only once this turn has already been given its note - before that
+       there is no answer to cut, only an answer waiting to be asked for. Build 351's eight-second line stays as a
+       backstop for the cases it was written for; it simply stops being the only thing standing between him and
+       silence. */
+    const hasItsNote = notesSentThisTurn > 0;
+    return !!(speaking || (hasItsNote && (turnInFlight || awaitingFirstAudio || sentenceInFlight)));
   }
 
   function scheduleNoteFlush(delay) {

@@ -2,6 +2,16 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 505,
+   "at": "2026-12-05T10:45",
+   "file": "v505.html",
+   "title": "an act is a record, not a topic; and a turn cannot answer without its note",
+   "summary": "the standing declaration stops being recited every turn; the answer no longer waits behind its own turn",
+   "detail": [
+    "BUILD 505. AN ACT THAT WAS DECLARED IS A RECORD, NOT A TOPIC.\n       Boss, 5 Dec 2026 12:20, running 504: \"every time it came back it mention the freaken credit cards after it\n       responded to something earlier.. So something is stuck around that\". He was right, and this sentence was the\n       stuck thing. Build 458 handed the mouth the standing declaration so it could not promise work it was not\n       doing - a good guard - but it named the act as the SUBJECT of every talk turn, so the mouth dutifully\n       mentioned it: 12:14:50 \"Nothing is being done about the credit card at the moment\", 12:15:30 the same again,\n       then 12:15:51 \"I understand, Boss, I won't bring up the credit card again. I'm not working on anything\n       related to it at the moment.\" He had said \"I don't care about the credit card. That discussion is done.\"\n       So the guard now forbids and no longer names: the act is given ONLY as the answer to a question he asks, and\n       the mouth is told in terms that leave it nothing to bring up on its own. The record keeps the act; the room\n       does not."
+   ]
+  },
+  {
    "n": 504,
    "at": "2026-12-05T10:30",
    "file": "v504.html",
