@@ -2,6 +2,16 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 490,
+   "at": "2026-12-05T02:12",
+   "file": "v490.html",
+   "title": "The probe carries the turn, because it heard the word the ear could not",
+   "summary": "Boss said a spaceship and the ear committed patient in all four of its own readings while the probe beside it read the word correctly; the probe now carries the turn, the ear still owns the clock and still falls back when the probe has nothing, and a saved ear or scribe choice is moved once with the trace saying so",
+   "detail": [
+    "BUILD 490. THE PROBE CARRIES THE TURN, ON BOSS'S OWN CORRECTION.\n   5 Dec 2026, 02:01. He said \"I said a spaceship\" about a turn the ear had committed as \"because it's impossible to\n   build this patient in a couple of days\". The probe was running beside the ear the whole time and read it exactly\n   right - \"Because it's impossible to build a spaceship in a couple of days\" - and it was the probe's words that\n   never reached the turn. ear.alts is the part that settles it: all FOUR of the ear's own readings said \"patient\",\n   so this was not a ranking fault that a different alternative could have fixed, and its confidence was 0.929 while\n   wrong, so confidence cannot catch this class of error either. A reader that cannot hear a word and does not know\n   it cannot hear it is not a reader to commit a turn with. Boss said go.\n   WHAT DOES NOT CHANGE, and this is why the switch is safe: the ear still owns the CLOCK in every mode, because none\n   of the others can decide he has stopped speaking, and the ear is still the fallback whenever the probe has no\n   reading for a turn (readerCarry already does that and says so in the trace). Only the words change hands.\n   THE SAVED CHOICE IS MOVED ONCE, NOT EVERY LOAD. A reader picked before 490 was picked without this evidence, so a\n   stored 'ear' or 'scribe' is moved to 'probe' a single time and the trace says so; after that the chip is honoured\n   exactly, including a deliberate move back. A stored 'live' is left alone, because that is already a streaming\n   reader reached through the relay and not the one this fault was found in."
+   ]
+  },
+  {
    "n": 489,
    "at": "2026-12-05T02:07",
    "file": "v489.html",

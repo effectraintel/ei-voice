@@ -32,7 +32,13 @@ const ok = (cond, what) => { if (cond) { pass++; console.log('  ok   ' + what); 
 const has = (s, t) => s.indexOf(t) > -1;
 
 console.log('\n1. three readers, one chip, one fixed order');
-ok(has(html, "let READER = 'scribe';"), 'the reader state exists and defaults to the scribe (468)');
+/* 468 defaulted the reader to the scribe because it was the only one that got every name right on Boss's own
+   voice. 490 supersedes that default with better evidence, found on his 23:54:25 turn of 5 Dec: the ear wrote
+   "patient" where he said "a spaceship", all four of the ear's own alternatives said "patient", and the probe
+   running beside it read the word correctly. The default is now the probe, and a saved 'ear'/'scribe' is moved
+   once. This assertion records the change rather than being deleted, so the next person can see both decisions. */
+ok(has(html, "let READER = 'probe';"), 'the reader state exists and defaults to the probe (490, superseding 468)');
+ok(has(html, "localStorage.getItem('ei.reader.490')"), 'and a reader saved before 490 is moved exactly once');
 /* BUILD 477. A fourth reader arrived, so this asserts the ORDER rather than one old string: the chip must still
    walk a single fixed ring and come back to the ear, so no reader can ever be unreachable and none is hidden. */
 const _cycle = (html.match(/function readerCycle\(\)[\s\S]{0,500}?\n\}/) || [''])[0];

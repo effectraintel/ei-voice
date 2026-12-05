@@ -661,8 +661,8 @@ function reciteActs(list) {
   return lead + parts.join('; ') + tail + '. Nothing is being done.';
 }
 
-const BUILD = '2026-12-05T02:07';
-const BUILD_NO = 489;
+const BUILD = '2026-12-05T02:12';
+const BUILD_NO = 490;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -17265,8 +17265,43 @@ function earClose() {
    with nothing. The chip still cycles, so any turn can be put back on the ear or the probe.
    THE COST IS NAMED RATHER THAN HIDDEN: the scribe lands 1.2-2.2s after he stops speaking, where the probe
    costs nothing extra. That is the trade he accepted by calling the scribe the winner. */
-let READER = 'scribe';
-try { const saved = localStorage.getItem('ei.reader'); if (saved === 'probe' || saved === 'scribe' || saved === 'ear') READER = saved; } catch (e) {}
+/* BUILD 490. THE PROBE CARRIES THE TURN, ON BOSS'S OWN CORRECTION.
+   5 Dec 2026, 02:01. He said "I said a spaceship" about a turn the ear had committed as "because it's impossible to
+   build this patient in a couple of days". The probe was running beside the ear the whole time and read it exactly
+   right - "Because it's impossible to build a spaceship in a couple of days" - and it was the probe's words that
+   never reached the turn. ear.alts is the part that settles it: all FOUR of the ear's own readings said "patient",
+   so this was not a ranking fault that a different alternative could have fixed, and its confidence was 0.929 while
+   wrong, so confidence cannot catch this class of error either. A reader that cannot hear a word and does not know
+   it cannot hear it is not a reader to commit a turn with. Boss said go.
+   WHAT DOES NOT CHANGE, and this is why the switch is safe: the ear still owns the CLOCK in every mode, because none
+   of the others can decide he has stopped speaking, and the ear is still the fallback whenever the probe has no
+   reading for a turn (readerCarry already does that and says so in the trace). Only the words change hands.
+   THE SAVED CHOICE IS MOVED ONCE, NOT EVERY LOAD. A reader picked before 490 was picked without this evidence, so a
+   stored 'ear' or 'scribe' is moved to 'probe' a single time and the trace says so; after that the chip is honoured
+   exactly, including a deliberate move back. A stored 'live' is left alone, because that is already a streaming
+   reader reached through the relay and not the one this fault was found in. */
+let READER = 'probe';
+let readerMovedFrom = '';
+try {
+  const saved = localStorage.getItem('ei.reader');
+  const marked = localStorage.getItem('ei.reader.490');
+  if (saved === 'probe' || saved === 'scribe' || saved === 'ear' || saved === 'live') {
+    if (!marked && (saved === 'ear' || saved === 'scribe')) {
+      READER = 'probe'; readerMovedFrom = saved;
+      try { localStorage.setItem('ei.reader', 'probe'); } catch (e) {}
+    } else {
+      READER = saved;
+    }
+  }
+  if (!marked) { try { localStorage.setItem('ei.reader.490', '1'); } catch (e) {} }
+} catch (e) {}
+if (readerMovedFrom) {
+  try {
+    logLine('reader.moved', 'the saved reader was "' + readerMovedFrom + '", picked before the probe proved it could '
+      + 'hear a word the ear could not; the probe carries the turn from now on, and the chip still moves it back',
+      { level: 'info', target: 'hear', reader: 'probe', from: readerMovedFrom });
+  } catch (e) {}
+}
 let scribeChunks = [], scribeOn = false, scribeBytes = 0;
 
 /* BUILD 470. THE RELAY CARRIES THE SCRIBE, SO NOTHING IS UPLOADED.
