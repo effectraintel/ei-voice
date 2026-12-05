@@ -112,9 +112,9 @@
     color:#6f675b; text-align:center; }
   footer { text-align:center; padding-top:8px; }
   .voicebar { display:flex; align-items:center; justify-content:center; gap:12px; margin:2px 0 10px; }
-  #voicechip, #readerchip { font:inherit; font-size:11.5px; letter-spacing:.08em; color:var(--dim);
+  #voicechip, #readerchip, #mannerchip { font:inherit; font-size:11.5px; letter-spacing:.08em; color:var(--dim);
     background:transparent; border:1px solid #3a332a; border-radius:999px; padding:5px 12px; cursor:pointer; }
-  #voicechip span, #readerchip span { color:var(--gold); }
+  #voicechip span, #readerchip span, #mannername { color:var(--gold); }
   #voicesheet { display:none; position:fixed; left:12px; right:12px; bottom:calc(env(safe-area-inset-bottom) + 12px);
     z-index:20; background:#1a1613; border:1px solid #3a332a; border-radius:14px; padding:14px 14px 10px;
     box-shadow:0 12px 40px rgba(0,0,0,.5); }
@@ -327,7 +327,7 @@
     #bars { height:12px; margin-bottom:4px; }
     .hint { font-size:10px; }
     .voicebar { margin:0 0 4px; }
-    #voicechip, #readerchip { padding:3px 10px; font-size:10.5px; }
+    #voicechip, #readerchip, #mannerchip { padding:3px 10px; font-size:10.5px; }
     .footmark { padding-top:4px; margin-top:4px; font-size:8.5px; letter-spacing:.2em; }
     .footmark span { margin-top:2px; }
     #shelfline { padding:4px 0 0; font-size:9.5px; }
@@ -526,6 +526,7 @@
   <div class="voicebar">
     <button id="voicechip">voice · <span id="voicename">Kore</span></button>
     <button id="readerchip">ears · <span id="readername">ear</span></button>
+    <button id="mannerchip">manner · <span id="mannername">plain</span></button>
   </div>
   <form id="say" hidden>
     <input id="saytext" type="text" autocomplete="off" autocapitalize="sentences" spellcheck="false"
@@ -978,8 +979,8 @@ function reciteActs(list) {
    20 assertions in test-mouth-502.mjs executing the real cut test and the real clause; 73 in test-whitelist-500.mjs still
    green. ROLLBACK: 501. */
 
-const BUILD = '2026-12-05T21:04';
-const BUILD_NO = 524;
+const BUILD = '2026-12-05T21:40';
+const BUILD_NO = 526;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -3391,7 +3392,11 @@ const BRIEF = NO_CLAIM + ONE_LINE +
   'for you, not for him. One voice speaks in this room, and it is yours. ' +
   // Edwin, 8 Nov, on the share runs: the same composite question came back three times, and both
   // openings recited his capabilities. "Notice all the repeating of concepts going on."
-  'Ask ONE question at a time, and never ask again for anything you are told you already hold. ' +
+  /* BUILD 526. ASKING IS CONDITIONAL, NOT INVITED. "Ask ONE question at a time" read as permission to end a turn
+   with a question, which is where "which place was your favourite?" came from. The permission is now tied to a
+   need: only when the answer cannot be given without it. The half about not asking twice is his 8 Nov ruling and
+   is untouched. */
+  'If you genuinely cannot answer without something, ask ONE question at a time, and never ask again for anything you are told you already hold. ' +
   /* BUILD 443. A BRIEF MUST NEVER NAME THE SENTENCE IT FORBIDS.
      3 Dec 2026, 14:44, Boss: "why is this still here? I can walk your house, make a song, or share one of your
      songs, Boss." He heard it because the rule forbidding it QUOTED IT WORD FOR WORD, so the sentence sat in the
@@ -4030,6 +4035,31 @@ const MANNERS = '\n\nTwo rules about the working, added 8 November after he hear
   + '- Never close a step that is still open. No "anything else I can do", no "anything else", while a sheet '
   + 'is on his screen or a step remains. While the sheet is open, one short line about where to look and '
   + 'nothing about the song, the rail or the shelf.';
+
+/* BUILD 526. THE MANNER IS HIS TO SET, NOT THE MODEL'S TO CHOOSE.
+   Boss, 5 Dec 2026 21:32: "also see why the ear and voice are inventing questions, like asking me which place was my
+   favourite? There must a setting to subdue it. I want to be able to control the inventing and enthusiasm."
+   WHY IT INVENTED: the brief said "Warm, direct, unhurried" and then "Ask ONE question at a time", which reads as an
+   invitation to ask. A model asked to be warm and told it may ask will fill the end of a turn with a question, because
+   that is what a friendly conversation looks like from the inside. Nothing in the brief ever said the reply ends when
+   his sentence is answered.
+   SO IT IS A SETTING, in the same shape as the reader chip: his choice, stored on his device, read when the session's
+   brief is built. PLAIN is the default because that is what he asked for. The clause is written as HIS setting rather
+   than as the model's preference, because a model told "be brief" still reads warmth as its own job. */
+const MANNER_KEY = 'ei.door.manner';
+function mannerNow() { try { return localStorage.getItem(MANNER_KEY) === 'warm' ? 'warm' : 'plain'; } catch (e) { return 'plain'; } }
+function mannerClause() {
+  if (mannerNow() === 'warm') {
+    return '\n\nMANNER \u2014 WARM, which is his setting and not yours to change: you may be warm, and you may ask '
+      + 'him one short question when the answer genuinely needs it. Even here, never a question that only keeps the '
+      + 'conversation going, never one you have already asked, and never an offer of the next subject.';
+  }
+  return '\n\nMANNER \u2014 PLAIN, which is his setting and not yours to change: answer what he actually said or '
+    + 'asked, in one or two short sentences, and then stop. ASK HIM NOTHING. Never end a turn with a question, never '
+    + 'ask which of something he liked best or what he would like to do next, never invite him to say more, never '
+    + 'offer a subject. No enthusiasm: no "that sounds wonderful", no "how exciting", no exclamation marks, no '
+    + 'compliments on what he has told you. A plain true line is the whole reply, and stopping is not rudeness.';
+}
 
 /* Build 137, change 8: the words on screen. The live transcription arrives word by word with no
    separator, so `said + add` drew a whole reply as one unbroken word. (Edwin, 10 Nov 14:39: "the text on
@@ -5761,7 +5791,7 @@ async function openDoor() {
     // The corridor's first slice (card #167): facts from the session record, built
     // server-side, handed to the voice before the socket opens. If it cannot be had,
     // say so rather than letting the model guess at the clock.
-    let brief = BRIEF + SONG_SCRIPT + MANNERS + GUESS_BRIEF + sittingHandover();
+    let brief = BRIEF + SONG_SCRIPT + MANNERS + mannerClause() + GUESS_BRIEF + sittingHandover();
     const [np, nl] = await Promise.all([nowPack, nowLicence]);
     if (nl && Array.isArray(nl.words) && nl.words.length) {
       LICENCE_RECORD = nl;
@@ -5775,8 +5805,8 @@ async function openDoor() {
     }
     /* BUILD 496. The pack is also the licence's vocabulary, so it is kept where the fence can read it. */
     if (np && np.text) { packText = String(np.text); }
-    if (np && np.text) brief = BRIEF + LICENCE_CLAUSE + '\n\n' + np.text + MANNERS;
-    else brief = BRIEF + LICENCE_CLAUSE + '\n\n(The clock is unavailable on this door right now. If asked the time or the date, say you cannot see it.)' + MANNERS;
+    if (np && np.text) brief = BRIEF + LICENCE_CLAUSE + '\n\n' + np.text + MANNERS + mannerClause();
+    else brief = BRIEF + LICENCE_CLAUSE + '\n\n(The clock is unavailable on this door right now. If asked the time or the date, say you cannot see it.)' + MANNERS + mannerClause();
 
     stage('opening the voice');
     await micWarm;
@@ -6910,7 +6940,17 @@ const ACT_NEEDS = {
      nothing here sees it, and that is a THINK fault to be caught at the routing, not a gate fault. And this is not
      the catalogue: song and pay still have no acts registered, and the test still fails those, by his own ruling
      that registration is undecided while the build is busy. */
-  /* answer_world: ['question', 'facts', 'source'],  <- not mapped yet, by his word */
+  /* BUILD 526. THE WORLD ACT IS MAPPED, SO IT HAS A CONTRACT, AND THE CONTRACT ASKS FOR THE QUESTION ONLY.
+     Boss, 5 Dec 2026 21:29: "went well ..." and then 21:32: "You can go". Build 525 registered answer_world in the
+     router, so a place question is routed as an act and the talk guard no longer refuses the tool. What was left was
+     THIS table: the world act had been struck out by his word on 3 Dec, and handleWorldCall asks this gate before it
+     searches, so every lookup was still refused and he heard "no act is mapped for reading the world yet" - a
+     sentence that stopped being true the moment 525 landed.
+     THE OLD CONTRACT WAS THE WRONG SHAPE ANYWAY, and the comment that removed it said so: ['question','facts',
+     'source'] listed three things a search SUPPLIES by construction, so the gate could only fail when the search
+     itself failed - a formality wearing a gate's clothes. What a lookup actually needs from the door is the
+     question. So the contract is ['question'], and the gate now means something: no question, no search. */
+  answer_world: ['question'],
   keep_fact: ['facts', 'source'],
   make_song: ['subject', 'style', 'words'],
   share_song: ['song', 'to'],
@@ -19867,6 +19907,17 @@ micBtn.addEventListener('click', async () => {
 
 el('voicechip').addEventListener('click', () => el('voicesheet').classList.toggle('open'));
 el('readerchip').addEventListener('click', () => readerCycle());
+/* BUILD 526. ONE TAP FLIPS THE MANNER, and the next session carries it. The name is drawn from the stored value, so
+   what the chip says is what the brief was built from rather than a second copy of the same fact. */
+function mannerName() { try { el('mannername').textContent = mannerNow(); } catch (e) {} }
+el('mannerchip').addEventListener('click', () => {
+  const next = mannerNow() === 'plain' ? 'warm' : 'plain';
+  try { localStorage.setItem(MANNER_KEY, next); } catch (e) {}
+  mannerName();
+  try { logLine('manner.set', 'the manner is now ' + next + ' \u00b7 the next session carries it',
+    { level: 'notice', target: 'mouth' }); } catch (e) {}
+});
+try { mannerName(); } catch (e) {}
 readerName();
 /* BUILD 517. The index is fetched at page open, not on his first breath, so it is in hand before he speaks. */
 try { nameLoad(); } catch (e) {}
