@@ -978,8 +978,8 @@ function reciteActs(list) {
    20 assertions in test-mouth-502.mjs executing the real cut test and the real clause; 73 in test-whitelist-500.mjs still
    green. ROLLBACK: 501. */
 
-const BUILD = '2026-12-05T19:20';
-const BUILD_NO = 514;
+const BUILD = '2026-12-05T19:00';
+const BUILD_NO = 515;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -2586,9 +2586,22 @@ function talkTurn(heard) {
      SO THE GUARD IS SPLIT, NOT WEAKENED. "Not a request to CHANGE anything of his" keeps every act shut, which is the
      guard 493 needed. A lookup is named as permitted, because it changes nothing: it reads the open web about him.
      What it may never do is change, send, pay or record, and that sentence stays whole. */
+  /* BUILD 515. THE FIRST SENTENCE IS THE SILENCE.
+     Boss, 5 Dec 2026 18:48: "Ok still about 5-6s until I hear back after I finished talking". MEASURED ON HIS OWN TWO
+     TURNS: 5.83s and 6.96s from the ear closing to the first sound. The chain splits in two, and they are serial: THE
+     ROUTE 2028ms and 1860ms, then THE MODEL'S FIRST SENTENCE 2254ms and 3419ms. The first sentence was the part that
+     could be cut without touching the architecture: it was 90 characters ("We can talk about anything you like,
+     perhaps about your technology ventures or your music") and 103 characters ("The door is missing a step, Boss, so I
+     can't see anything about Donald Trump or your sisters right now"). Chris cannot start until a sentence is
+     finished, so a long opener IS the wait: 487 flushes the instant the first full stop lands, and every word before
+     that full stop is silence in his ear.
+     So the opener is capped, with the reason stated in the same breath, because a rule a model is given without a
+     reason is the rule it forgets. "One or two short sentences" was the old wording and it produced both of those. */
   return doorNote('He said, in his own words: ' + said + '. That is a remark he made to you rather than an '
-    + 'instruction to change anything of his. Reply to what he said, in one or two short sentences, in your own '
-    + 'words.' + standing
+    + 'instruction to change anything of his. Reply to what he said, in your own words, and OPEN WITH ONE SHORT '
+    + 'SENTENCE OF NO MORE THAN EIGHT WORDS. Only after that may you add one more short sentence if you need it. The '
+    + 'voice cannot begin until your first sentence is finished, so every word before that first full stop is silence '
+    + 'in his ear.' + standing
     + ' Your licence is one subject and it is him, as the standing brief says: if what he raised is about him, answer'
     + ' it from what you hold, and if he asked you to find something about himself, look it up and answer from what'
     + ' you find. If it sits outside him, say so in one short line and do not answer it from memory.'
@@ -12689,7 +12702,10 @@ function mouthTextChunk(t) {
   if (finished) {
     try {
       const since = lastNoteAt ? (Date.now() - lastNoteAt) : -1;
+      /* BUILD 515: the sentence's own length is logged beside its timing, because the opener's word count is the
+         thing 515 changed and the next run has to prove it rather than be told it. */
       logLine('mouth.flush', 'a finished sentence goes to the voice now · ' + since + 'ms after the note · '
+        + String(mouthTextBuf).trim().split(/\s+/).filter(Boolean).length + ' word(s) · '
         + mouthTextBuf.slice(0, 60), { level: 'info', target: 'mouth' });
     } catch (e) {}
     try { mouthTextFlush(false); } catch (e) {}

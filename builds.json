@@ -2,6 +2,16 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 515,
+   "at": "2026-12-05T19:00",
+   "file": "v515.html",
+   "title": "The first sentence is the silence",
+   "summary": "Measured on his own turns: 5.83s and 6.96s from the ear closing to the first sound, split into the route (2028ms) and the model's first sentence (2254ms and 3419ms). Chris cannot start until a sentence ends, so the opener is now capped at eight words and its word count is logged.",
+   "detail": [
+    "BUILD 515. THE FIRST SENTENCE IS THE SILENCE.\n     Boss, 5 Dec 2026 18:48: \"Ok still about 5-6s until I hear back after I finished talking\". MEASURED ON HIS OWN TWO\n     TURNS: 5.83s and 6.96s from the ear closing to the first sound. The chain splits in two, and they are serial: THE\n     ROUTE 2028ms and 1860ms, then THE MODEL'S FIRST SENTENCE 2254ms and 3419ms. The first sentence was the part that\n     could be cut without touching the architecture: it was 90 characters (\"We can talk about anything you like,\n     perhaps about your technology ventures or your music\") and 103 characters (\"The door is missing a step, Boss, so I\n     can't see anything about Donald Trump or your sisters right now\"). Chris cannot start until a sentence is\n     finished, so a long opener IS the wait: 487 flushes the instant the first full stop lands, and every word before\n     that full stop is silence in his ear.\n     So the opener is capped, with the reason stated in the same breath, because a rule a model is given without a\n     reason is the rule it forgets. \"One or two short sentences\" was the old wording and it produced both of those."
+   ]
+  },
+  {
    "n": 514,
    "at": "2026-12-05T19:20",
    "file": "v514.html",
