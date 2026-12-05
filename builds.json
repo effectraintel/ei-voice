@@ -2,6 +2,16 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 491,
+   "at": "2026-12-05T02:18",
+   "file": "v491.html",
+   "title": "The probe is told the words, including Ballito",
+   "summary": "The probe carries every turn and its transcription config was empty, so it turned Boss's own town into Valletta and the door answered a weather question about it; the setup now sends customVocabulary with the places, his people and the estate's names, and Valletta is deliberately absent",
+   "detail": [
+    "BUILD 491. THE PROBE HAS NO WORD FOR BALLITO, SO IT INVENTED ONE.\n   5 Dec 2026, 00:05:32, Boss's own turn. He said \"it's not Valletta, it's Ballito\". The ear wrote \"yeah, and it's not\n   very tight, but little\" - it heard the SOUNDS and made English of them, which is what a decoder does with a word it\n   does not know - and the probe, which now carries the turn, wrote \"it's not Valetta, it's Valletta\". So both readers\n   turned his own town into a Mediterranean capital, and the door then answered a weather question about Valletta.\n   THE PROBE'S TRANSCRIPTION CONFIG WAS EMPTY. probeOpen sent inputAudioTranscription: {} and nothing else, so the\n   reader that carries every turn had no bias of any kind. Google's Live Transcription model takes custom_vocabulary\n   inside input_audio_transcription - up to 1,000 terms, best results under 100 - so the words the estate actually\n   says are now given to it.\n   THE LIST IS THE PAGE'S OWN, because the page is what sends the setup, and it is deliberately NOT the relay's\n   ElevenLabs keyterms: those are a different reader's bias and they already carry the names. This one carries the\n   places first, because a place is what broke.\n   VALLETTA IS NOT IN IT, and that is on purpose. Adding a word the reader guessed would teach it to guess it again.\n   THE FAILURE IS SAFE: if this model rejects the field the probe logs hear.probe.fail, readerCarry hands the turn to\n   the ear exactly as before, and nothing is lost but the accuracy this build is for."
+   ]
+  },
+  {
    "n": 490,
    "at": "2026-12-05T02:12",
    "file": "v490.html",

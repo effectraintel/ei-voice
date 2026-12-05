@@ -661,8 +661,8 @@ function reciteActs(list) {
   return lead + parts.join('; ') + tail + '. Nothing is being done.';
 }
 
-const BUILD = '2026-12-05T02:12';
-const BUILD_NO = 490;
+const BUILD = '2026-12-05T02:18';
+const BUILD_NO = 491;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -17543,6 +17543,36 @@ function earPcm(float32) {
    hear.source is only filled when it arrived within the last eight seconds. Both readings carry their own line and
    their own time, so alignment is done from the trace, never assumed. */
 let probeWs = null, probeReady = false, probeTurn = false, probeText = '', probeAt = 0, probeSilent = 0;
+/* BUILD 491. THE PROBE HAS NO WORD FOR BALLITO, SO IT INVENTED ONE.
+   5 Dec 2026, 00:05:32, Boss's own turn. He said "it's not Valletta, it's Ballito". The ear wrote "yeah, and it's not
+   very tight, but little" - it heard the SOUNDS and made English of them, which is what a decoder does with a word it
+   does not know - and the probe, which now carries the turn, wrote "it's not Valetta, it's Valletta". So both readers
+   turned his own town into a Mediterranean capital, and the door then answered a weather question about Valletta.
+   THE PROBE'S TRANSCRIPTION CONFIG WAS EMPTY. probeOpen sent inputAudioTranscription: {} and nothing else, so the
+   reader that carries every turn had no bias of any kind. Google's Live Transcription model takes custom_vocabulary
+   inside input_audio_transcription - up to 1,000 terms, best results under 100 - so the words the estate actually
+   says are now given to it.
+   THE LIST IS THE PAGE'S OWN, because the page is what sends the setup, and it is deliberately NOT the relay's
+   ElevenLabs keyterms: those are a different reader's bias and they already carry the names. This one carries the
+   places first, because a place is what broke.
+   VALLETTA IS NOT IN IT, and that is on purpose. Adding a word the reader guessed would teach it to guess it again.
+   THE FAILURE IS SAFE: if this model rejects the field the probe logs hear.probe.fail, readerCarry hands the turn to
+   the ear exactly as before, and nothing is lost but the accuracy this build is for. */
+const PROBE_VOCAB = [
+  /* where he is, and the places around him */
+  'Ballito', 'Ballitoville', 'Simbithi', 'Umhlali', 'uMhlali', 'Umhlanga', 'Durban', 'Salt Rock',
+  'Shakas Rock', 'Sheffield Beach', 'Blythedale', 'Compensation', 'Umdloti', 'Tongaat', 'Verulam',
+  'Stanger', 'KwaZulu-Natal', 'Zululand', 'Pietermaritzburg',
+  /* where he has been, and the towns that have already been misheard */
+  'Nieu-Bethesda', 'Nquthu', 'Bloemfontein', 'Kimberley', 'Pretoria', 'Johannesburg', 'Cape Town',
+  /* his people */
+  'Edwin van Zyl', 'Aletta van Zyl', 'Nadia van Zyl', 'Marinda van Zyl', 'Jacques Oosthuizen',
+  'Pierre Oosthuizen', 'Carol Paterson', 'Kiara Govender', 'Liezl Pienaar', 'Georgie Schoeman',
+  /* the estate, and the things it is called */
+  'Effectra', 'Effectra Intelligence', 'Static Atrium', 'Known For Me', 'SafeSpace', 'Sealed Loop',
+  'Odyssey', 'Simbithi Collections', 'Base44',
+];
+
 function probeOpen(d) {
   try {
     const p = (d && d.probe) || null;
@@ -17558,7 +17588,7 @@ function probeOpen(d) {
       try {
         s.send(JSON.stringify({ setup: {
           model: 'models/' + p.model,
-          inputAudioTranscription: {},
+          inputAudioTranscription: { customVocabulary: PROBE_VOCAB },
           realtimeInputConfig: { automaticActivityDetection: { disabled: true } },
         } }));
       } catch (e) { probeWs = null; }
@@ -17571,8 +17601,9 @@ function probeOpen(d) {
       let m; try { m = JSON.parse(txt); } catch (e) { return; }
       if (m.setupComplete) {
         probeReady = true;
-        logLine('hear.probe.open', 'the probe is listening beside the ear \u00b7 ' + p.model,
-          { level: 'info', target: 'hear', model: p.model });
+        logLine('hear.probe.open', 'the probe is listening beside the ear \u00b7 ' + p.model
+          + ' \u00b7 ' + PROBE_VOCAB.length + ' words it has been told',
+          { level: 'info', target: 'hear', model: p.model, vocab: String(PROBE_VOCAB.length) });
         return;
       }
       if (m.error) {
