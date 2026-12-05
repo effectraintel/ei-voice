@@ -2,6 +2,16 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 503,
+   "at": "2026-12-05T09:57",
+   "file": "v503.html",
+   "title": "tell him, do not shelve it",
+   "summary": "a money answer is spoken and no card is written; the shelf keeps nothing but async work",
+   "detail": [
+    "BUILD 503. TELL HIM, DO NOT SHELVE IT.\n           Boss, 5 Dec 2026 11:56: \"Only tell me, don't put it on the shelf... We don't put anything on the shelf\n           except it is an async call (make song) and we need to specific Shelf behaviour resolve action\".\n           So a money turn writes NO card, and what he hears is the answer itself. Builds 432 (the shelf is the\n           whole answer) and 435 (the voice echoes the act) are superseded here, not deleted: both were right\n           for a shelf that held answers, and the shelf no longer does. The declaration still goes to the log,\n           so PERCEIVE is still on the record; it is simply no longer what he hears. keepMoneyCard and moneyCard\n           are left standing and unused, because the shelving strategy is his to settle and a removal today\n           would have to be undone tomorrow."
+   ]
+  },
+  {
    "n": 502,
    "at": "2026-12-05T03:34",
    "file": "v502.html",

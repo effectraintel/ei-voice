@@ -978,8 +978,8 @@ function reciteActs(list) {
    20 assertions in test-mouth-502.mjs executing the real cut test and the real clause; 73 in test-whitelist-500.mjs still
    green. ROLLBACK: 501. */
 
-const BUILD = '2026-12-05T03:34';
-const BUILD_NO = 502;
+const BUILD = '2026-12-05T09:57';
+const BUILD_NO = 503;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -2102,32 +2102,20 @@ async function heardFlush(why) {
            declaration line claims only what the door is about to do, so it needs nothing from the write, and the
            card is still written: behind the voice instead of in front of it. */
         const decl = String((m && m.declaration) || '').trim();
-        let kept = null;
-        if (shelfHoldsTheVoice(decl)) {
-          kept = await keepMoneyCard(acted, m);
-        } else {
-          /* the card is still written, and a failure is recorded rather than spoken, because the line already
-             said claims nothing about the shelf and so cannot be made false by a failed write */
-          Promise.resolve()
-            .then(() => keepMoneyCard(acted, m))
-            .then((k) => {
-              if (!k) {
-                logLine('shelf.behind.failed', 'the card was not written; the spoken line claimed nothing of the '
-                  + 'shelf, so nothing false was said \u00b7 ' + String(acted).slice(0, 60),
-                  { level: 'warn', target: 'shelf' });
-              } else {
-                logLine('shelf.behind.kept', 'the card was written behind the voice, not in front of it \u00b7 '
-                  + String(acted).slice(0, 60), { level: 'info', target: 'shelf' });
-              }
-            })
-            .catch((e) => {
-              logLine('shelf.behind.failed', 'the card write threw; nothing false was said \u00b7 '
-                + String((e && e.message) || e).slice(0, 120), { level: 'warn', target: 'shelf' });
-            });
-        }
-        const pointer = kept
-          ? 'It is on your shelf, Boss.'
-          : 'I could not put it on your shelf, Boss, so nothing was said aloud.';
+        /* BUILD 503. TELL HIM, DO NOT SHELVE IT.
+           Boss, 5 Dec 2026 11:56: "Only tell me, don't put it on the shelf... We don't put anything on the shelf
+           except it is an async call (make song) and we need to specific Shelf behaviour resolve action".
+           So a money turn writes NO card, and what he hears is the answer itself. Builds 432 (the shelf is the
+           whole answer) and 435 (the voice echoes the act) are superseded here, not deleted: both were right
+           for a shelf that held answers, and the shelf no longer does. The declaration still goes to the log,
+           so PERCEIVE is still on the record; it is simply no longer what he hears. keepMoneyCard and moneyCard
+           are left standing and unused, because the shelving strategy is his to settle and a removal today
+           would have to be undone tomorrow. */
+        const told = String((m && m.said) || '').replace(/\s+/g, ' ').trim();
+        logLine('shelf.money.skipped', 'the answer is spoken and nothing was written to the shelf \u00b7 '
+          + (told ? String(told).slice(0, 90) : 'no answer line'),
+          { level: 'info', target: 'shelf', intent: String((m && m.intent) || '') });
+        const pointer = '';
         /* BUILD 435. THE VOICE ECHOES THE ACT, NOT THE ANSWER.
            Boss, 3 Dec 2026 11:39: "Just report the ACT in the logs and in the voice reply - it will echo it back to
            me by saying 'Boss I'm going to perform this action now with this inputs and expecting this outputs'
@@ -2188,7 +2176,7 @@ async function heardFlush(why) {
             }
           }
         }
-        const line = decl || pointer;
+        const line = told || decl || pointer;
         return doorNote('Say exactly this, in one line, and nothing else: "' + line + '"', true);
       }
       /* BUILD 437. EVERYTHING GOES THROUGH THE ROUTING DECISION, AND AN UNMAPPED ACT IS NOT THE DOOR'S TURN.
