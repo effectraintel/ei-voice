@@ -96,7 +96,7 @@ SCRIBE_TIMEOUT = float(os.environ.get("SCRIBE_TIMEOUT", "25"))
 #    it costs nothing.
 # The relay's OWN revision counter, not the page's, and digits only: a deploy must be provable from
 # outside, and the suite pins the mechanism rather than a digit so a letter suffix would defeat it.
-BUILD = "507"
+BUILD = "508"
 
 # BUILD 476. THE LEG PROBE. The scribe call is made from here, in Johannesburg, and the function that
 # used to make it measured 288-577ms for the same model. A bare GET from here to their API alone is
