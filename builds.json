@@ -2,6 +2,16 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 512,
+   "at": "2026-12-05T18:55",
+   "file": "v512.html",
+   "title": "The words ride the audio clock",
+   "summary": "511 measured the wait on the wall clock and the sound plays on the audio clock, which freezes on iOS; the draw now polls the same clock the buffer plays on, and both sides are logged so the gap can be read instead of guessed.",
+   "detail": [
+    "BUILD 512: the draw is logged against the note's own clock, so the screen and the sound can be compared\n       sentence by sentence instead of inferred."
+   ]
+  },
+  {
    "n": 511,
    "at": "2026-12-05T18:45",
    "file": "v511.html",

@@ -978,8 +978,8 @@ function reciteActs(list) {
    20 assertions in test-mouth-502.mjs executing the real cut test and the real clause; 73 in test-whitelist-500.mjs still
    green. ROLLBACK: 501. */
 
-const BUILD = '2026-12-05T18:45';
-const BUILD_NO = 511;
+const BUILD = '2026-12-05T18:55';
+const BUILD_NO = 512;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -12857,7 +12857,15 @@ function spokenForm(text) {
 function drawSpoken(text) {
   try {
     const t = String(text || '').trim();
-    if (t) appendLive('engine', t);
+    if (!t) return;
+    /* BUILD 512: the draw is logged against the note's own clock, so the screen and the sound can be compared
+       sentence by sentence instead of inferred. */
+    try {
+      const since = lastNoteAt ? (Date.now() - lastNoteAt) : -1;
+      logLine('draw.sentence', (since >= 0 ? since + 'ms after the note' : 'no note owed') + ' · '
+        + t.slice(0, 90), { level: 'info', target: 'mouth' });
+    } catch (e) {}
+    appendLive('engine', t);
   } catch (e) {}
 }
 
@@ -19136,9 +19144,43 @@ function playPcm(b64, mime, onAir) {
      that wants to move in step with the voice has to be told the real start time of THIS buffer, not the moment its
      audio arrived. */
   if (typeof onAir === 'function') {
+    /* BUILD 512. THE SAME CLOCK THAT PLAYS THE SOUND DECIDES WHEN THE WORD APPEARS.
+       Boss, 5 Dec 2026 18:32, on 511: "The text hits quicker now, and then a couple of seconds before the voice talks."
+       511 computed the wait as (playAt - ctx.currentTime) and handed it to setTimeout, which runs on the WALL clock.
+       The audio does not: it runs on the AudioContext's own clock, and on iOS that clock FREEZES while the context is
+       interrupted and resumes from where it stopped. So a wall-clock timer can fire while the sound is still waiting
+       for the context, which is exactly text-now-voice-later, and 511's own trace could not tell me because the draw
+       was never logged. Both halves are fixed here: the draw WAITS ON THE SAME CLOCK the buffer plays on, polling it
+       rather than guessing at it, and every draw records what it waited, the queue depth and the context state, so the
+       next run answers this instead of another guess. The bound is so a dead clock costs the timing and never the
+       words. */
     try {
-      const lead = Math.max(0, (playAt - ctx.currentTime) * 1000);
-      setTimeout(() => { try { onAir(); } catch (e) {} }, lead);
+      const at = playAt;
+      const queuedMs = Math.max(0, (at - ctx.currentTime) * 1000);
+      const startedAt = Date.now();
+      let fired = false;
+      const fire = (why) => {
+        if (fired) return;
+        fired = true;
+        try {
+          logLine('draw.air', 'the words go on screen as the sound starts · waited ' + Math.round(queuedMs) + 'ms'
+            + ' · context ' + ctx.state + ' · clock ' + (Math.round(ctx.currentTime * 1000) / 1000)
+            + (why ? ' · ' + why : ''), { level: 'info', target: 'mouth', queued_ms: String(Math.round(queuedMs)) });
+        } catch (e) {}
+        try { onAir(); } catch (e) {}
+      };
+      if (queuedMs <= 0) fire('already in the air');
+      else {
+        const tick = () => {
+          if (fired) return;
+          try {
+            if (ctx.currentTime >= at - 0.005) return fire('');
+            if (Date.now() - startedAt > 8000) return fire('the clock never reached it, so the words go up anyway');
+          } catch (e) {}
+          setTimeout(tick, 40);
+        };
+        setTimeout(tick, 40);
+      }
     } catch (e) {}
   }
   playAt += buf.duration;

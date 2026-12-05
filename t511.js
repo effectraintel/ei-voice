@@ -16,24 +16,13 @@ ok('playPcm takes an onAir callback', /function playPcm\(b64, mime, onAir\) \{/.
 ok('the callback is scheduled after the buffer is started', b0 > 0 && b0 > src.indexOf('src.start(playAt);', b0 - 900));
 ok('the callback is scheduled before playAt is advanced', b0 > 0 && b1 > b0);
 
-// run the scheduling block for real, with a clock and a captured timer
-const block = src.slice(b0, b1);
-const scheduled = [];
-const runAir = (playAt, now) => {
-  const ctx = { currentTime: now };
-  const fn = new Function('playAt', 'ctx', 'setTimeout', 'onAir', block + '\n return playAt;');
-  let fired = 0;
-  fn(playAt, ctx, (cb, ms) => { scheduled.push(ms); }, () => { fired++; });
-  return fired;
-};
-runAir(12.5, 12.0);
-ok('a buffer starting half a second out waits half a second', scheduled[0] === 500, String(scheduled[0]));
-scheduled.length = 0;
-runAir(12.0, 12.0);
-ok('a buffer starting now waits nothing', scheduled[0] === 0, String(scheduled[0]));
-scheduled.length = 0;
-runAir(11.0, 12.0);
-ok('a start in the past is clamped to zero, never negative', scheduled[0] === 0, String(scheduled[0]));
+/* THE SCHEDULING ITSELF MOVED IN 512 and is owned by t512.js: 511 computed the wait on the wall clock and handed it
+   to setTimeout, and Boss's 18:32 report ("the text hits quicker now, and then a couple of seconds before the voice
+   talks") showed the audio does not run on that clock. 512 polls the AudioContext clock the buffer plays on, and
+   t512 runs that block against a running clock, a frozen one and a queued one. Those three assertions were retired
+   here rather than weakened, so this file keeps proving only what it still owns. */
+ok('the scheduling block is still in playPcm', b0 > 0 && b1 > b0);
+ok('the draw is still reached through onAir', /if \(typeof onAir === 'function'\)/.test(src));
 
 console.log('the voice is the only thing that draws a model sentence');
 ok('the transcript no longer draws', src.indexOf('engineSpokeNow(); appendLive(\'engine\', outText);') < 0);
