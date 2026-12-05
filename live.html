@@ -979,8 +979,8 @@ function reciteActs(list) {
    20 assertions in test-mouth-502.mjs executing the real cut test and the real clause; 73 in test-whitelist-500.mjs still
    green. ROLLBACK: 501. */
 
-const BUILD = '2026-12-05T22:05';
-const BUILD_NO = 527;
+const BUILD = '2026-12-05T22:30';
+const BUILD_NO = 528;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -2127,6 +2127,7 @@ async function heardFlush(why) {
   replyAudible = false;
   turnBeganMuted = typed();
   notesSentThisTurn = 0;
+  mouthStrippedQuestion = false;
   forwardedThisTurn = false;
   /* BUILD 428/429. Ask the lake before any journey claims the turn, so a money question is answered rather than
      deflected. It claims the turn only when the lake can answer, or when he is asking rather than instructing.
@@ -3855,6 +3856,8 @@ let speaking = false, speakingAt = 0, lastWordAt = 0, awaitingFirstAudio = false
 let turnInFlight = false;
 /* BUILD 349. WHAT THE DOOR SENT THIS TURN, so a turn where it sent nothing is visible. */
 let notesSentThisTurn = 0;
+/* BUILD 528. Whether this turn's only words were a question the manner told the door not to ask. */
+let mouthStrippedQuestion = false;
 /* BUILD 391. HIS WORDS GO ONCE. Set when forwardHisWords hands his sentence to the mouth, so the 2.5s watchdog
    cannot say it a second time. */
 let forwardedThisTurn = false;
@@ -13019,6 +13022,31 @@ function mouthTextFlush(all) {
   }
   out = String(out).trim();
   if (out.length < 2) return;
+  /* BUILD 528. A QUESTION IS THE MODEL'S HABIT, NOT AN ANSWER.
+     Boss, 5 Dec 2026 22:00: "yes let's fix it", on the manner fence. WHY WORDS ALONE DID NOT HOLD: he WAS on 526
+     (page.load reads build 526 at 19:51:37) and at 19:53:44 the mouth still composed "I am glad I got it right. Are
+     there any other names you would like me to spell?" The clause was in the brief - all three brief sites carry
+     mannerClause() and there is one systemInstruction - so the model read "ASK HIM NOTHING" and asked anyway. A
+     composed talk turn closes conversationally by default, and a preference in a brief does not outrank a habit.
+     SO THE FENCE IS ON THE OUTPUT, WHICH IS WHERE THE DOOR CAN ACTUALLY SEE IT. This is not a reading rule and it
+     is not a pattern rule about meaning: the door is not deciding what he meant, it is declining to speak a
+     sentence whose own last mark says it is asking him something. Precedent: build 332's askedAfterAct guard sits
+     nine lines below and already refuses a question in the mouth's stream.
+     SCOPED, DELIBERATELY: only when the manner is plain AND the turn was routed as conversation. A making turn, a
+     journey turn and every dictated line are untouched, because the song flow asks him for subject, feel and words
+     by design and a blanket strip would break the thing he uses most. Dictated lines never reach here at all -
+     they go through handedLine to sayWithVoice - so the door's own questions still speak.
+     WHAT HAPPENS WHEN A QUESTION WAS THE WHOLE REPLY: the flag is set, nothing is spoken, and the talk floor is told
+     not to fill the silence with "nothing came back on that one", because something did come back and the door chose
+     not to say it. That is the same shape as turn.silent.held, which already exists for correctedThisTurn. */
+  if (mannerNow() === 'plain' && turnRoute === 'talk' && /\?\s*$/.test(out)) {
+    mouthStrippedQuestion = true;
+    try {
+      logLine('mouth.question.stripped', 'the manner is plain on a conversation turn, so a question is not spoken: '
+        + out.slice(0, 140), { level: 'notice', target: 'mouth' });
+    } catch (e) {}
+    return;
+  }
   if (!mouthMaySound()) { drawSpoken(out); return; }   // no voice on a typed or muted turn, so the words are shown
   /* BUILD 483. BUILD 332'S RULE SURVIVES THE LOSS OF THE AUDIO PATH. 18 Nov: after an act landed the mouth invented
      a question of its own and the guard corrected it aloud, so he heard a question and its withdrawal in one breath.
@@ -15024,8 +15052,10 @@ function armSilenceWatch(heard) {
     if (typeof ws === 'undefined' || !ws || ws.readyState !== 1) return;
     // The door held a line on purpose, so he was answered even though nothing was spoken back at him.
     // Nudging here is what produced "I'm still with you, Boss. Is there anything else..." on 10 Nov.
-    if (correctedThisTurn || hiddenHold) {
-      logLine('turn.silent.held', 'the door chose to say nothing this turn', { level: 'info', target: 'turn' });
+    if (correctedThisTurn || hiddenHold || mouthStrippedQuestion) {
+      logLine('turn.silent.held', mouthStrippedQuestion
+        ? 'the door chose to say nothing this turn: the only line the mouth wrote was a question and the manner is plain'
+        : 'the door chose to say nothing this turn', { level: 'info', target: 'turn' });
       return;
     }
     /* BUILD 438. ON A TALK TURN, A SILENCE IS THE DOOR'S TO FILL.
