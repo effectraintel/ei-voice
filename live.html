@@ -978,8 +978,8 @@ function reciteActs(list) {
    20 assertions in test-mouth-502.mjs executing the real cut test and the real clause; 73 in test-whitelist-500.mjs still
    green. ROLLBACK: 501. */
 
-const BUILD = '2026-12-05T20:24';
-const BUILD_NO = 520;
+const BUILD = '2026-12-05T20:34';
+const BUILD_NO = 521;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -1696,6 +1696,41 @@ function nameDist(a, b) {
   return prev[b.length];
 }
 
+/* BUILD 521. THE INDEX MUST HOLD THE NAME HE ACTUALLY SAYS.
+   Boss, 5 Dec 2026 20:23: "Bloemfontein came out is eBloemfontein (so that is an Afrikaans town that I just threw
+   in) and suddenly it went into the cash position talk out of no where."
+
+   TWO FAULTS, ONE BREATH, AND NEITHER WAS THE READER.
+
+   (1) THE INDEX CORRECTED A CORRECT NAME INTO A WRONG ONE. Both readers wrote "Bloemfontein". The resolver then
+   rewrote it to "EBloemfontein", because the index for that sound held three of Bloemfontein's own transliterations
+   and NOT the name itself. Bloemfontein's gazetteer entry carries alternatenames including EBloemfontein,
+   IBloemfontein, Blumfonteyn and blomaphante'ina, every one of which keys to plmfntn at the same 487km from HOME,
+   and the builder kept only the three nearest sorted by distance alone. Four names tied, the tie was broken by the
+   arbitrary order of a Python set, and the real name lost. The "already held" check could not fire because the
+   name was not held, so the resolver did its job faithfully on a bad index. Three changes: a primary name always
+   outranks any alternate of itself; a transliteration is not a spelling; and the cap of three is gone, because the
+   entire single-token gazetteer is 10,825 names and costs about 20KB. A name the index does not hold is a name the
+   resolver can invent over, which is the worst thing it can do.
+
+   (2) A LIST OF TOWNS WAS READ AS A LIST OF BANK ACCOUNTS. The router answered position.cash_by_account.now at 0.9
+   confidence, with account_scope "Shakaskraal, Salt Rock, Zimbali, eMdloti, Bloemfontein" and the reason "The user
+   is identifying his bank accounts by location/name". The brief allowed account_scope to carry "the narrowing in
+   his words", and a name alone does not say it is an account. Fixed at the reading level in moneyAsk, not with a
+   pattern: a place is a place and never scopes a money question, and an enumeration of names carrying no money
+   word is a remark, so it answers none. Proved on the deployed function: the exact sentence now routes talk, while
+   "what is my cash position", "what is in my FNB account", "what have I spent this month" still route act.
+
+   ALSO IN 521, found by sweeping the change over his own 284 readings rather than trusting two examples: "gonna"
+   became "Gouna". The 520 guard governed only the extra edit, so a five-letter common word sat inside the base
+   allowance. Refusing every sound an English word occupies was tried and was wrong the other way, because "nails"
+   occupies the sound of "Annelise" and his sister stopped being fixed. The unit is the WORD, not the sound:
+   names.json now carries `words`, the ordinary English words sitting on each sound, and a token that is one of
+   them is left exactly as he said it. And his mother: a reading in that same corpus says "my mother's name is
+   Alita" and the resolver had been correcting her to Alida, so Alita now sits in his people.
+
+   ROLLBACK: 520.
+*/
 function nameLoad() {
   if (nameIdxAsked) return;
   nameIdxAsked = true;
@@ -1784,6 +1819,15 @@ function nameResolveToken(tok) {
      with the build number in the query and revalidated, so a page and its data can never again run out of step. */
   const soundMatch = nameKey(best.n) === k;
   const withheld = Array.isArray(nameIdx.narrow) ? nameIdx.narrow : null;
+  /* BUILD 521. A WORD HE ACTUALLY SAYS IS NEVER REWRITTEN, AND THE TEST IS THE WORD ITSELF.
+     The guard from 520 governed only the EXTRA edit, so a five-letter common word still sat inside the base
+     allowance and was corrected: over his own 284 readings "gonna" became "Gouna". The obvious repair - refuse
+     every sound an English word occupies - was tried and was wrong in the other direction: "nails" occupies the
+     sound of "Annelise", so his sister's name stopped being fixed, and that was the first thing this whole
+     mechanism ever got right. A sound is not the unit. The WORD is: names.json carries `words`, the ordinary
+     English words sitting on each sound, and a token that IS one of them is left exactly as he said it. */
+  const words = (nameIdx.words && nameIdx.words[k]) || null;
+  if (words && words.indexOf(low) >= 0) return null;
   if (soundMatch && n >= 7 && withheld && withheld.indexOf(k) < 0) lim = Math.max(lim, 3);
   if (nameDist(raw, best.n) > lim) return null;
   const guard = (best.personal ? nameIdx.guardPerson : nameIdx.guardPlace) || [];

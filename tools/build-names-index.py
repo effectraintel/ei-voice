@@ -29,7 +29,13 @@ def km(a, b):
     h = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
     return 2 * R * math.asin(math.sqrt(h))
 
-def build(path='ZA.txt', per_key=3):
+def build(path='ZA.txt', per_key=40):
+    # BUILD 521. THE CAP OF THREE WAS COSTING CORRECTNESS AND SAVING NOTHING. A sound can belong to many real
+    # places, and keeping only the three nearest dropped the correct spelling twice in one evening: Bloemfontein
+    # lost to its own transliterations, and Nelspruit was absent from its own sound entirely. The entire
+    # single-token gazetteer is 10,825 names, so keeping all of them adds about 20KB to a 276KB file. A name the
+    # index does not hold is a name the resolver can invent over, which is the worst thing it can do; a name it
+    # holds and never uses costs nothing.
     keys = {}
     n = 0
     with open(path, encoding='utf-8') as f:
@@ -45,18 +51,37 @@ def build(path='ZA.txt', per_key=3):
                 nm = nm.strip()
                 if len(re.sub(r'[^A-Za-z]', '', nm)) < 4:
                     continue
+                # BUILD 521. A TRANSLITERATION IS NOT A SPELLING. "blomaphante'ina" is what Bloemfontein is
+                # called in another script, not a way a South African says it, so it has no business competing
+                # to be the spelling the resolver puts on his screen.
+                if re.search(r'[^A-Za-z]', nm):
+                    continue
                 if ' ' in nm or '-' in nm:      # single tokens only, stated as a limit
                     continue
                 k = name_key(nm)
                 if not k:
                     continue
                 keys.setdefault(k, {})
-                keys[k][nm] = min(d, keys[k].get(nm, 1e9))
+                rec = keys[k].get(nm)
+                prim = (nm == r[1] or nm == r[2])
+                if rec is None:
+                    keys[k][nm] = [d, prim]
+                else:
+                    rec[0] = min(d, rec[0])
+                    rec[1] = rec[1] or prim
                 n += 1
     out = {}
     for k, names in keys.items():
-        best = sorted(names.items(), key=lambda kv: kv[1])[:per_key]
-        out[k] = [[nm, round(d)] for nm, d in best]
+        # BUILD 521. THE PRIMARY NAME ALWAYS WINS ITS OWN SOUND.
+        # Boss, 5 Dec 2026 20:23: "Bloemfontein came out is eBloemfontein". The readers were right; the INDEX
+        # rewrote a correct name into a wrong one. Bloemfontein's real entry carries alternatenames including
+        # EBloemfontein, IBloemfontein, Blumfonteyn and blomaphante'ina, all of which key to plmfntn, and every one
+        # of them sits at the same 487km from HOME. The old sort was by distance alone, so four names tied and the
+        # tie was broken by the arbitrary order of a Python set. "Bloemfontein" lost, three transliterations were
+        # stored, the "already held" check never fired, and the resolver dutifully corrected the right word into
+        # the wrong one. A tie must never be broken by chance: the primary name outranks any alternate of itself.
+        best = sorted(names.items(), key=lambda kv: (not kv[1][1], kv[1][0], kv[0]))[:per_key]
+        out[k] = [[nm, round(d)] for nm, (d, _p) in best]
     return out, n
 
 def narrow_keys(keys):
