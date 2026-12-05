@@ -85,6 +85,26 @@ ok('it holds his people', JSON.stringify(idx.people[R.nameKey('Annalize')] || []
 ok('it is under 400KB so the page can carry it', fs.statSync('names.json').size < 400000, String(fs.statSync('names.json').size));
 ok('the guard lists are present', (idx.guardPlace || []).length > 100 && (idx.guardPerson || []).length > 10);
 
+/* BUILD 518: THE NAME MUST REACH PERCEPTION, NOT ONLY THE SCREEN.
+   Boss, 5 Dec 2026 19:18: "the most important thing it that it also comes through as being correctly perceived.
+   As if it isn't, everything's breaks down..." */
+console.log('perception reads the resolved name, not the mishearing');
+ok('the route is warmed on the resolved words', /let warmText = t;[\s\S]{0,200}nameResolveLine\(t\)\.line[\s\S]{0,120}warmRoute\(warmText\)/.test(src));
+ok('the raw fragment is no longer the warm ask', !/try \{ warmRoute\(t\); \}/.test(src));
+ok('resolution is idempotent, so the second pass cannot change the first',
+  R.nameResolveLine(R.nameResolveLine('it was in Dallstrom').line).line === 'it was in Dullstroom');
+ok('a corrected breath gives the route the same sentence the screen gets', (() => {
+  const raw = 'Ja, it was in Dallstrom, a place called Dallstrom.';
+  const warm = R.nameResolveLine(raw).line;
+  const settled = R.nameResolveLine(raw).line;
+  return warm === settled && /Dullstroom/.test(warm);
+})());
+ok('the note to the mouth carries the resolved line, not the raw',
+  /He said, in his own words: ' \+ String\(acted\)/.test(src));
+const flushFn = src.indexOf('async function heardFlush');
+ok('acted is built from the resolved breath', src.indexOf('let acted = heard;', flushFn) > src.indexOf('heard = nameResolveHeard(heard)', flushFn));
+ok('and the route is asked about acted', /m = await lakeAsk\(acted\)/.test(src));
+
 console.log('');
 console.log(pass + ' checks, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

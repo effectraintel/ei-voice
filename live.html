@@ -978,8 +978,8 @@ function reciteActs(list) {
    20 assertions in test-mouth-502.mjs executing the real cut test and the real clause; 73 in test-whitelist-500.mjs still
    green. ROLLBACK: 501. */
 
-const BUILD = '2026-12-05T19:25';
-const BUILD_NO = 517;
+const BUILD = '2026-12-05T19:40';
+const BUILD_NO = 518;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -1794,8 +1794,19 @@ function heardSettle(text, why) {
   heardBuf = joinHeard(heardBuf, t);
   if (!heardFirstAt) heardFirstAt = Date.now();
   /* BUILD 478. The words are in hand and the window is about to run for 400ms, so the route is asked now
-     instead of after it. See warmRoute for why the answer is only used when the words did not change. */
-  try { warmRoute(t); } catch (e) {}
+     instead of after it. See warmRoute for why the answer is only used when the words did not change.
+     BUILD 518. AND IT IS ASKED ABOUT THE NAME, NOT THE MISHEARING. Boss, 5 Dec 2026 19:18: "the most important
+     thing it that it also comes through as being correctly perceived. As if it isn't, everything's breaks down..."
+     He is right, and the warm ask was the one consumer still reading the raw words: 517 resolved the breath only in
+     heardFlush, so on a corrected turn the warm route had been asked about "Dallstrom", routeWarmFor then found the
+     settled sentence different and threw that answer away, and a second route call was paid. The correction was on
+     the screen while perception was still wrong, and it cost a full route ask on exactly the turns that needed it.
+     Resolving here too means the route is asked about the name he said, the warm answer is kept, and the screen,
+     the route, the note and the record all read the same sentence. It is idempotent: a name already right is a name
+     we hold, so the second pass in heardFlush changes nothing. */
+  let warmText = t;
+  try { warmText = nameResolveLine(t).line; } catch (e) {}
+  try { warmRoute(warmText); } catch (e) {}
   const waited = Date.now() - heardFirstAt;
   const room = SETTLE_CEILING_MS - waited;
   if (heardQuiet) { try { clearTimeout(heardQuiet); } catch (e) {} heardQuiet = 0; }

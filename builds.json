@@ -2,6 +2,16 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 518,
+   "at": "2026-12-05T19:40",
+   "file": "v518.html",
+   "title": "The name reaches perception, not only the screen",
+   "summary": "The warm route was the one consumer still reading the raw words, so on a corrected turn it was asked about Dallstrom and its answer was thrown away. Resolution now happens before the warm ask too, so the screen, the route, the note and the record all read the same sentence.",
+   "detail": [
+    "BUILD 518. AND IT IS ASKED ABOUT THE NAME, NOT THE MISHEARING. Boss, 5 Dec 2026 19:18: \"the most important\n     thing it that it also comes through as being correctly perceived. As if it isn't, everything's breaks down...\"\n     He is right, and the warm ask was the one consumer still reading the raw words: 517 resolved the breath only in\n     heardFlush, so on a corrected turn the warm route had been asked about \"Dallstrom\", routeWarmFor then found the\n     settled sentence different and threw that answer away, and a second route call was paid. The correction was on\n     the screen while perception was still wrong, and it cost a full route ask on exactly the turns that needed it.\n     Resolving here too means the route is asked about the name he said, the warm answer is kept, and the screen,\n     the route, the note and the record all read the same sentence. It is idempotent: a name already right is a name\n     we hold, so the second pass in heardFlush changes nothing."
+   ]
+  },
+  {
    "n": 517,
    "at": "2026-12-05T19:25",
    "file": "v517.html",
