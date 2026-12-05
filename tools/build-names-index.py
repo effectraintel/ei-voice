@@ -59,9 +59,35 @@ def build(path='ZA.txt', per_key=3):
         out[k] = [[nm, round(d)] for nm, d in best]
     return out, n
 
+def narrow_keys(keys):
+    """BUILD 519. THE SOUNDS AN ORDINARY ENGLISH WORD ALREADY OCCUPIES.
+
+    The resolver's spelling allowance grows with word length and stops at 2 edits for a seven- or eight-letter
+    word. "Viralum" is 3 edits from "Verulam" and differs only in its vowels, which is exactly the class the
+    resolver exists to fix, so 519 lets a seven-letter word drift one edit further - but only where the sound is
+    free. Raised without this guard the allowance rewrote 22 ordinary words into towns over Boss's own 284
+    readings: "position" into Boston six times, "already" into Alrode, "tonight" into Tongaat, "sitting" into
+    Seoding, "basement" into Bosmont, "America" into Marico. Every one of those is a common English word; "Viralum"
+    and "Virilum" are not words at all. So a skeleton is withheld from widening when any word at wordfreq zipf
+    >= 3.0 already occupies it, computed here once and shipped with the index rather than looked up at runtime.
+    """
+    try:
+        from wordfreq import top_n_list, zipf_frequency
+    except ImportError:
+        print('  wordfreq absent, so narrow cannot be computed; the resolver will not widen')
+        return []
+    danger = set()
+    for w in top_n_list('en', 120000):
+        if w.isalpha() and len(w) >= 5 and zipf_frequency(w, 'en') >= 3.0:
+            danger.add(name_key(w))
+    return sorted(k for k in keys if k in danger)
+
+
 if __name__ == '__main__':
     idx, n = build()
-    blob = json.dumps(idx, ensure_ascii=True, separators=(',', ':'))
+    narrow = narrow_keys(set(idx))
+    blob = json.dumps({'places': idx, 'narrow': narrow}, ensure_ascii=True, separators=(',', ':'))
+    print(f'narrow withheld from widening: {len(narrow)}')
     open('names-index.json', 'w').write(blob)
     print(f'names seen {n} · keys {len(idx)} · {len(blob)} bytes')
     for probe in ['Dullstroom', 'Dallstrom', 'Dalstroom', 'Dahlstrom', 'Ballito', 'Nquthu', 'Pedro', 'Better', 'Nieu']:

@@ -978,8 +978,8 @@ function reciteActs(list) {
    20 assertions in test-mouth-502.mjs executing the real cut test and the real clause; 73 in test-whitelist-500.mjs still
    green. ROLLBACK: 501. */
 
-const BUILD = '2026-12-05T19:40';
-const BUILD_NO = 518;
+const BUILD = '2026-12-05T20:20';
+const BUILD_NO = 519;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -1748,7 +1748,27 @@ function nameResolveToken(tok) {
     || (a.km - b.km));
   const best = cand[0];
   const n = raw.length;
-  const lim = n <= 6 ? 1 : n <= 8 ? 2 : 3;
+  let lim = n <= 6 ? 1 : n <= 8 ? 2 : 3;
+  /* BUILD 519. THE VOWEL-DRIFT ALLOWANCE, AND THE REASON IT IS NOT FREE.
+     Boss, 5 Dec 2026 20:12: "Got all except struggled with Verulam, 1 out 3 for it but you know I struggle to
+     pronounce it as well so it might be on my side..." The relay wrote "Viralum" in the list and "Virilum" twice
+     when he repeated himself, and the resolver refused both: 3 edits against an allowance of 2 for a seven-letter
+     word. One edit short, on a token that differs from Verulam only in its vowels - which is exactly what a
+     recogniser gets wrong and exactly what this resolver exists to fix.
+     SO WHY NOT JUST RAISE THE ALLOWANCE? Because EI tried it and the sweep over his own 284 readings said no: an
+     exact sound match at 3 edits rewrote 22 ordinary words into towns - "position" into Boston six times,
+     "already" into Alrode, "tonight" into Tongaat, "sitting" into Seoding, "basement" into Bosmont, "America" into
+     Marico. A sound match is cheap between unrelated English words, so the skeleton alone is not evidence.
+     THE DISTINCTION THAT WORKS IS WHETHER THE SOUND IS ALREADY SPOKEN FOR. Every one of those six is a common
+     English word (wordfreq zipf 4.18-5.55) and occupies its skeleton; "Viralum" and "Virilum" are not words at all
+     (zipf 0.0). So names.json carries `narrow`, the skeletons an ordinary English word already occupies, computed
+     at build time from the top 120k words at zipf >= 3.0. Where a skeleton is withheld the allowance stays as it
+     was; where it is free, a seven-letter word that sounds exactly like a held name may drift by one more edit.
+     Proven over the same 284 readings: 6 rewrites before, 9 after, the 3 added are Viralum and Virilum twice, and
+     nothing is lost. */
+  const soundMatch = nameKey(best.n) === k;
+  const withheld = (nameIdx.narrow || []);
+  if (soundMatch && n >= 7 && withheld.indexOf(k) < 0) lim = Math.max(lim, 3);
   if (nameDist(raw, best.n) > lim) return null;
   const guard = (best.personal ? nameIdx.guardPerson : nameIdx.guardPlace) || [];
   if (guard.indexOf(low) >= 0) return null;

@@ -2,6 +2,16 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 519,
+   "at": "2026-12-05T20:20",
+   "file": "v519.html",
+   "title": "The vowel-drift allowance",
+   "summary": "A seven-letter word that sounds exactly like a held name may now drift by one more edit, but only where no ordinary English word already occupies that sound.",
+   "detail": [
+    "BUILD 519. THE VOWEL-DRIFT ALLOWANCE, AND THE REASON IT IS NOT FREE.\n     Boss, 5 Dec 2026 20:12: \"Got all except struggled with Verulam, 1 out 3 for it but you know I struggle to\n     pronounce it as well so it might be on my side...\" The relay wrote \"Viralum\" in the list and \"Virilum\" twice\n     when he repeated himself, and the resolver refused both: 3 edits against an allowance of 2 for a seven-letter\n     word. One edit short, on a token that differs from Verulam only in its vowels - which is exactly what a\n     recogniser gets wrong and exactly what this resolver exists to fix.\n     SO WHY NOT JUST RAISE THE ALLOWANCE? Because EI tried it and the sweep over his own 284 readings said no: an\n     exact sound match at 3 edits rewrote 22 ordinary words into towns - \"position\" into Boston six times,\n     \"already\" into Alrode, \"tonight\" into Tongaat, \"sitting\" into Seoding, \"basement\" into Bosmont, \"America\" into\n     Marico. A sound match is cheap between unrelated English words, so the skeleton alone is not evidence.\n     THE DISTINCTION THAT WORKS IS WHETHER THE SOUND IS ALREADY SPOKEN FOR. Every one of those six is a common\n     English word (wordfreq zipf 4.18-5.55) and occupies its skeleton; \"Viralum\" and \"Virilum\" are not words at all\n     (zipf 0.0). So names.json carries `narrow`, the skeletons an ordinary English word already occupies, computed\n     at build time from the top 120k words at zipf >= 3.0. Where a skeleton is withheld the allowance stays as it\n     was; where it is free, a seven-letter word that sounds exactly like a held name may drift by one more edit.\n     Proven over the same 284 readings: 6 rewrites before, 9 after, the 3 added are Viralum and Virilum twice, and\n     nothing is lost."
+   ]
+  },
+  {
    "n": 518,
    "at": "2026-12-05T19:40",
    "file": "v518.html",
