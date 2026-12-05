@@ -2,6 +2,16 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 494,
+   "at": "2026-12-05T02:30",
+   "file": "v494.html",
+   "title": "493 is withdrawn and 492's turn loop restored",
+   "summary": "493 gave the mouth its remark before the door knew what the turn was, and Boss heard an unrequested sharing-a-song line with buzzing audio and his words removed from the screen; 494 restores the ordering that decides first and speaks second, byte for byte from 492",
+   "detail": [
+    "BUILD 494. 493 IS WITHDRAWN, AND IT IS WITHDRAWN BY RESTORING 492 EXACTLY.\n   5 Dec 2026, 02:27, Boss: \"I think I found something and it is serious... There was commands coming out about\n   sharing a song (I didn't even mention something close to sharing a song), it was given mouth and while the mouth\n   was answering the audio made buzzing sound and the words got deleted on the screen while it was making that\n   sound... so there is some forces somewhere working against each other.\"\n   HE IS DESCRIBING 493'S OWN MECHANISM FROM THE OUTSIDE. 493 sent the remark note to the mouth BEFORE the routing\n   decision was known, so the model began composing an answer to a turn nobody had classified yet. When the route\n   came back with something else, the door sent its own note, which interrupts generation - so an answer was being\n   written, then cut, then another begun. Words appearing and then being removed, a sound with no line under it, and\n   a mouth reaching for a rail it was never asked about are exactly what that ordering produces. The delay he\n   suspected is the same cause: two answers' worth of work where there should have been one.\n   WHAT IS NOT YET PROVED, AND MUST NOT BE ASSUMED: which rail spoke, whether a tool call was actually made, and\n   whether the buzzing was two audio paths or one. Those are read from the trace, not from this comment.\n   THE RULE THIS RESTORES: the door decides what a turn IS before the mouth is given anything to say about it. That\n   ordering was never the latency fault; it was the correctness, and 493 traded it for a second.\n   ROLLBACK: this build IS the rollback - 492's turn loop, byte for byte, under a new number so the pointer moves."
+   ]
+  },
+  {
    "n": 493,
    "at": "2026-12-05T02:34",
    "file": "v493.html",
