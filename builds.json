@@ -2,6 +2,16 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 517,
+   "at": "2026-12-05T19:25",
+   "file": "v517.html",
+   "title": "The name on the screen, the reading in the log",
+   "summary": "A proper noun the reader mishears is now resolved against a finite index of 6,643 South African place keys and his own people before it is drawn, so the screen reads Dullstroom and Annalize. The raw reading stays in the log as name.resolved. Proved over 213 real readings: 18 rewrites, every one a name, none an ordinary word.",
+   "detail": [
+    "BUILD 517. THE SCREEN SHOWS THE NAME; THE LOG KEEPS WHAT WAS HEARD.\n     Boss, 5 Dec 2026 19:11: \"It needs to appear on the screen as well, as remember that is what users will see,\n     they don't care about it. I care because it is auditing... and for that we have logs...\"\n     So the reading is resolved against the finite index before it is drawn or handed to the mouth, and the raw\n     reading is already in hear.source above plus name.resolved below. 488's rule is not \"never change what he\n     sees\", it is \"never lose what he said\". A failure here costs the correction and nothing else: the reading\n     stands exactly as heard."
+   ]
+  },
+  {
    "n": 516,
    "at": "2026-12-05T19:10",
    "file": "v516.html",

@@ -978,8 +978,8 @@ function reciteActs(list) {
    20 assertions in test-mouth-502.mjs executing the real cut test and the real clause; 73 in test-whitelist-500.mjs still
    green. ROLLBACK: 501. */
 
-const BUILD = '2026-12-05T19:10';
-const BUILD_NO = 516;
+const BUILD = '2026-12-05T19:25';
+const BUILD_NO = 517;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -1661,6 +1661,129 @@ function heardFragment(text) {
 /* BUILD 447. THE SETTLE WINDOW. A committed final is held for a moment to see whether the rest of the same breath
    arrives behind it, then joined and committed once. It never runs on an intermediate fragment and never exceeds the
    ceiling, so the door cannot be made to wait indefinitely by a man who simply keeps talking. */
+/* BUILD 517 — THE NAME RESOLVER.
+   Boss, 5 Dec 2026 19:11: "It needs to appear on the screen as well, as remember that is what users will see,
+   they don't care about it. I care because it is auditing... and for that we have logs..."
+   So a proper noun the reader misheard is resolved against a finite index before it is drawn, and the raw reading
+   stays in the log. 488's rule is not "never change what he sees", it is "never lose what he said".
+   THE KEY IS DEFINED IN PYTHON (build_index.py) AND HERE, and t517 proves the two produce identical output over
+   every name in the index rather than asserting it. */
+
+let nameIdx = null, nameIdxAsked = false;
+
+function nameKey(w) {
+  let s = String(w == null ? '' : w).toLowerCase().replace(/[^a-z]/g, '');
+  if (!s) return '';
+  s = s.replace(/ph/g, 'f').replace(/ck/g, 'k').replace(/q/g, 'k').replace(/x/g, 'ks')
+       .replace(/z/g, 's').replace(/v/g, 'f').replace(/d/g, 't').replace(/b/g, 'p')
+       .replace(/g/g, 'k').replace(/y/g, 'i').replace(/h/g, '');
+  s = s.replace(/[aeiou]/g, '');
+  s = s.replace(/(.)\1+/g, '$1');
+  return s;
+}
+
+function nameDist(a, b) {
+  a = String(a).toLowerCase(); b = String(b).toLowerCase();
+  let prev = [];
+  for (let j = 0; j <= b.length; j++) prev[j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) {
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+    prev = cur;
+  }
+  return prev[b.length];
+}
+
+function nameLoad() {
+  if (nameIdxAsked) return;
+  nameIdxAsked = true;
+  try {
+    fetch('names.json', { cache: 'force-cache' })
+      .then((r) => (r && r.ok ? r.json() : null))
+      .then((j) => {
+        if (!j || !j.places) throw new Error('the index came back empty');
+        nameIdx = j;
+        logLine('name.index', 'the name index is loaded \u00b7 ' + Object.keys(j.places).length + ' place keys \u00b7 '
+          + Object.keys(j.people || {}).length + ' name keys \u00b7 ' + (j.guardPlace || []).length
+          + ' protected words, so a name the reader misspells is put right before he sees it',
+          { level: 'info', target: 'hear' });
+      })
+      .catch((e) => {
+        logLine('name.index.off', 'no name index, so nothing is corrected and every reading stands as heard \u00b7 '
+          + String((e && e.message) || e).slice(0, 120), { level: 'warn', target: 'hear' });
+      });
+  } catch (e) {
+    logLine('name.index.off', String((e && e.message) || e).slice(0, 120), { level: 'warn', target: 'hear' });
+  }
+}
+
+/* One token in, the name it must have been, or null. NOTHING IS GUESSED FROM SOUND ALONE: the heard word must be
+   close in SPELLING to the name as well, because two real words can sound identical ("better" and "Pedro" share a
+   key) and no index may choose between them. */
+function nameResolveToken(tok) {
+  if (!nameIdx) return null;
+  const raw = String(tok == null ? '' : tok);
+  const low = raw.toLowerCase();
+  const k = nameKey(raw);
+  if (!k || k.length < 2) return null;
+  const ppl = (nameIdx.people && nameIdx.people[k]) || [];
+  const plc = (nameIdx.places && nameIdx.places[k]) || [];
+  if (!ppl.length && !plc.length) return null;
+  /* A name we already hold is never rewritten, whatever it sounds like. */
+  let held = false;
+  for (let i = 0; i < ppl.length; i++) if (String(ppl[i]).toLowerCase() === low) held = true;
+  for (let i = 0; i < plc.length; i++) if (String(plc[i][0]).toLowerCase() === low) held = true;
+  if (held) return null;
+  /* TWO DAMAGES THE SWEEP OVER HIS OWN READINGS FOUND, both from being too willing:
+     "what's" became "Whites" (2 edits in 6 letters) and "can--" became "Cane". So a token shorter than
+     five letters is never corrected at all, the token is letters only (an apostrophe is not part of a name),
+     and the spelling allowance grows with the word instead of being a flat third of it. */
+  if (low.length < 5) return null;
+  const cand = [];
+  for (let i = 0; i < ppl.length; i++) cand.push({ n: String(ppl[i]), personal: true, km: 1e9 });
+  for (let i = 0; i < plc.length; i++) cand.push({ n: String(plc[i][0]), personal: false, km: Number(plc[i][1]) || 0 });
+  cand.sort((a, b) => (nameDist(raw, a.n) - nameDist(raw, b.n)) || ((a.personal ? 0 : 1) - (b.personal ? 0 : 1))
+    || (a.km - b.km));
+  const best = cand[0];
+  const n = raw.length;
+  const lim = n <= 6 ? 1 : n <= 8 ? 2 : 3;
+  if (nameDist(raw, best.n) > lim) return null;
+  const guard = (best.personal ? nameIdx.guardPerson : nameIdx.guardPlace) || [];
+  if (guard.indexOf(low) >= 0) return null;
+  if (best.n.toLowerCase() === low) return null;
+  return best.n;
+}
+
+/* The whole line. Only tokens with a letter in them are looked at; spacing and punctuation are left exactly as the
+   reader produced them, so nothing but the name itself can change. */
+function nameResolveLine(line) {
+  const text = String(line == null ? '' : line);
+  if (!nameIdx || !text) return { line: text, changes: [] };
+  const changes = [];
+  const out = text.replace(/[A-Za-z]+/g, (tok) => {
+    let fixed = null;
+    try { fixed = nameResolveToken(tok); } catch (e) { fixed = null; }
+    if (fixed && fixed !== tok) { changes.push([tok, fixed]); return fixed; }
+    return tok;
+  });
+  return { line: out, changes: changes };
+}
+
+/* The one door the turn goes through, so the screen, the note and the record cannot disagree about what he said. */
+function nameResolveHeard(heard) {
+  const res = nameResolveLine(heard);
+  if (!res.changes.length) return heard;
+  try {
+    logLine('name.resolved', 'the screen and the door get the name right, and the reading he actually gave stays in '
+      + 'this record \u00b7 ' + res.changes.map((c) => c[0] + ' \u2192 ' + c[1]).join(', '),
+      { level: 'info', target: 'hear', heard: String(heard).slice(0, 400), resolved: res.line.slice(0, 400),
+        changes: res.changes.map((c) => ({ heard: c[0], resolved: c[1] })) });
+  } catch (e) {}
+  return res.line;
+}
+
 function heardSettle(text, why) {
   const t = String(text || '').trim();
   if (!t) return;
@@ -1829,7 +1952,7 @@ function shelfHoldsTheVoice(declaration) {
 async function heardFlush(why) {
   if (heardQuiet) { try { clearTimeout(heardQuiet); } catch (e) {} heardQuiet = 0; }
   heardFirstAt = 0;
-  const heard = String(heardBuf || '').trim();
+  let heard = String(heardBuf || '').trim();
   heardBuf = '';
   /* BUILD 450. WHICH TRANSCRIBER FED THIS TURN. Both readings of one utterance travel together, so the field test
      is read off the record: `from` names the source whose words were acted on, and the two readings sit beside it
@@ -1843,6 +1966,16 @@ async function heardFlush(why) {
         heard: heard.slice(0, 400) });
   }
   heardFrom = ''; earSettled = ''; gemText = '';
+  /* BUILD 517. THE SCREEN SHOWS THE NAME; THE LOG KEEPS WHAT WAS HEARD.
+     Boss, 5 Dec 2026 19:11: "It needs to appear on the screen as well, as remember that is what users will see,
+     they don't care about it. I care because it is auditing... and for that we have logs..."
+     So the reading is resolved against the finite index before it is drawn or handed to the mouth, and the raw
+     reading is already in hear.source above plus name.resolved below. 488's rule is not "never change what he
+     sees", it is "never lose what he said". A failure here costs the correction and nothing else: the reading
+     stands exactly as heard. */
+  try { heard = nameResolveHeard(heard); } catch (e) {
+    try { logLine('name.fail', String((e && e.message) || e).slice(0, 200), { level: 'warn', target: 'hear' }); } catch (e2) {}
+  }
   if (!heard) {
     /* BUILD 474. Nothing settled, so the provisional line stops claiming to be in flight. The words stay,
        because they were heard; only the promise of a correction is withdrawn. */
@@ -19614,6 +19747,8 @@ micBtn.addEventListener('click', async () => {
 el('voicechip').addEventListener('click', () => el('voicesheet').classList.toggle('open'));
 el('readerchip').addEventListener('click', () => readerCycle());
 readerName();
+/* BUILD 517. The index is fetched at page open, not on his first breath, so it is in hand before he speaks. */
+try { nameLoad(); } catch (e) {}
 el('vclose').addEventListener('click', () => el('voicesheet').classList.remove('open'));
 
 VOICES.forEach(v => {
