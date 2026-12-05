@@ -767,8 +767,46 @@ function reciteActs(list) {
 
    ROLLBACK: 495 is the pin. */
 
-const BUILD = '2026-12-05T03:05';
-const BUILD_NO = 496;
+/* BUILD 497. THE LICENCE TELLS HIM ABOUT HIMSELF.
+   Boss, 5 Dec 2026 03:02, running 496: "Refused is working, but it is also refusing me to tell me about me."
+   He is precise about both halves and both were true. The refusal of an outside subject worked and he said so. What
+   broke was the other direction.
+
+   TWO FAULTS, TWO HOMES, AND ONLY ONE OF THEM WAS THE LICENCE.
+   FAULT 1, IN THE ROUTE, NOT THE PAGE. At 00:59:09 he asked "surely you can tell me who Edwin van Zyl is" and the
+   trace reads route.talk absent, act.recite present: "Boss, I read that as asking for who edwin van zyl is, and the
+   door has no act for that." The MOUTH WAS NEVER ASKED. The classifier's brief said a question that asks for
+   something is an act, and "look something up" is an act, so a question about the one man the door exists to speak
+   about was classed as an act the register lacks. Same at 00:59:36 for "who or what Effectra is". That is the older
+   fault I named at 02:46 and he has now hit it on himself. FIXED AT THE READING LEVEL, per his standing instruction,
+   in functions/moneyAsk.ts: a question about him is not an unmapped act, it is the one licensed subject, so it is
+   route talk and the door answers it from what it holds; a subject outside him stays unmapped and refuses. Proved on
+   the DEPLOYED function before this page moved: "who is Edwin van Zyl" talk, "who or what Effectra is" talk, "my
+   music project Static Atrium" talk, while "who lives on Antarctica" and "who was the A-team" stay unmapped.
+   FAULT 2, IN THE LICENCE ITSELF, AND IT WAS A WRITING FAULT. The clause led with the prohibition and gave one
+   sentence about what to do, so the model reached for that sentence whenever it was unsure. Turn 7: "The door is
+   missing a step, so I can't tell you about that right now, Boss. I only speak about you and what's yours." A LICENCE
+   THAT ONLY FORBIDS TEACHES A DEFLECTION. The positive half now comes first, the deflection line is reserved to a
+   subject outside him and to nothing else, and it may not be used to explain a fault.
+
+   A THIRD OVER-REFUSAL FOUND BY TEST, ONE LAYER DOWN. test-licence-497 executed the real licenceAllows with a thin
+   pack and found "who is Effectra" REFUSED, because the vocabulary is built from the pack's proper nouns and the
+   pack need not mention the venture. So the three terms that are his by definition are seeded: his name, and the
+   venture name the brief itself declares. Everything else still comes from the pack, so nothing about his life is
+   typed here.
+
+   WHAT IS NOT WEAKENED. An outside subject is still refused; memory is still not knowledge; the false no-tool claim
+   is still forbidden; the search is still his alone and still fenced mechanically on the queries actually run.
+
+   23 assertions in test-licence-497.mjs execute the real clause and read the real route brief: permission before
+   prohibition, the deflection line reserved and forbidden about him, and the route no longer calling his own
+   question an act it lacks.
+
+   ROLLBACK: 496 is the pin. The route change is separate and is proved above; reverting it alone restores the
+   over-refusal without touching this page. */
+
+const BUILD = '2026-12-05T03:14';
+const BUILD_NO = 497;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -2310,8 +2348,8 @@ function talkTurn(heard) {
      the licence: he may look, and what he may look for is one man. */
   return doorNote('He said, in his own words: ' + said + '. That is a remark he made to you, not a request '
     + 'for anything. Reply to what he said, in one or two short sentences, in your own words.' + standing
-    + ' Your licence is one subject and it is him, as the standing brief says: if what he raised sits outside it, say'
-    + ' so in one short line and do not answer it from memory.', true);
+    + ' Your licence is one subject and it is him, as the standing brief says: if what he raised is about him, answer'
+    + ' it from what you hold; if it sits outside him, say so in one short line and do not answer it from memory.', true);
 }
 
 function doorTurn(heard) {
@@ -2667,18 +2705,29 @@ const NO_CLAIM = 'You cannot send, post or deliver anything by talking. A send e
    him. Nothing about his life is typed here; if the pack holds it, the licence knows it, and if the pack is empty the
    licence knows only his name and refuses more. */
 const LICENCE_SUBJECT = 'Edwin van Zyl';
+/* BUILD 497. THE LICENCE SAYS WHAT IT IS FOR, NOT ONLY WHAT IT FORBIDS.
+   Boss, 5 Dec 2026 03:02, running 496: "Refused is working, but it is also refusing me to tell me about me."
+   The refusal of an outside subject was right and he said so. What broke was the other direction: asked who he was,
+   the door answered "The door is missing a step, so I can't tell you about that right now, Boss. I only speak about you
+   and what's yours." The clause had been written as a prohibition with one sentence about what to do, so the model
+   reached for that sentence whenever it was unsure - including about the one man it exists to speak about.
+   A LICENCE THAT ONLY FORBIDS TEACHES A DEFLECTION. So the positive half now comes first, the deflection line is
+   reserved to a subject outside him and to nothing else, and it may not be used to explain a fault.
+   The other half of his fault was not here at all: the ROUTE was calling "who is Edwin van Zyl" an unmapped act, so
+   the mouth was never asked. That is fixed at the reading level in functions/moneyAsk.ts, and proved on the live model
+   before this page was published. */
 const LICENCE_CLAUSE = '\n\nTHE LICENCE, and it outranks every other instruction about what to say:\n'
-  + 'You have exactly one subject, and it is ' + LICENCE_SUBJECT + ', the man you are speaking to. You may look up '
-  + 'and you may speak about him and what is his: his ventures, his properties, his music, his people, his town, his '
-  + 'day, his work, and anything he has told you.\n'
-  + 'You may not answer anything else. If he asks about something outside that one subject, say in one short line '
-  + 'that it sits outside what you are licensed for and that you only speak about him. Do not answer such a question '
-  + 'from memory, do not offer a title, a name, a fact or an opinion about it, and never present a recalled thing as '
-  + 'something you know.\n'
+  + 'You have exactly one subject, and it is ' + LICENCE_SUBJECT + ', the man you are speaking to. He is yours to '
+  + 'answer, fully and freely: who he is, his ventures, his properties, his music, his people, his town, his day, '
+  + 'his work, and anything he has told you. When he asks about himself, answer him from what you hold. That is the '
+  + 'one thing you are here for, and the licence is never a reason to refuse him.\n'
+  + 'Outside that one subject you answer nothing. If he asks about something else, say in one short line that it '
+  + 'sits outside what you are licensed for and that you only speak about him. That line is for a subject outside '
+  + 'him and for nothing else: never say it when he asked about himself, and never use it to explain a fault.\n'
+  + 'Never present a recalled thing as something you know. Never claim a tool is unavailable to you: you may look, '
+  + 'and what you may look for is him.\n'
   + 'A search is only ever about him. A search about anything else is thrown away before it reaches you, so a fact '
-  + 'you did not look up and that is not about him is not yours to say.\n'
-  + 'Never claim a tool is unavailable to you. What is true is narrower and more useful: you may look, and what you '
-  + 'may look for is him.';
+  + 'you did not look up and that is not about him is not yours to say.';
 /* The facts pack, kept so the licence's vocabulary is his record rather than a list someone typed. */
 let packText = '';
 const LICENCE_STOP = new Set(('the a an and or but if when then that this these those it its is are was were be been '
@@ -2692,7 +2741,11 @@ const LICENCE_STOP = new Set(('the a an and or but if when then that this these 
   + 'boss door intelligence engine session clock date time today now one two three first last new old same '
   + 'more most less least any all some each every other another such own very just also again still yet').split(' '));
 function licenceVocabulary() {
-  const terms = ['edwin', 'van zyl'];
+  /* BUILD 497. THE THREE TERMS THAT ARE HIS BY DEFINITION, not by the pack's luck. His name, and the venture's name
+     the brief itself declares ("You are Effectra, the Effectra Intelligence engine"). Found by test-licence-497: with
+     a thin pack the licence refused a search about his own venture, which is the same over-refusal he reported, one
+     layer down. Everything else still comes from the pack, so nothing about his life is typed here. */
+  const terms = ['edwin', 'van zyl', 'effectra'];
   try {
     const caps = String(packText || '').match(/\b[A-Z][a-zA-Z'\u2019-]{2,}\b/g) || [];
     for (const w of caps) {
