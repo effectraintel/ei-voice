@@ -96,7 +96,10 @@ SCRIBE_TIMEOUT = float(os.environ.get("SCRIBE_TIMEOUT", "25"))
 #    it costs nothing.
 # The relay's OWN revision counter, not the page's, and digits only: a deploy must be provable from
 # outside, and the suite pins the mechanism rather than a digit so a letter suffix would defeat it.
-BUILD = "508"
+# 5 Dec 2026, 19:20: the marker was left at 508 when Dullstroom was added, so a deploy carrying the new keyterm
+# would still report 508 and neither Boss nor EI could tell whether it had landed. /alive is the only proof a
+# deploy took, so it moves with every change to this file. 519 carries Dullstroom: 19 live keyterms.
+BUILD = "519"
 
 # BUILD 476. THE LEG PROBE. The scribe call is made from here, in Johannesburg, and the function that
 # used to make it measured 288-577ms for the same model. A bare GET from here to their API alone is
@@ -709,6 +712,10 @@ KEYTERMS = [k.strip() for k in (os.environ.get("LIVE_KEYTERMS") or "").split("|"
     "Annalize", "Aletta van Zyl", "Nadia van Zyl", "Marinda van Zyl", "Jacques Oosthuizen", "Pierre Oosthuizen",
     "Nieu-Bethesda", "Nquthu", "uMhlali", "Umhlali", "Bambatha", "Simbithi", "Ballito", "Umhlanga",
     "Bloemfontein", "Kimberley", "Effectra", "Static Atrium",
+    # 5 Dec 2026, 18:54: he asked why his words printed "Dallstrom" while the voice said "Dullstroom". The relay
+    # carried that turn and wrote "Dallstrom" twice; the model, knowing the town, wrote it right in its answer.
+    # Same cure as Annalize: the recogniser cannot know a place it was never told.
+    "Dullstroom",
 ]
 
 
