@@ -2,6 +2,16 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 506,
+   "at": "2026-12-05T11:00",
+   "file": "v506.html",
+   "title": "one rule for whether a note waits, in one place",
+   "summary": "the queue and the release now ask the same function, so a money answer is no longer held behind its own turn",
+   "detail": [
+    "BUILD 506. THE PREDICATE THAT ACTUALLY DECIDES WHETHER A NOTE WAITS, IN ONE PLACE.\n   Boss, 5 Dec 2026 12:25 on 505: \"I was asking about my bank account and it was cut off in the middle of trying to\n   tell me it didn't know why it was happening?\" That is exactly what happened, and the cause was my own 505 fix\n   being applied to the wrong copy. 505 rewrote noteBusy() - the test scheduleNoteFlush uses to decide when to\n   RELEASE a queued note - and left untouched the inline condition in doorNote that decides whether a note is queued\n   at all. So the queue still held his money answer at 12:24:37 for the same reason as before, went stale eight\n   seconds later, the turn went silent, and the model - still holding the PREVIOUS turn's note from 26 seconds\n   earlier - answered \"I'm sorry Boss, I don't know why that happened\" and the door spoke it. He asked what was in\n   his bank account and heard an apology for a fault instead of R73,163.25, which the door had in hand at\n   12:24:37.898. THIS IS THE SECOND TIME TODAY I HAVE PATCHED ONE COPY OF SOMETHING THAT EXISTS TWICE (the register\n   vocabulary was the first), so the rule now lives in exactly one function and both callers ask it. When a\n   predicate decides a behaviour, grep for the predicate, not for the function you think owns it."
+   ]
+  },
+  {
    "n": 505,
    "at": "2026-12-05T10:45",
    "file": "v505.html",

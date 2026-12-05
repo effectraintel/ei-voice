@@ -978,8 +978,8 @@ function reciteActs(list) {
    20 assertions in test-mouth-502.mjs executing the real cut test and the real clause; 73 in test-whitelist-500.mjs still
    green. ROLLBACK: 501. */
 
-const BUILD = '2026-12-05T10:45';
-const BUILD_NO = 505;
+const BUILD = '2026-12-05T11:00';
+const BUILD_NO = 506;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -12300,8 +12300,7 @@ function turnRecord() { return curTurn ? Object.assign({}, curTurn) : null; }
        there is no answer to cut, only an answer waiting to be asked for. Build 351's eight-second line stays as a
        backstop for the cases it was written for; it simply stops being the only thing standing between him and
        silence. */
-    const hasItsNote = notesSentThisTurn > 0;
-    return !!(speaking || (hasItsNote && (turnInFlight || awaitingFirstAudio || sentenceInFlight)));
+    return noteMustWait();
   }
 
   function scheduleNoteFlush(delay) {
@@ -12765,6 +12764,26 @@ async function mouthSpeakTts(line, note) {
   }
 }
 
+/* BUILD 506. THE PREDICATE THAT ACTUALLY DECIDES WHETHER A NOTE WAITS, IN ONE PLACE.
+   Boss, 5 Dec 2026 12:25 on 505: "I was asking about my bank account and it was cut off in the middle of trying to
+   tell me it didn't know why it was happening?" That is exactly what happened, and the cause was my own 505 fix
+   being applied to the wrong copy. 505 rewrote noteBusy() - the test scheduleNoteFlush uses to decide when to
+   RELEASE a queued note - and left untouched the inline condition in doorNote that decides whether a note is queued
+   at all. So the queue still held his money answer at 12:24:37 for the same reason as before, went stale eight
+   seconds later, the turn went silent, and the model - still holding the PREVIOUS turn's note from 26 seconds
+   earlier - answered "I'm sorry Boss, I don't know why that happened" and the door spoke it. He asked what was in
+   his bank account and heard an apology for a fault instead of R73,163.25, which the door had in hand at
+   12:24:37.898. THIS IS THE SECOND TIME TODAY I HAVE PATCHED ONE COPY OF SOMETHING THAT EXISTS TWICE (the register
+   vocabulary was the first), so the rule now lives in exactly one function and both callers ask it. When a
+   predicate decides a behaviour, grep for the predicate, not for the function you think owns it. */
+function noteMustWait() {
+  /* Sound in the air blocks a note absolutely: that is the one real reason to wait.
+     The other three block only once THIS turn has already been given its note - before that there is no answer to
+     cut, only an answer waiting to be asked for, and waiting for it is a deadlock nothing can break. */
+  const hasItsNote = notesSentThisTurn > 0;
+  return !!(speaking || (hasItsNote && (turnInFlight || awaitingFirstAudio || sentenceInFlight)));
+}
+
 function doorNote(text, speak) {
   const t = String(text || '').trim();
   if (!t) return;
@@ -12788,7 +12807,7 @@ function doorNote(text, speak) {
   // turn releases the queue.
   /* BUILD 334. A SENTENCE STILL BEING SAID IS A TURN IN FLIGHT. 18 Nov 2026, 19:33:16.2: the landing note went out
      while the mouth was mid-utterance, and it answered "Boss?" instead of the line the door gave it. */
-  if ((turnInFlight || speaking || awaitingFirstAudio || sentenceInFlight) && !hiddenHold) {
+  if (noteMustWait() && !hiddenHold) {
     noteQueue.push({ text: t, speak: !!speak, at: Date.now(), forward: !!forwardingNote });
     noteQueuedAt = noteQueuedAt || Date.now();
     if (noteQueue.length > 6) noteQueue.shift();
