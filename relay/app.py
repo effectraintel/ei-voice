@@ -99,7 +99,7 @@ SCRIBE_TIMEOUT = float(os.environ.get("SCRIBE_TIMEOUT", "25"))
 # 5 Dec 2026, 19:20: the marker was left at 508 when Dullstroom was added, so a deploy carrying the new keyterm
 # would still report 508 and neither Boss nor EI could tell whether it had landed. /alive is the only proof a
 # deploy took, so it moves with every change to this file. 519 carries Dullstroom: 19 live keyterms.
-BUILD = "519"
+BUILD = "520"
 
 # BUILD 476. THE LEG PROBE. The scribe call is made from here, in Johannesburg, and the function that
 # used to make it measured 288-577ms for the same model. A bare GET from here to their API alone is
@@ -505,7 +505,11 @@ async def alive(request):
         # apart because I never bumped this marker. It says 477 now, and `live` is the reader itself.
         "live": bool(ELEVENLABS_KEY),
         "live_model": LIVE_MODEL if ELEVENLABS_KEY else None,
+        "live_fallback_model": LIVE_FALLBACK_MODEL if ELEVENLABS_KEY else None,
         "live_keyterms": len(KEYTERMS) if ELEVENLABS_KEY else 0,
+        # BUILD 520: the library, published because a deploy must be provable from outside. If this reads 0 the
+        # file did not land on the image and v3 Live would be running on keyterms alone without saying so.
+        "live_library": len(KEYTERM_LIBRARY) if ELEVENLABS_KEY else 0,
         # BUILD 480. The voice, published for the same reason: a deploy must be provable from outside.
         "tts": bool(ELEVENLABS_KEY),
         "tts_voice": TTS_VOICE if ELEVENLABS_KEY else None,
@@ -719,25 +723,118 @@ KEYTERMS = [k.strip() for k in (os.environ.get("LIVE_KEYTERMS") or "").split("|"
 ]
 
 
-def live_url():
+# -----------------------------------------------------------------------------------------------------------
+# BUILD 520. THE KEYTERM LIBRARY, AND THE MODEL THAT CAN HOLD IT.
+# Boss picked this first on 5 Dec 2026 ("Try Scribe v3 Live") after the design was verified. ElevenLabs' own docs
+# settle what the verification could not: the realtime keyterm cap is 100 terms / 1,000 characters on BOTH Scribe
+# v3 Live and v2 Realtime, but v3 Live alone accepts a KEYTERM LIBRARY of up to 10,000 terms (50 characters each,
+# 2 MB total), sent as keyterm_library in the FIRST input_audio_chunk of a session. So the fifty-times cap gap
+# that forced a two-tier split is not a permanent property of the reader; it is a property of the model we were on.
+#
+# THE LIBRARY IS GENERATED, NEVER TYPED - which was Boss's whole objection to keyterms ("will take a lifetime and
+# we will still get it wrong"). relay/keyterm_library.json is built from the GeoNames ZA dump's primary/ascii names,
+# with three filters that all earned their place:
+#   1. THE COLLISION FILTER. No name under five letters, no name that is a common English word, and no name whose
+#      sound skeleton collides with one. That is exactly the damage "what's"->"Whites" and "can--"->"Cane" taught.
+#   2. ONE SPELLING PER SOUND. GeoNames holds variants as separate real entries - Umhali and Umhlali share a
+#      skeleton, and a library carrying both asks the reader to choose. 3,288 names collapsed this way.
+#   3. THE ESTATE'S OWN SPELLING WINS ITS SOUND outright, because his spelling is the authority and not the dump's.
+# Big cities are deliberately absent: the recogniser already knows Johannesburg, so biasing it only invites capture.
+#
+# A BAD LIBRARY KILLS A SESSION, so it is validated here before it is ever sent. ElevenLabs closes the connection
+# with input_error if the library breaks a limit, and that would cost a whole turn rather than a whole deploy.
+_LIBRARY_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "keyterm_library.json")
+
+
+def _load_library():
+    if (os.environ.get("LIVE_LIBRARY") or "1").strip() == "0":
+        return []
+    try:
+        with open(_LIBRARY_PATH, encoding="utf-8") as f:
+            raw = json.load(f)
+        terms = [str(t).strip() for t in (raw.get("terms") or [])]
+        terms = [t for t in terms if t and len(t) <= 50]
+        if len(terms) > 10000:
+            terms = terms[:10000]
+        if sum(len(t) for t in terms) > 2_000_000:
+            log("keyterm library refused: over the 2MB the server allows")
+            return []
+        return terms
+    except FileNotFoundError:
+        log("keyterm library absent, so v3 Live runs on keyterms alone")
+        return []
+    except Exception as e:
+        log("keyterm library not loaded:", type(e).__name__, str(e)[:120])
+        return []
+
+
+KEYTERM_LIBRARY = _load_library()
+# v3 Live is the only model that takes a library. Set LIVE_MODEL=scribe_v3_live to try it; the fallback below keeps
+# a model that is not on the account from costing him a turn.
+LIVE_FALLBACK_MODEL = os.environ.get("LIVE_FALLBACK_MODEL", "scribe_v2_realtime")
+LIBRARY_MODELS = {"scribe_v3_live"}
+
+
+def _lib_key(w):
+    """The same sound skeleton the index uses, here only so a test can prove no two library terms collide."""
+    import re as _re
+    x = _re.sub(r"[^a-z]", "", str(w or "").lower())
+    if not x:
+        return ""
+    x = (x.replace("ph", "f").replace("ck", "k").replace("q", "k").replace("x", "ks")
+          .replace("z", "s").replace("v", "f").replace("d", "t").replace("b", "p")
+          .replace("g", "k").replace("y", "i").replace("h", ""))
+    x = _re.sub(r"[aeiou]", "", x)
+    return _re.sub(r"(.)\1+", r"\1", x)
+
+
+def library_for(model, frames):
+    """The library rides the session's FIRST chunk and no other.
+
+    ElevenLabs accepts keyterm_library in the first input_audio_chunk and returns input_error and closes the
+    connection if it arrives in a later one, so this is a function rather than an `if` inside the frame loop:
+    a rule that costs a session when it is wrong should be provable without a socket."""
+    if frames == 0 and model in LIBRARY_MODELS and KEYTERM_LIBRARY:
+        return KEYTERM_LIBRARY
+    return None
+
+
+def live_url(model=None):
     """The realtime session's address, built once here so it can be asserted without a network call."""
-    q = [("model_id", LIVE_MODEL), ("audio_format", "pcm_16000"), ("commit_strategy", "manual")]
+    q = [("model_id", model or LIVE_MODEL), ("audio_format", "pcm_16000"), ("commit_strategy", "manual")]
     for k in KEYTERMS:
         q.append(("keyterms", k))
     return "wss://api.elevenlabs.io/v1/speech-to-text/realtime?" + urllib.parse.urlencode(q)
 
 
-async def live_open(session):
-    """One realtime session per turn. Opened on the first frame of a live turn, never before there is audio."""
+async def live_open(session, model=None):
+    """One realtime session per turn. Opened on the first frame of a live turn, never before there is audio.
+
+    BUILD 520: it now returns the model it actually got. Trying v3 Live must not be able to cost him a turn, so a
+    refused model falls back to the one already proved, and the trace says which was used rather than leaving the
+    difference invisible."""
     # A PLAIN NUMBER, DELIBERATELY. requirements.txt pins aiohttp==3.10.9 and aiohttp.ClientWSTimeout only
     # exists from 3.11, so the first live turn on the deployed image died on AttributeError while the same
     # code passed here on 3.14.4 - the exact class of fault as build 472's len(wav), and it cost a deploy.
     # The numeric form is accepted by every version, so the relay cannot drift from its own pin.
-    ws = await session.ws_connect(
-        live_url(),
-        headers={"xi-api-key": ELEVENLABS_KEY},
-        timeout=20,
-    )
+    want = model or LIVE_MODEL
+    try:
+        ws = await session.ws_connect(
+            live_url(want),
+            headers={"xi-api-key": ELEVENLABS_KEY},
+            timeout=20,
+        )
+    except Exception as e:
+        if want == LIVE_FALLBACK_MODEL:
+            raise
+        log("live model %s refused (%s: %s), falling back to %s"
+            % (want, type(e).__name__, str(e)[:120], LIVE_FALLBACK_MODEL))
+        want = LIVE_FALLBACK_MODEL
+        ws = await session.ws_connect(
+            live_url(want),
+            headers={"xi-api-key": ELEVENLABS_KEY},
+            timeout=20,
+        )
     # the session announces itself before it will take audio; reading it here keeps the first frame from
     # being swallowed as the handshake reply
     first = await asyncio.wait_for(ws.receive(), timeout=10)
@@ -751,7 +848,7 @@ async def live_open(session):
                 log("live session started, keyterms=%s" % (len(seen) if isinstance(seen, list) else "?"))
         except Exception:
             pass
-    return ws
+    return ws, want
 
 
 async def live_finish(ws, t0):
@@ -835,6 +932,7 @@ async def stt(request):
     # is a net loss. The session is opened on the first frame of the first live turn and reused, because manual
     # commit lets one session carry many utterances.
     live_ws = None
+    live_model = LIVE_MODEL
     live_session = None          # one aiohttp session per sitting, so no connector is leaked on every reopen
     live_frames = 0
 
@@ -882,12 +980,21 @@ async def stt(request):
                         # than silently streaming into nothing
                         if live_ws is None or live_ws.closed:
                             raise RuntimeError("live session is not open for this turn")
-                        await live_ws.send_str(json.dumps({
+                        chunk = {
                             "message_type": "input_audio_chunk",
                             "audio_base_64": base64.b64encode(msg.data).decode(),
                             "sample_rate": SAMPLE_RATE,
                             "commit": False,
-                        }))
+                        }
+                        # BUILD 520. THE LIBRARY GOES ON THE FIRST CHUNK AND ONLY THERE. ElevenLabs accepts
+                        # keyterm_library in the session's first input_audio_chunk and rejects it in any later
+                        # one, closing the connection - so this is keyed on the frame count, not on a flag that
+                        # could drift out of step with the socket.
+                        _lib = library_for(live_model, live_frames)
+                        if _lib:
+                            chunk["keyterm_library"] = _lib
+                            log("keyterm library sent: %d terms" % len(_lib))
+                        await live_ws.send_str(json.dumps(chunk))
                         live_frames += 1
                     except Exception as e:
                         log("live frame failed:", type(e).__name__, str(e)[:160])
@@ -921,9 +1028,9 @@ async def stt(request):
                         try:
                             if live_session is None or live_session.closed:
                                 live_session = aiohttp.ClientSession()
-                            live_ws = await live_open(live_session)
+                            live_ws, live_model = await live_open(live_session)
                             live_frames = 0
-                            log("live turn declared, fresh session")
+                            log("live turn declared, fresh session on %s" % live_model)
                         except Exception as e:
                             log("live open failed:", type(e).__name__, str(e)[:160])
                             await say({"t": "dbg", "step": "live.fail",
