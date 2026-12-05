@@ -3,9 +3,9 @@
 const fs = require('fs');
 const src = fs.readFileSync('live.html', 'utf8');
 
-const s0 = src.indexOf('function relayMayCarry(');
+const s0 = src.indexOf('function wordsForOverlap(');
 const s1 = src.indexOf('function earAcceptsHearing(');
-if (s0 < 0 || s1 < 0 || s1 < s0) { console.error('could not lift relayMayCarry'); process.exit(1); }
+if (s0 < 0 || s1 < 0 || s1 < s0) { console.error('could not lift the guard'); process.exit(1); }
 const lifted = src.slice(s0, s1);
 const relayMayCarry = new Function(lifted + '; return relayMayCarry;')();
 
@@ -15,15 +15,15 @@ const ok = (name, cond, detail) => {
   else { fail++; console.log('  FAIL ' + name + (detail ? '  <' + detail + '>' : '')); }
 };
 
-console.log('the relay carries an unsure hearing only on its own terms');
+/* THE DECISION ITSELF MOVED IN 513 and is owned by t513.js. 513 added the missing half — two hearings of one breath
+   must share a word, because on the night of 5 Dec the relay answered a breath with a Dutch line and 510's
+   hand-over put it in Boss's mouth as his own words. These assertions were retired here rather than rewritten,
+   so this file keeps proving only what it still owns: the branch, the wait, and the apology. */
+console.log('the decision now needs the ear reading as well');
 const T = 1000;
-ok('a reading newer than the doubt carries', relayMayCarry('Annalize', T + 200, T, false) === true);
-ok('a reading older than the doubt is an older breath', relayMayCarry('Annalize', T - 1, T, false) === false);
-ok('a reading from the same millisecond is not newer', relayMayCarry('Annalize', T, T, false) === false);
-ok('no relay reading means nothing to carry', relayMayCarry('', T + 200, T, false) === false);
-ok('no stamp means nothing to trust', relayMayCarry('Annalize', 0, T, false) === false);
-ok('no doubt moment means nothing to compare', relayMayCarry('Annalize', T + 200, 0, false) === false);
-ok("the door's own line coming back is never his words", relayMayCarry('Sorry, Boss, I did not catch that.', T + 200, T, true) === false);
+ok('the guard takes the ear reading', /function relayMayCarry\(relayText, relayAt, unsureAt, ownWords, earText\)/.test(src));
+ok('a newer stamp with a word in common still carries', relayMayCarry('And do you know who my sister is?', T + 200, T, false, 'who my sister') === true);
+ok('the door\'s own line is still refused', relayMayCarry('Sorry, Boss, I did not catch that.', T + 200, T, true, 'sorry boss did not catch that') === false);
 
 console.log('the branch that caused the loop now hands the turn over first');
 const lowAt = src.indexOf("logLine('ear.lowconf'");

@@ -978,8 +978,8 @@ function reciteActs(list) {
    20 assertions in test-mouth-502.mjs executing the real cut test and the real clause; 73 in test-whitelist-500.mjs still
    green. ROLLBACK: 501. */
 
-const BUILD = '2026-12-05T18:55';
-const BUILD_NO = 512;
+const BUILD = '2026-12-05T19:05';
+const BUILD_NO = 513;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -1403,11 +1403,36 @@ function earPhraseExact(text) {
    AFTER the doubt arose (an older reading belongs to an older breath), never the door's own line coming back, and only
    when there are words at all. Everything else about the gate stands: a guess still cannot reach a money act, because a
    relay reading is a second hearing of the same breath, not a guess at it. */
-function relayMayCarry(relayText, relayAt, unsureAt, ownWords) {
+/* BUILD 513. TWO HEARINGS OF ONE BREATH MUST AGREE ON SOMETHING, OR NEITHER IS HIS.
+   Boss, 5 Dec 2026 18:33: "there was suddenly Netherland language with what seems to be redacted swearing appearing
+   on the screen". He was on 511, and the trace names it in one line: at 16:32:52 the ear returned "Just have this
+   time." at 0.48, the gate refused it, and the RELAY beside it returned `Dus jij zegt: "Hou de f* het allemaal in."`
+   — Dutch, with a masked swear — and 510's hand-over, written this morning to stop an apology loop, put it in his
+   bubble as HIS OWN WORDS. The door then answered "The door speaks English, Boss, so I can only carry on in that
+   language", which is a model inventing a reason for a mishearing it cannot see.
+   510 ASKED ONLY "IS THE RELAY READING NEWER THAN THE DOUBT". It never asked whether the two readers were hearing the
+   SAME BREATH. So this is the missing half: two independent recognisers listening to one utterance must land on at
+   least one common word. If they share nothing, one of them is not hearing him at all, and the door may act on
+   neither. It is a comparison of two readings, not a wordlist and not a language test — the rule against hardcoded
+   pattern rules stands.
+   PROVED AGAINST BOTH REAL CASES IN THE SAME DAY: tonight's ear "Just have this time" and relay "Dus jij zegt: Hou de
+   f het allemaal in" share no word and are refused; this morning's three good carries ("and, The know who my sister.
+   I'm gonna leave these" against "And do you know who my sister Annalize is?") share know, who, my, sister and are
+   allowed. So the loop fix survives and the junk channel closes. */
+function wordsForOverlap(text) {
+  return String(text || '').toLowerCase()
+    .replace(/[^a-z0-9\s']/g, ' ')
+    .split(/\s+/)
+    .filter((w) => w.length > 2);
+}
+function relayMayCarry(relayText, relayAt, unsureAt, ownWords, earText) {
   if (!relayText) return false;
   if (!relayAt || !unsureAt || relayAt <= unsureAt) return false;
   if (ownWords) return false;
-  return true;
+  const ear = wordsForOverlap(earText);
+  const rel = wordsForOverlap(relayText);
+  if (!ear.length || !rel.length) return false;
+  return rel.some((w) => ear.indexOf(w) >= 0);
 }
 
 function earAcceptsHearing(v) {
@@ -18877,10 +18902,19 @@ function earFinish(why) {
       try { heardSettle(t, 'the relay carried a hearing the ear was unsure of'); } catch (e) {}
     };
     const ready = takeRelay();
-    if (ready && relayMayCarry(ready, unsureAt + 1, unsureAt, looksLikeOurOwnWords(ready))) { carryWith(ready); return; }
+    if (ready && relayMayCarry(ready, unsureAt + 1, unsureAt, looksLikeOurOwnWords(ready), text)) { carryWith(ready); return; }
     setTimeout(() => {
       const late = takeRelay();
-      if (late && relayMayCarry(late, unsureAt + 1, unsureAt, looksLikeOurOwnWords(late))) { carryWith(late); return; }
+      if (late && relayMayCarry(late, unsureAt + 1, unsureAt, looksLikeOurOwnWords(late), text)) { carryWith(late); return; }
+      /* BUILD 513: when the reader beside it disagrees completely, the trace says so, because that is the only way
+         this stays a measurement instead of a mystery. */
+      if (late) {
+        try {
+          logLine('ear.lowconf.relay.refused', 'the reader beside it heard something else entirely, so neither '
+            + 'reading is acted on \u00b7 ear "' + String(text).slice(0, 70) + '" \u00b7 relay "' + late.slice(0, 90) + '"',
+            { level: 'warn', target: 'hear' });
+        } catch (e) {}
+      }
       /* Nobody heard him: the apology stands, unchanged. */
       try {
         const soundNow = playing() || (speaking && speakingAt && (Date.now() - speakingAt) < 1500);

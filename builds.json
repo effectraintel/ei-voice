@@ -2,6 +2,16 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 513,
+   "at": "2026-12-05T19:05",
+   "file": "v513.html",
+   "title": "Two hearings must agree, or neither is his",
+   "summary": "510's hand-over accepted a relay reading with no test that both readers heard the same breath, so a Dutch hallucination with a masked swear became his words. The relay now carries only when it shares a word with the ear.",
+   "detail": [
+    "BUILD 513. TWO HEARINGS OF ONE BREATH MUST AGREE ON SOMETHING, OR NEITHER IS HIS.\n   Boss, 5 Dec 2026 18:33: \"there was suddenly Netherland language with what seems to be redacted swearing appearing\n   on the screen\". He was on 511, and the trace names it in one line: at 16:32:52 the ear returned \"Just have this\n   time.\" at 0.48, the gate refused it, and the RELAY beside it returned `Dus jij zegt: \"Hou de f* het allemaal in.\"`\n   \u2014 Dutch, with a masked swear \u2014 and 510's hand-over, written this morning to stop an apology loop, put it in his\n   bubble as HIS OWN WORDS. The door then answered \"The door speaks English, Boss, so I can only carry on in that\n   language\", which is a model inventing a reason for a mishearing it cannot see.\n   510 ASKED ONLY \"IS THE RELAY READING NEWER THAN THE DOUBT\". It never asked whether the two readers were hearing the\n   SAME BREATH. So this is the missing half: two independent recognisers listening to one utterance must land on at\n   least one common word. If they share nothing, one of them is not hearing him at all, and the door may act on\n   neither. It is a comparison of two readings, not a wordlist and not a language test \u2014 the rule against hardcoded\n   pattern rules stands.\n   PROVED AGAINST BOTH REAL CASES IN THE SAME DAY: tonight's ear \"Just have this time\" and relay \"Dus jij zegt: Hou de\n   f het allemaal in\" share no word and are refused; this morning's three good carries (\"and, The know who my sister.\n   I'm gonna leave these\" against \"And do you know who my sister Annalize is?\") share know, who, my, sister and are\n   allowed. So the loop fix survives and the junk channel closes."
+   ]
+  },
+  {
    "n": 512,
    "at": "2026-12-05T18:55",
    "file": "v512.html",
