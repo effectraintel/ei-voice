@@ -2,6 +2,16 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 510,
+   "at": "2026-12-05T18:30",
+   "file": "v510.html",
+   "title": "An unsure ear is not an unheard man",
+   "summary": "The gate that refuses a low-confidence hearing now hands the turn to the reader beside it, which had his words 260ms later every time, instead of apologising into a loop.",
+   "detail": [
+    "BUILD 510. AN UNSURE EAR IS NOT AN UNHEARD MAN, AND THE READER BESIDE IT MAY ALREADY HAVE HIS WORDS.\n   Boss, 5 Dec 2026, 18:19: \"It seems to be stuck in a loop now.\" He was right, and the trace shows the loop exactly:\n   five times in ninety seconds the ear came back with fragments at 0.26-0.53 confidence (\"and, The know who my sister.\n   I'm gonna leave these.\" 0.37), the gate refused them, and the door said \"Sorry, Boss, I did not catch that. Say it\n   once more.\" while the RELAY had his sentence perfect, 260-280ms after the ear closed every time: \"And do you know who\n   my sister Annalize is?\", \"Do you know who my sister is? The name is Annalize.\", \"Can you tell me who my sister is,\n   Annalize?\" So he repeated himself into an apology five times, and the only reader that heard him was being thrown\n   away because the reader that owns the clock could not score its own hearing.\n   BUILD 504 ALREADY SOLVED THIS SHAPE for an EMPTY hearing (ear.empty.relay waits 700ms for a newer relay reading).\n   It was never extended to an UNSURE one, and an unsure reading is the same situation with worse words attached.\n   THE RULE IS NARROW, and it is a pure function here so a test can hold it: the relay carries only a reading stamped\n   AFTER the doubt arose (an older reading belongs to an older breath), never the door's own line coming back, and only\n   when there are words at all. Everything else about the gate stands: a guess still cannot reach a money act, because a\n   relay reading is a second hearing of the same breath, not a guess at it."
+   ]
+  },
+  {
    "n": 509,
    "at": "2026-12-05T18:10",
    "file": "v509.html",
