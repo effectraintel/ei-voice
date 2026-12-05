@@ -2,6 +2,16 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 514,
+   "at": "2026-12-05T19:20",
+   "file": "v514.html",
+   "title": "One breath, not a campaign speech",
+   "summary": "The capability answer read all eleven register acts aloud, 539 characters, which Boss called a eulogy that sounds like Trump on the campaign trail. The voice now says how many, the first three and that the rest are on screen; the screen carries the list at the same instant the voice starts.",
+   "detail": [
+    "BUILD 514. THE DOOR MAY SHOW WHAT IT NEED NOT SAY.\n   Boss, 5 Dec 2026 18:41: \"It opens with a huge eulogy.... we need to get rid of that... I just asked what we can\n   talk about... now it sounds like donald trump in a political campaign\". The line he heard was 539 characters: the\n   register's eleven acts read out one after another, every one of them a money read, ending with \"Everything else is\n   unmapped, and an unmapped act gets an honest no\". At 16:31 he had already called the same line \"like an essay...\n   took you about 20 minutes to finish\", and the mouth promised to be shorter next time. This is the build that keeps\n   that promise at the only place that can: the door's own line, not the mouth's.\n   WHAT CHANGES: the voice says one short breath - how many, the first three by name, and that the rest are on the\n   screen. The screen carries the whole list. That keeps build 446's property intact (every name is a register row's\n   own `act`, so adding or retiring a row changes both the count and the list with no build) while taking the\n   enumeration out of the ear's way.\n   WHEN IT IS DRAWN: by mouthSpeakTts immediately after sayWithVoice resolves, which is the instant the first sound\n   starts, so 512's rule holds and the screen never runs ahead of the voice. A line with no screen extra draws\n   nothing, and the entry is deleted as it is used so a repeated line cannot draw it twice."
+   ]
+  },
+  {
    "n": 513,
    "at": "2026-12-05T19:05",
    "file": "v513.html",

@@ -978,8 +978,8 @@ function reciteActs(list) {
    20 assertions in test-mouth-502.mjs executing the real cut test and the real clause; 73 in test-whitelist-500.mjs still
    green. ROLLBACK: 501. */
 
-const BUILD = '2026-12-05T19:05';
-const BUILD_NO = 513;
+const BUILD = '2026-12-05T19:20';
+const BUILD_NO = 514;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -2077,12 +2077,19 @@ async function heardFlush(why) {
            the door holds. So the answering branch now stands AHEAD of the recital, and any other act in the same
            breath is named rather than dropped, because the list exists so an act is never silently discarded. */
         const rest = actList.filter((x) => String((x && x.intent) || '') !== 'capability.list').length;
+        /* BUILD 514. ONE BREATH, NOT A CAMPAIGN SPEECH. */
         const line = (names.length
-          ? 'Boss, the door holds ' + names.length + (names.length === 1 ? ' act' : ' acts') + ' today: '
-            + names.join('; ') + '. Everything else is unmapped, and an unmapped act gets an honest no.'
-          : 'Boss, the register names no act I can answer with, so nothing is being done.')
+          ? 'Boss, ' + names.length + (names.length === 1 ? ' thing' : ' things') + ' today: '
+            + names.slice(0, 3).join(', ')
+            + (names.length > 3
+              ? ', and ' + (names.length - 3) + ' more, all of them on your screen.'
+              : '.')
+          : 'Boss, the register names nothing I can answer with, so nothing is being done.')
           + (rest ? ' The other ' + (rest === 1 ? 'act' : 'acts') + ' in that breath ' + (rest === 1 ? 'is' : 'are')
             + ' not being acted on.' : '');
+        if (names.length > 3) {
+          withScreen(line, 'All ' + names.length + ' acts the door holds today: ' + names.join('; ') + '.');
+        }
         logLine('route.capability', 'the door answered what it can do from the register, not from its tools · '
           + names.join(' | ').slice(0, 140), { level: 'info', target: 'route' });
         turnBegin(acted);
@@ -12879,6 +12886,41 @@ function spokenForm(text) {
    NOTHING IS EVER LOST IN SILENCE, which is the half that matters: a typed turn and a muted turn have no voice, so
    the sentence is drawn at once; a sentence the voice fails to say is drawn by the catch; and a held sentence that
    is finally given up is drawn rather than dropped. */
+/* BUILD 514. THE DOOR MAY SHOW WHAT IT NEED NOT SAY.
+   Boss, 5 Dec 2026 18:41: "It opens with a huge eulogy.... we need to get rid of that... I just asked what we can
+   talk about... now it sounds like donald trump in a political campaign". The line he heard was 539 characters: the
+   register's eleven acts read out one after another, every one of them a money read, ending with "Everything else is
+   unmapped, and an unmapped act gets an honest no". At 16:31 he had already called the same line "like an essay...
+   took you about 20 minutes to finish", and the mouth promised to be shorter next time. This is the build that keeps
+   that promise at the only place that can: the door's own line, not the mouth's.
+   WHAT CHANGES: the voice says one short breath - how many, the first three by name, and that the rest are on the
+   screen. The screen carries the whole list. That keeps build 446's property intact (every name is a register row's
+   own `act`, so adding or retiring a row changes both the count and the list with no build) while taking the
+   enumeration out of the ear's way.
+   WHEN IT IS DRAWN: by mouthSpeakTts immediately after sayWithVoice resolves, which is the instant the first sound
+   starts, so 512's rule holds and the screen never runs ahead of the voice. A line with no screen extra draws
+   nothing, and the entry is deleted as it is used so a repeated line cannot draw it twice. */
+const lineScreens = new Map();
+function withScreen(line, extra) {
+  try {
+    const k = String(line || '');
+    if (k && extra) {
+      if (lineScreens.size > 20) lineScreens.clear();
+      lineScreens.set(k, String(extra));
+    }
+  } catch (e) {}
+  return line;
+}
+function drawScreenFor(line) {
+  try {
+    const k = String(line || '');
+    const extra = lineScreens.get(k);
+    if (!extra) return;
+    lineScreens.delete(k);
+    appendLive('engine', extra);
+  } catch (e) {}
+}
+
 function drawSpoken(text) {
   try {
     const t = String(text || '').trim();
@@ -12964,6 +13006,8 @@ async function mouthSpeakTts(line, note) {
     try { engineSpokeNow(); } catch (e) {}
     try { turns.engine = null; said.engine = ''; } catch (e) {}
     try { appendLive('engine', line); } catch (e) {}
+    /* BUILD 514: whatever this line could not say aloud is drawn at the same instant, never before it. */
+    try { drawScreenFor(line); } catch (e) {}
   } catch (e) {
     /* ONE REFUSAL IS ENOUGH TO KNOW. If the relay is not deployed yet, every line would otherwise pay a failed
        round trip before the model, which is slower than never trying. */
