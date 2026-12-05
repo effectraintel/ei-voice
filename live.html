@@ -678,8 +678,47 @@ function reciteActs(list) {
    ordering was never the latency fault; it was the correctness, and 493 traded it for a second.
    ROLLBACK: this build IS the rollback - 492's turn loop, byte for byte, under a new number so the pointer moves. */
 
-const BUILD = '2026-12-05T02:30';
-const BUILD_NO = 494;
+/* BUILD 495. TWO FAULTS FROM ONE SCREEN, 5 Dec 2026 02:37.
+   Boss: "Printing on screen went fine until now (Boss, I read that as asking for flights from cape town to mexico, and
+   the door has no act for that. Nothing is being done. I'm glad I'm getting it right, Boss. Just tell me what you'd like
+   to do next. / first sound 0.54s) I suspect there is a scrolling issue and then the text gets scrambled."
+
+   FAULT 1, AND IT IS NOT THE SCROLL: HIS BREATH NEVER CLOSED THE ENGINE'S BLOCK. 488 made a line the door HANDS to the
+   voice open its own bubble; it did not make the NEXT turn open one. turns.engine is cleared only when the MODEL
+   finishes a turn, and a refusal turn has no model turn at all, so the block stayed open and the next breath's answer
+   was appended to the refusal. The trace proves it: turn.engine at 00:36:42 read "Boss, I read that as asking for
+   flights from cape town to mexico, and the door has no act for that. Nothing is being done. I'm glad I'm getting it
+   rig..." - two turns in one record, exactly the paragraph he pasted back.
+   THE SAME JOIN POISONED A GUARD, which is why it looked like a mouth fault: said.engine still held the refusal when
+   the next note went out, so mouth.diverged compared the refusal against "He said, in his own words: Yeah, that's fine.
+   I understand that..." and reported the door as diverging from its own instruction. One join, two faults.
+   A NEW BREATH IS A NEW EXCHANGE, so it closes the engine's block whether or not the model ever spoke.
+
+   FAULT 2, THE SCROLL HE SUSPECTED: THE LOG YANKED HIM TO THE BOTTOM ON EVERY DRAW. All ten draws ended with
+   logEl.scrollTop = logEl.scrollHeight, including while he was scrolled up reading what had just been said. Text that
+   moves under your eyes reads as scrambled, and on a long answer the jump is large. The page now follows only when he
+   is already near the bottom (80px), and leaves his place alone when he is not.
+
+   A THIRD FAULT CAUGHT BEFORE IT SHIPPED, AND IT IS MINE: routing every scroll write through one helper was done by a
+   blind text replacement, which also rewrote the helper's OWN body into a call to itself. Every draw then recursed
+   into itself, the stack overflow was swallowed by the helper's own catch, and the page would have looked fine and
+   never scrolled again. test-voice-495.mjs failed on it before publish, which is the only reason it is not live.
+
+   THE FIX IS PROVED BY EXECUTION, NOT DESCRIBED: 23 assertions run the REAL appendLive, addTurn, sealEngineBlock and
+   scrollLogToBottom against a small fake DOM - the pasted fault reproduced with the seal removed (two answers in one
+   row), four separate rows with it, said.engine holding only its own turn, the scroll leaving his place at 100px and
+   following at the bottom, and a count of raw scroll writes taken over code with comments stripped, because the note
+   above quotes the old statement and a comment is not a write.
+
+   THREE SUITES WENT RED ON THE WAY AND ALL THREE WERE MY ASSERTION, NOT THE CODE: the "talkTurn sends the note" check
+   added for 493 was pinned to 493's shape (doorNote(remarkNoteText(said))) and 494 rolled that back, so it now accepts
+   either shape rather than guessing one. The recurring brittleness in this suite is an assertion pinned to a build's
+   shape; the behaviour is what must be asserted.
+
+   ROLLBACK: 494 is the pin. */
+
+const BUILD = '2026-12-05T02:44';
+const BUILD_NO = 495;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -1522,6 +1561,7 @@ async function heardFlush(why) {
     correctedThisTurn = false;
     lastHeardText = heard;
     heardThisSession = true;
+    sealEngineBlock();
     appendLive('you', heard);
     logLine('turn.you', heard, { role: 'you' });
     logLine('turn.heard', 'finished utterance \u00b7 ' + why + ' \u00b7 a word came back unreadable', { level: 'info', target: 'hear' });
@@ -1546,6 +1586,7 @@ async function heardFlush(why) {
   correctedThisTurn = false;
   lastHeardText = heard;
   heardThisSession = true;
+  sealEngineBlock();
   appendLive('you', heard);
   logLine('turn.you', heard, { role: 'you' });
   logLine('turn.heard', 'finished utterance \u00b7 ' + why, { level: 'info', target: 'hear' });
@@ -1942,7 +1983,7 @@ async function heardFlush(why) {
       logLine('turn.you.corrected', 'the line he reads is what the door understood: ' + heardAs + ' \u00b7 heard as '
         + raw.slice(0, 60), { level: 'info', target: 'hear' });
       heardAs = '';
-      try { logEl.scrollTop = logEl.scrollHeight; } catch (e) {}
+      try { scrollLogToBottom(); } catch (e) {}
     }
   } catch (e) {}
   /* BUILD 349. A TURN THE DOOR ANSWERED WITH NOTHING IS A TURN THE MOUTH NEVER HEARD.
@@ -3191,7 +3232,7 @@ function addTurn(who, text) {
     logEl.insertBefore(d, after.nextSibling || null);
     anchor.__last = d;
   }
-  logEl.scrollTop = logEl.scrollHeight;
+  scrollLogToBottom();
   return d;
 }
 
@@ -3286,7 +3327,7 @@ function drawProvisional(text) {
     turns.you.querySelector('.said').textContent = t;
     turns.you.classList.add('prov');
     provTurn = turns.you; provWords = t; provAt = Date.now();
-    logEl.scrollTop = logEl.scrollHeight;
+    scrollLogToBottom();
     return true;
   } catch (e) { return false; }
 }
@@ -3304,8 +3345,47 @@ function settleProvisional(main) {
     { level: 'info', target: 'hear', ms: waited, reader: READER,
       prov: String(provWords).slice(0, 200), settled: String(main).slice(0, 200) });
   provTurn = null; provWords = ''; provAt = 0;
-  logEl.scrollTop = logEl.scrollHeight;
+  scrollLogToBottom();
   return true;
+}
+
+/* BUILD 495. THE LOG ONLY FOLLOWS HIM WHEN HE IS ALREADY AT THE BOTTOM.
+   5 Dec 2026, 02:37, Boss: "I suspect there is a scrolling issue and then the text gets scrambled." Every draw in the
+   page ended with logEl.scrollTop = logEl.scrollHeight, so the moment a new line arrived the view jumped to the
+   bottom - including while he was scrolled up reading what had just been said. Text that moves under your eyes reads
+   as scrambled, and on a long turn (his 43-word breath drew a long answer) the jump is large. So the page now scrolls
+   only when he is already near the bottom, which is what "following the conversation" means; if he has scrolled up,
+   his place is his and the page waits for him to come back down.
+   The threshold is generous (80px) because a phone's address bar and a fractional line height both eat a few pixels,
+   and being 79px from the bottom still means "reading the newest line". */
+function scrollLogToBottom(force) {
+  try {
+    if (!logEl) return;
+    const slack = logEl.scrollHeight - logEl.scrollTop - logEl.clientHeight;
+    /* THE ONLY RAW SCROLL IN THE PAGE, and it must stay raw. A blind replacement of this statement across the file
+       turned it into a call to this same function, so every draw recursed into itself and the catch swallowed the
+       stack overflow: the page looked fine and never scrolled again. Caught by test-voice-495.mjs, not by eye. */
+    if (force || slack < 80) logEl.scrollTop = logEl.scrollHeight;
+  } catch (e) {}
+}
+
+/* BUILD 495. HIS BREATH CLOSES THE ENGINE'S BLOCK. THE OTHER HALF OF 488.
+   488 made a line the door HANDS to the voice open its own bubble, which fixed the door's lines being invisible and
+   his breaths gluing into one wall. It did not fix the other side: a handed line leaves turns.engine set, and
+   turns.engine is only cleared when the MODEL finishes a turn. A refusal turn has no model turn at all, so the block
+   stayed open and the NEXT turn's answer was appended to the refusal.
+   FOUND ON HIS OWN SCREEN, 5 Dec 2026 00:36. The refusal "Boss, I read that as asking for flights from cape town to
+   mexico, and the door has no act for that. Nothing is being done." and the next breath's answer "I'm glad I'm
+   getting it right, Boss..." were drawn as ONE paragraph, which is exactly what he pasted back. THE SAME JOIN ALSO
+   POISONED A GUARD: said.engine still held the refusal when the next turn's note went out, so mouth.diverged
+   compared the refusal against "He said, in his own words: Yeah, that's fine. I understand that..." and reported the
+   door as having diverged from its own instruction. One join, two faults, and the second one looked like a mouth
+   fault.
+   A NEW BREATH IS A NEW EXCHANGE, so it closes the engine's block whether or not the model ever spoke. */
+function sealEngineBlock() {
+  try {
+    if (turns.engine) { turns.engine = null; said.engine = ''; }
+  } catch (e) {}
 }
 
 function appendLive(who, text) {
@@ -3335,7 +3415,7 @@ function appendLive(who, text) {
     tag.className = 'lat heard';
     tag.textContent = line.tag;
     turns.you.appendChild(tag);
-    logEl.scrollTop = logEl.scrollHeight;
+    scrollLogToBottom();
     return;
   }
   // A new engine bubble means his turn is over, so the next thing he says starts its own
@@ -3359,7 +3439,7 @@ function appendLive(who, text) {
     if (lastEngineRing.length > 3) lastEngineRing.shift();
   }
   turns[who].querySelector('.said').textContent = said[who];
-  logEl.scrollTop = logEl.scrollHeight;
+  scrollLogToBottom();
   if (who === 'engine' && pendingLatency !== null) attachLatency(turns[who]);
 }
 
@@ -3675,7 +3755,7 @@ function stampSession() {
     said.you = ''; said.engine = '';
     streamMode.you = null; streamMode.engine = null;
   } catch (e) {}
-  logEl.scrollTop = logEl.scrollHeight;
+  scrollLogToBottom();
 }
 
 /* ---------- the lock ----------
@@ -7617,7 +7697,7 @@ function railNote(text) {
         stateEl.parentNode.insertBefore(strip, stateEl.nextSibling);
       }
     } catch (e) {}
-    logEl.scrollTop = logEl.scrollHeight;
+    scrollLogToBottom();
     clearTimeout(railStripTimer);
     railStripTimer = setTimeout(() => { try { strip.style.opacity = '0'; } catch (e) {} }, 4000);
   } catch (e) {}
@@ -12774,7 +12854,7 @@ function askCoverFor(card, mode) {
   mk('no, leave it bare', false);
   wrap.appendChild(q);
   wrap.appendChild(row);
-  try { logEl.appendChild(wrap); logEl.scrollTop = logEl.scrollHeight; } catch (e) {}
+  try { logEl.appendChild(wrap); scrollLogToBottom(); } catch (e) {}
   return wrap;
 }
 

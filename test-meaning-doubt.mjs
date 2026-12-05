@@ -130,7 +130,12 @@ check('it speaks the unknown when nothing has been rechecked', /not been recheck
 /* ---- 6. THE VERDICT IS PRINTED, SO IT CAN BE READ IN THE TRACE --------------- */
 check('the verdict is logged', /logLine\('know\.meaning'/.test(src));
 
-check('and talkTurn actually sends it', /doorNote\(remarkNoteText\(said\)/.test(src),
-  'the note is built in remarkNoteText and sent by talkTurn');
+/* THE NOTE MUST REACH THE MOUTH, IN WHICHEVER SHAPE THIS BUILD WRITES IT. 493 moved the text into remarkNoteText and
+   494 rolled that back, so an assertion pinned to one shape fails on the next refactor while the behaviour is intact.
+   Both shapes are accepted and neither is guessed at. */
+const sendsTheNote = /doorNote\('He said, in his own words: '/.test(src)
+  || /doorNote\(remarkNoteText\(said\)/.test(src);
+check('and talkTurn actually sends the note', sendsTheNote,
+  'the remark note must be sent by talkTurn, whether built inline or in a helper');
 console.log('\n' + (fail === 0 ? 'ALL PASSED' : fail + ' FAILED') + '  (' + pass + ' passed)');
 process.exit(fail === 0 ? 0 : 1);

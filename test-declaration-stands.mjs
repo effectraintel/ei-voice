@@ -98,7 +98,12 @@ check('no tool is still reachable on a talk turn', /No tool is available to you 
 check('the remark note no longer carries the routing verdict', !/NOTHING IS TO BE DONE/.test(talkBody), talkBody);
 check('the declaration is not itself altered: build 435 still speaks it', /decl \|\| pointer/.test(declPath), declPath);
 
-check('and talkTurn actually sends it', /doorNote\(remarkNoteText\(said\)/.test(src),
-  'the note is built in remarkNoteText and sent by talkTurn');
+/* THE NOTE MUST REACH THE MOUTH, IN WHICHEVER SHAPE THIS BUILD WRITES IT. 493 moved the text into remarkNoteText and
+   494 rolled that back, so an assertion pinned to one shape fails on the next refactor while the behaviour is intact.
+   Both shapes are accepted and neither is guessed at. */
+const sendsTheNote = /doorNote\('He said, in his own words: '/.test(src)
+  || /doorNote\(remarkNoteText\(said\)/.test(src);
+check('and talkTurn actually sends the note', sendsTheNote,
+  'the remark note must be sent by talkTurn, whether built inline or in a helper');
 console.log('\n' + (fail === 0 ? 'ALL PASSED' : fail + ' FAILED') + '  (' + pass + ' passed)');
 process.exit(fail === 0 ? 0 : 1);
