@@ -11,7 +11,7 @@ const rec=JSON.parse(fs.readFileSync('licence.json','utf8'));
 const from=h.indexOf("let LICENCE_RECORD = null;"), to=h.indexOf("const LICENCE_CLAUSE");
 /* The block declares `let LICENCE_RECORD`, so the value is assigned AFTER it, never passed in under the same name -
    passing it in shadows the declaration and every test fails against null, which is what the first run did. */
-const api=new Function('__rec','return (()=>{'+h.slice(from,to)+' LICENCE_RECORD = __rec; return { licenceAllows, licenceWords, licenceVocabulary };})()')(rec);
+const api=new Function('__rec','return (()=>{'+h.slice(from,to)+' LICENCE_RECORD = __rec; return { licenceAllows, licenceWords, licenceVocabulary, licenceDestinationAllows, licenceHostOf };})()')(rec);
 const deny=(q)=>{ const saved=api; return false; };
 
 console.log('\n1. the record is the site, and it says where it came from');
@@ -74,6 +74,38 @@ console.log('\n6. the brief says the site is the source, and forbids the improvi
   ok(/Anything the site does not carry, you do not know/i.test(clause), 'and says what to do outside it');
   ok(/A search may only be about something the site declares/i.test(clause), 'and fences looking to the site too');
   ok(/never say it when he asked about something the site does carry/i.test(clause), 'the deflection is reserved, not general');
+}
+
+console.log('\n7. the world is fenced to two places, and the test is a host test');
+{
+  ok(rec.policy==='knownforme household allow-list', 'the record names itself as the household allow-list', rec.policy);
+  ok(Array.isArray(rec.allowed_domains) && rec.allowed_domains.length===4, 'it carries the four host spellings', JSON.stringify(rec.allowed_domains));
+  const allowed=['https://www.edwinvanzyl.com','https://edwinvanzyl.com/about','edwinvanzyl.com',
+                 'https://www.google.com/search?q=edwin+van+zyl','https://google.com','https://edwinvanzyl.com'];
+  for (const u of allowed) ok(api.licenceDestinationAllows(u), 'reachable: '+u);
+  const shut=['https://notedwinvanzyl.com','https://evil-google.com','https://google.com.evil.net',
+              'https://en.wikipedia.org/wiki/Edwin_van_Zyl','https://www.spotify.com','https://open.spotify.com/artist/x',
+              'https://www.apple.com','javascript:alert(1)','','not a url at all'];
+  for (const u of shut) ok(!api.licenceDestinationAllows(u), 'shut: '+u);
+  ok(!api.licenceDestinationAllows('https://www.spotify.com'),
+     'a site the site NAMES is still not a destination: a vocabulary is not an allow-list');
+  ok(api.licenceHostOf('https://www.EdwinVanZyl.com/X')==='edwinvanzyl.com', 'the host is normalised, www folded and case dropped');
+  const none=new Function('__rec','return (()=>{'+h.slice(from,to)+' LICENCE_RECORD = __rec; return licenceDestinationAllows;})()')(null);
+  ok(!none('https://www.google.com'), 'no record means no destination is reachable');
+  const bare=new Function('__rec','return (()=>{'+h.slice(from,to)+' LICENCE_RECORD = __rec; return licenceDestinationAllows;})()')({words:['edwin'],allowed_domains:[]});
+  ok(!bare('https://www.google.com'), 'an empty allow-list shuts the world');
+}
+
+console.log('\n8. the brief tells the mouth where the world ends');
+{
+  /* the clause is block-scoped in section 6, so it is rebuilt here rather than reached for */
+  const HEAD='const LICENCE_CLAUSE = ', cs=h.indexOf(HEAD), start=cs+HEAD.length, end=h.indexOf(";\n", start);
+  const clause2=new Function('LICENCE_SUBJECT','return ('+h.slice(start,end).trim()+')')('Edwin van Zyl');
+  const clause=clause2;
+  ok(/THE WORLD IS ALSO FENCED TO TWO PLACES/i.test(clause), 'the clause names the destination fence');
+  ok(/www\.edwinvanzyl\.com/.test(clause) && /www\.google\.com/.test(clause), 'and names both places');
+  ok(/never cite one, never name one as where a thing came from/i.test(clause), 'and forbids citing a dropped source');
+  ok(/found nothing you are allowed to read/i.test(clause), 'and gives the honest line when nothing passes');
 }
 
 console.log('\n' + (fail?fail+' FAILED':'ALL PASSED') + '  (' + pass + ' passed)');

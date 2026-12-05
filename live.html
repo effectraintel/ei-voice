@@ -910,8 +910,44 @@ function reciteActs(list) {
 
    ROLLBACK: 499 for the page. The pack change is separate: reverting it alone restores a pack with no site block. */
 
-const BUILD = '2026-12-05T03:40';
-const BUILD_NO = 500;
+/* BUILD 501. THE SECOND CONTROL IS A DESTINATION LIST, NOT A VOCABULARY.
+   Boss, 5 Dec 2026 03:21: "only world search allowed is www.edwinvanzyl.com... and also www.google.com for now. what we
+   are testing and building at the same time is the knowforme.com control plane for a household... not sure if you got
+   that..."
+
+   500 READ IT AS A WORD LIST AND HE MEANT A DOOR. 500 built a whitelist of his site's vocabulary, so a search passed if
+   every word in it was a word his site uses. That is a SUBJECT control, and it was the wrong mechanism for what he
+   asked. What he asked for is where the door may REACH: two places on the world, his own site and Google, and nothing
+   else gets through. A vocabulary is not an allow-list - his site names Spotify and Apple Music, and neither is a
+   destination - and an allow-list is not a vocabulary, which is exactly why the two are now separate controls in the
+   same record instead of one being made to do the other's work.
+
+   WHAT CHANGED IN THE CODE, IN ONE PLACE. Every source a search returns is tested as a HOST against
+   allowed_domains before it is shelved, cited or counted as looking. A host outside the list is dropped. If NOTHING the
+   search returned is on the list, the whole result is discarded the way a subject refusal is: no grounding, no card, no
+   "looked". The trace says licence.domain.refused with the hosts it tried to reach, or licence.domain.partly when some
+   passed and some did not. IT FAILS CLOSED: no record, or an empty list, means no destination is reachable.
+
+   THE TEST IS A HOST TEST, NEVER A SUBSTRING ONE. "notedwinvanzyl.com" ends with his domain, "evil-google.com" contains
+   Google's, and "google.com.evil.net" starts with it; all three are shut, because the comparison is host === listed, or
+   host ends with "." + listed, after folding www and lower-casing. Thirteen such cases are asserted, including a
+   javascript: URL and the empty string.
+
+   THE HONEST LIMIT, NAMED RATHER THAN DISCOVERED LATER. The model is handed the search's own summary by the time this
+   runs, so the fence stops the door USING, CITING or SHELVING an outside source. It cannot unsee it. So the brief also
+   forbids speaking from a source the fence dropped, and gives the honest line for a search that returns nothing allowed:
+   say you looked and found nothing you are allowed to read, rather than passing on what the search itself said.
+
+   AND WHAT HE WAS ACTUALLY TELLING ME. This is not only a search fence: it is the knowforme.com control plane for a
+   household, running live, with a member and a destination list. The record now says so in its own fields - policy,
+   member, allowed_domains - because the next household, the next member and the next permitted place are edits to that
+   record and never to this file.
+
+   73 assertions in test-whitelist-500.mjs, executing the real host test, the real word test and the real clause.
+   ROLLBACK: 500 (word list only), and 499 for the turn loop before either. */
+
+const BUILD = '2026-12-05T03:52';
+const BUILD_NO = 501;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -2870,6 +2906,33 @@ function licenceAllows(query) {
 }
 /* Kept for the trace and for any caller that wants to show the record rather than test it. */
 function licenceVocabulary() { return Array.from(licenceWords()); }
+/* BUILD 501. THE SECOND CONTROL IS A DESTINATION LIST, NOT A VOCABULARY.
+   Boss, 5 Dec 2026 03:21: "only world search allowed is www.edwinvanzyl.com... and also www.google.com for now. what
+   we are testing and building at the same time is the knowforme.com control plane for a household"
+   The word test above decides WHAT may be asked. This decides WHERE the door may reach, and the two are different
+   controls: one is the subject, the other is the door to the world. A household allow-list starts short and grows
+   deliberately, which is why it is a list of hosts in the record and not a rule in this file.
+   THE TEST IS A HOST TEST, NEVER A SUBSTRING ONE. "evil-google.com" contains "google.com" and is not Google;
+   "google.com.evil.net" ends with neither, but "notedwinvanzyl.com" would end with it. So the host is compared as a
+   host or as a true subdomain (host === d, or host ends with "." + d), never by substring. */
+function licenceHostOf(url) {
+  try {
+    const u = String(url || '').trim();
+    if (!u) return '';
+    const withScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(u) ? u : 'https://' + u;
+    return new URL(withScheme).hostname.toLowerCase().replace(/^www\./, '');
+  } catch (e) { return ''; }
+}
+function licenceDestinationAllows(url) {
+  const host = licenceHostOf(url);
+  if (!host) return false;
+  const r = LICENCE_RECORD;
+  if (!r || !Array.isArray(r.allowed_domains) || !r.allowed_domains.length) return false;   // fail closed
+  return r.allowed_domains.some((d) => {
+    const want = String(d || '').toLowerCase().replace(/^www\./, '');
+    return want && (host === want || host.slice(-(want.length + 1)) === '.' + want);
+  });
+}
 
 const LICENCE_CLAUSE = '\n\nTHE LICENCE, and it outranks every other instruction about what to say:\n'
   + 'You have exactly one subject, and it is ' + LICENCE_SUBJECT + ', the man you are speaking to. The whole of what '
@@ -2885,6 +2948,11 @@ const LICENCE_CLAUSE = '\n\nTHE LICENCE, and it outranks every other instruction
   + 'the site declares, and a query carrying any word the site does not use is thrown away before it reaches you. So '
   + 'when he asks you to find something about himself that the site declares, search for it, answer from what you find, '
   + 'and say where it came from; and when what he asks is not on the site, say that plainly rather than searching for it.\n'
+  + 'THE WORLD IS ALSO FENCED TO TWO PLACES, and this is the household allow-list: his own site, www.edwinvanzyl.com, and '
+  + 'www.google.com, which is where searching happens. Nothing else on the world is open to you. A source from anywhere '
+  + 'else is dropped before you can use it, so never cite one, never name one as where a thing came from, and never speak '
+  + 'from one. If a search comes back with nothing from those two places, say you looked and found nothing you are '
+  + 'allowed to read, rather than passing on what the search itself told you.\n'
   + 'What he tells you himself in this conversation is yours to use and to say back to him. It never goes to the web, '
   + 'and it is his word rather than the site\'s: when it matters, say which of the two you are speaking from.';
 /* The facts pack, kept so the record of what he may be told about himself travels with the session. */
@@ -16493,17 +16561,41 @@ function handleFrame(text) {
        cannot argue with a check on the words it sent to the search. */
     const ranQueries = (gm.webSearchQueries || []).map((x) => String(x || ''));
     const outside = ranQueries.filter((q) => !licenceAllows(q));
+    /* BUILD 501. AND WHERE IT REACHED, WHICH IS A SEPARATE CONTROL FROM WHAT IT ASKED.
+       Every source the search returned is tested as a HOST against the household allow-list. A source from a host that
+       is not on the list is dropped before it is shelved, cited or counted as looking. If NOTHING the search returned is
+       on the list, the whole result is discarded the way a subject refusal is discarded: no grounding, no card, no
+       "looked", so nothing of it is used. The honest limit, stated here rather than discovered later: the model has
+       already been handed the search's own summary by the time this runs, so this stops the door USING, CITING or
+       SHELVING an outside source - it cannot unsee it. That is why the brief also forbids speaking from a source the
+       fence dropped. */
+    const chunks = (gm.groundingChunks || []);
+    const keptChunks = [];
+    const droppedHosts = [];
+    for (const c of chunks) {
+      const uri = (c && c.web && c.web.uri) || '';
+      if (!uri) continue;
+      if (licenceDestinationAllows(uri)) keptChunks.push(c);
+      else { const h = licenceHostOf(uri) || 'unknown'; if (droppedHosts.indexOf(h) < 0) droppedHosts.push(h); }
+    }
     if (outside.length) {
       logLine('licence.search.refused', 'a search outside the one subject was discarded and none of it was used · '
         + outside.join(' · ').slice(0, 150), { level: 'warn', target: 'licence' });
+    } else if (chunks.length && !keptChunks.length) {
+      logLine('licence.domain.refused', 'every source the search returned sits outside the household allow-list, so the '
+        + 'whole result was discarded · ' + droppedHosts.join(' · ').slice(0, 150), { level: 'warn', target: 'licence' });
     } else {
       worldGrounding = true;
-      shelfFromGrounding(gm);
+      if (keptChunks.length) shelfFromGrounding({ groundingChunks: keptChunks });
       const src = ranQueries.length
         ? ranQueries.join(' · ')
-        : ((gm.groundingChunks || []).length + ' sources');
+        : (keptChunks.length + ' sources');
       looked = src;
-      logLine('licence.search.allowed', 'the search was about him, so it stands · ' + String(src).slice(0, 120),
+      if (droppedHosts.length) {
+        logLine('licence.domain.partly', 'sources outside the allow-list were dropped and only the allowed ones kept · dropped '
+          + droppedHosts.join(' · ').slice(0, 120), { level: 'info', target: 'licence' });
+      }
+      logLine('licence.search.allowed', 'the search was about him and reached only allowed hosts · ' + String(src).slice(0, 120),
         { level: 'info', target: 'licence' });
     }
   }
