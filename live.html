@@ -979,8 +979,8 @@ function reciteActs(list) {
    20 assertions in test-mouth-502.mjs executing the real cut test and the real clause; 73 in test-whitelist-500.mjs still
    green. ROLLBACK: 501. */
 
-const BUILD = '2026-12-05T23:05';
-const BUILD_NO = 529;
+const BUILD = '2026-12-05T23:20';
+const BUILD_NO = 530;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -7025,8 +7025,20 @@ const ACT_NEEDS = {
      THE OLD CONTRACT WAS THE WRONG SHAPE ANYWAY, and the comment that removed it said so: ['question','facts',
      'source'] listed three things a search SUPPLIES by construction, so the gate could only fail when the search
      itself failed - a formality wearing a gate's clothes. What a lookup actually needs from the door is the
-     question. So the contract is ['question'], and the gate now means something: no question, no search. */
-  answer_world: ['question'],
+     question. So the contract is ['question'], and the gate now means something: no question, no search.
+     BUILD 530 - AND 'question' WAS THE WRONG NAME, WHICH IS WHY IT STILL REFUSED EVERY LOOKUP.
+     Boss, 5 Dec 2026 22:15, on 529: "ok response, no act is mapped for reading the world..." The trace at 20:14:38
+     says it plainly: act.refused answer_world - missing question - the search was not run - who was the first
+     president of America? THE ACT WAS MAPPED. The contract named a field the tool does not have. The world
+     declaration requires exactly one argument and it is called `ask` (DECLS: required ['ask'], the question in his
+     own words), so a contract of ['question'] could only ever be satisfied by knowSupplies('question'), which reads
+     the session's last question and was empty at that moment. Two faults, one shape: the contract named the wrong
+     key, AND handleWorldCall called actGate with no extra at all, so the model's own argument was never shown to
+     the gate that was judging it. THE RULE THIS TEACHES, and it is the third time tonight: a control must be named
+     after the thing it actually governs. Not what the door wishes the model sent, but the field the declaration
+     requires and the argument the handler already holds. So the contract is ['ask'], and the call is judged on the
+     ask the model handed over. No ask means no search, which is the whole point of the gate. */
+  answer_world: ['ask'],
   keep_fact: ['facts', 'source'],
   make_song: ['subject', 'style', 'words'],
   share_song: ['song', 'to'],
@@ -8784,11 +8796,18 @@ async function handleWorldCall(call) {
      speaks, carrying the reason, and the world is never asked. The weather, the moon and the fare go quiet together,
      which is the size of the change and he was told it before he asked for it. */
   {
-    const gate = actGate('answer_world');
+    /* BUILD 530. THE GATE IS JUDGED ON THE ARGUMENT THE MODEL ACTUALLY HANDED OVER. Passing nothing made the gate
+       read the session's last question instead of this call's, and the contract named a key the declaration does not
+       use, so every lookup was refused while the act was perfectly well mapped. */
+    const gate = actGate('answer_world', { ask: ask });
     if (!gate.allowed) {
-      const why = 'no act is mapped for reading the world yet, so nothing was searched and nothing is on his shelf';
-      const line = 'Boss, there is no action I can perform on that: ' + why + '.';
-      logLine('act.refused', 'answer_world \u00b7 missing ' + (gate.missing || []).join(', ')
+      const miss = (gate.missing || []).join(', ');
+      /* AND THE REFUSAL STOPS LYING. "no act is mapped for reading the world yet" was said while the act WAS mapped,
+         which is worse than a refusal: it sends him looking for a mapping that already exists. */
+      const line = miss === 'ask'
+        ? 'Boss, there was no question in that for me to search, so nothing was searched and nothing is on your shelf.'
+        : 'Boss, the door would not let me look that up, so nothing was searched and nothing is on your shelf.';
+      logLine('act.refused', 'answer_world \u00b7 missing ' + miss
         + ' \u00b7 the search was not run \u00b7 ' + String(ask).slice(0, 60), { level: 'warn', target: 'act' });
       try { turnClaim('the world'); } catch (e) {}
       try { mouthLicence('the gate refused the world act'); } catch (e) {}

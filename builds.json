@@ -2,6 +2,16 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 530,
+   "at": "2026-12-05T23:20",
+   "file": "v530.html",
+   "title": "the contract names the field the tool actually has",
+   "summary": "answer_world now asks for the ask the model hands over, and the refusal stops claiming the act is unmapped",
+   "detail": [
+    "BUILD 530. THE GATE IS JUDGED ON THE ARGUMENT THE MODEL ACTUALLY HANDED OVER. Passing nothing made the gate\n       read the session's last question instead of this call's, and the contract named a key the declaration does not\n       use, so every lookup was refused while the act was perfectly well mapped."
+   ]
+  },
+  {
    "n": 529,
    "at": "2026-12-05T23:05",
    "file": "v529.html",
