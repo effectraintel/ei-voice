@@ -978,8 +978,8 @@ function reciteActs(list) {
    20 assertions in test-mouth-502.mjs executing the real cut test and the real clause; 73 in test-whitelist-500.mjs still
    green. ROLLBACK: 501. */
 
-const BUILD = '2026-12-05T12:55';
-const BUILD_NO = 507;
+const BUILD = '2026-12-05T18:10';
+const BUILD_NO = 509;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -16564,6 +16564,11 @@ function openListening() {
   if (greetWatch) { clearTimeout(greetWatch); greetWatch = null; }
   greeting = false;
   if (!sessionUp) return;
+  if (wakeStartedAt) {
+    try { logLine('ear.alive', 'the ear came back in ' + (Date.now() - wakeStartedAt) + 'ms after the page was looked at',
+      { level: 'notice', target: 'hear', ms: Date.now() - wakeStartedAt }); } catch (e) {}
+    wakeStartedAt = 0;
+  }
   busy = false; listening = true;
   /* BUILD 421: from the moment the ear is open, the frame counter is watched, so a microphone that stops
      delivering is noticed in eight seconds instead of never. */
@@ -16748,7 +16753,22 @@ function handleFrame(text) {
     if (pendingTyped) {
       const line = pendingTyped; pendingTyped = '';
       greeting = false;
+      wakeRebuild = false;
       setTimeout(() => { if (sessionUp) postTyped(line); }, 120);
+    } else if (wakeRebuild) {
+      /* BUILD 509. A WAKE IS NOT AN OPENING. He came back from a pocket, not from a parting, so the door owes him no
+         hello: it opens the ear at once and says nothing. This is the 3-4 seconds he feels, removed from the one case
+         where it was pure cost. */
+      wakeRebuild = false;
+      greeting = false;
+      if (wakeWasListening && !typed()) {
+        try { logLine('ear.wake.open', 'the ear is open again with no greeting, because this was a wake and not an opening',
+          { level: 'notice', target: 'hear' }); } catch (e) {}
+        openListening();
+      } else {
+        setState('the door is open · tap the circle to speak');
+        hint('the door is open');
+      }
     } else {
       setTimeout(() => { if (sessionUp && greeting) sayGreeting(); }, 280);
     }
@@ -19199,10 +19219,117 @@ async function startChannel(where) {
 
 /* ---------- controls ---------- */
 
+/* BUILD 509. A POCKET IS NOT A CONVERSATION, AND THE EAR MUST COME BACK BY ITSELF.
+   Boss, 5 Dec 2026, 17:53, testing on the iPhone: "if sleep, it puts the app to sleep as well... So when I bring it
+   up the ear is dead and I have to go out and in again."
+
+   HE IS RIGHT, AND THE RECORD SAYS WHY. Build 421 already watches the microphone (MIC_STALL_MS, two rebuilds, then
+   "close this tab"). It could never have saved him, because a pocket does not only stall the microphone: it closes
+   the SOCKET. sessionUp and listening stay true while ws is dead, so every frame his microphone delivers is posted
+   into a closed socket, the watchdog sees dbgFrames standing still, rebuilds a perfectly good microphone twice, and
+   then tells him to close the tab - which is exactly the remedy he is having to perform. The repair was pointed at
+   the wrong organ.
+
+   So the verdict is taken in ONE place, in the order the chain actually breaks, and the trace names which link was
+   dead: no session (shut) -> socket not OPEN (channel) -> microphone tracks ended (mic) -> contexts parked (audio).
+   A dead channel is repaired by opening a fresh socket, which is the only thing that can repair it, and openMic
+   already re-acquires a microphone whose tracks have ended, so one rebuild covers both.
+
+   AND A WAKE IS NOT AN OPENING. The 3-4 seconds he also feels is the greeting: setupComplete sets greeting=true and
+   the ear is held shut until that line has finished speaking. That is right for a first landing, where the door owes
+   him a hello. It is wrong for a pocket, where he simply wants to carry on. A wake therefore opens the ear at once
+   and says nothing. */
+
+let wakeRebuild = false;        // this rebuild is a wake, so setupComplete must not greet
+let wakeWasListening = false;   // he was listening when the page went away, so the ear reopens
+let wakeStartedAt = 0;          // when the repair began, so the come-alive time is measured, not guessed
+
+function socketOpen() {
+  try { return !!ws && ws.readyState === 1; } catch (e) { return false; }
+}
+
+function micTracksLive() {
+  try {
+    if (!micStream) return false;
+    const t = micStream.getAudioTracks ? micStream.getAudioTracks() : [];
+    if (!t.length) return false;
+    return t.every((x) => x.readyState === 'live');
+  } catch (e) { return false; }
+}
+
+/* iOS parks a context as 'interrupted' as well as 'suspended', and only a resume inside a gesture brings the
+   interrupted one back. Both are woken here so the wake path never reports a healthy chain over a silent one. */
+function wakeAudioNow() {
+  let woke = false;
+  try { if (playCtx && (playCtx.state === 'suspended' || playCtx.state === 'interrupted')) { playCtx.resume(); woke = true; } } catch (e) {}
+  try { if (micCtx && (micCtx.state === 'suspended' || micCtx.state === 'interrupted')) { micCtx.resume(); woke = true; } } catch (e) {}
+  return woke;
+}
+
+function audioParked() {
+  try {
+    const p = playCtx && (playCtx.state === 'suspended' || playCtx.state === 'interrupted');
+    const m = micCtx && (micCtx.state === 'suspended' || micCtx.state === 'interrupted');
+    return !!(p || m);
+  } catch (e) { return false; }
+}
+
+function earVerdict() {
+  if (!sessionUp && !connecting) return 'shut';
+  if (connecting) return 'opening';
+  if (!socketOpen()) return 'channel';
+  if (!typed() && !micTracksLive()) return 'mic';
+  if (audioParked()) return 'audio';
+  return 'ok';
+}
+
+/* The one repair, called when the page is looked at again. It returns the verdict it acted on, which is what the
+   test asserts against. */
+function wakeTheEar(where) {
+  let v = earVerdict();
+  if (v === 'shut' || v === 'opening') { wakeAudioNow(); return v; }
+  if (v === 'ok') { wakeAudioNow(); return v; }
+
+  if (v === 'audio') {
+    wakeAudioNow();
+    try { logLine('ear.wake', 'the audio session was parked and is resumed; the chain was otherwise whole',
+      { level: 'info', target: 'hear', where: where }); } catch (e) {}
+    return v;
+  }
+
+  if (v === 'mic') {
+    wakeStartedAt = Date.now();
+    micWatchTries = 0;
+    try { logLine('ear.wake', 'the channel survived the pocket but the microphone did not; rebuilding the microphone only',
+      { level: 'notice', target: 'hear', where: where }); } catch (e) {}
+    rebuildMic();
+    return v;
+  }
+
+  /* 'channel' - the socket went with the pocket, and no microphone can be repaired into a closed socket. */
+  wakeStartedAt = Date.now();
+  wakeWasListening = !!listening;
+  wakeRebuild = true;
+  micWatchTries = 0;
+  try { logLine('ear.wake', 'the channel died while the page was away; opening a fresh one and opening the ear with no greeting',
+    { level: 'notice', target: 'hear', where: where, was_listening: wakeWasListening }); } catch (e) {}
+  try { ws && ws.close(); } catch (e) {}
+  ws = null; sessionUp = false; listening = false; busy = false; connecting = false; doorGen++;
+  autoStarted = false;
+  greeting = false; if (greetWatch) { clearTimeout(greetWatch); greetWatch = null; }
+  /* NOT shutDoor(). That parks the sitting and releases the room, which is the right shape for a door he closed and
+     the wrong shape for a door the phone closed on him: the conversation must still be there when he carries on. */
+  startChannel('wake');
+  return v;
+}
+
 // Coming back to the tab, or back from a card, is a chance to wake what the platform
-// suspended while it was away.
+// suspended while it was away. Build 509: a chance, and now an obligation.
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) { ensureAudio(); if (sessionUp) primeAudioSession(200); }
+  if (document.hidden) return;
+  wakeAudioNow();
+  if (sessionUp) primeAudioSession(200);
+  try { wakeTheEar('visible'); } catch (e) {}
 });
 
 micBtn.addEventListener('click', async () => {

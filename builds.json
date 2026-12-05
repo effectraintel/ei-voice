@@ -2,6 +2,16 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 509,
+   "at": "2026-12-05T18:10",
+   "file": "v509.html",
+   "title": "The ear comes back by itself",
+   "summary": "A pocket closed the socket, not the microphone: the door now tests the chain in order and opens a fresh channel on return, with no greeting, so he never has to leave and come back.",
+   "detail": [
+    "BUILD 509. A WAKE IS NOT AN OPENING. He came back from a pocket, not from a parting, so the door owes him no\n         hello: it opens the ear at once and says nothing. This is the 3-4 seconds he feels, removed from the one case\n         where it was pure cost."
+   ]
+  },
+  {
    "n": 507,
    "at": "2026-12-05T12:55",
    "file": "v507.html",
