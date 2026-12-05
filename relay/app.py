@@ -125,6 +125,8 @@ PHRASES = [
     # because nothing had told it that this acronym is a word he says. The door also puts it back after the fact
     # (repairAcronyms), but a phrase here stops the mishearing happening at all, which is the better place for it.
     "ATP", "ATP Finals", "Nitto ATP Finals", "the ATP Finals", "EI", "Effectra",
+    # 5 Dec 2026: same fault as the keyterm above, carried here too so the fallback reader agrees with the live one.
+    "Annalize",
     # 20 Nov 2026, 14:58: "Keeps on hearing test as taste!" In South African English "test" and "taste" sit very close
     # together and the recogniser prefers the commoner word, so his own line read "I'm going to taste it on a different
     # version" when he was talking about a test. The door puts it back after the fact (WORD_REPAIRS, build 404), but a
@@ -701,7 +703,10 @@ TTS_MAX_CHARS = int(os.environ.get("TTS_MAX_CHARS", "1200"))
 # NOT the same thing: PHRASES biases Google's decoder toward what he says, while these are the proper nouns
 # the reader must spell. Env-overridable so the list can move to the estate's record later without a deploy.
 KEYTERMS = [k.strip() for k in (os.environ.get("LIVE_KEYTERMS") or "").split("|") if k.strip()] or [
-    "Aletta van Zyl", "Nadia van Zyl", "Marinda van Zyl", "Jacques Oosthuizen", "Pierre Oosthuizen",
+    # 5 Dec 2026, 17:35: he tested 507 and the one fault he could find was his sister's name - "Annalize"
+    # came back as "Annalise". Both are real names and the recogniser prefers the commoner one, so the only
+    # cure is to tell it the spelling. A keyterm is exactly that instruction, and it costs nothing per turn.
+    "Annalize", "Aletta van Zyl", "Nadia van Zyl", "Marinda van Zyl", "Jacques Oosthuizen", "Pierre Oosthuizen",
     "Nieu-Bethesda", "Nquthu", "uMhlali", "Umhlali", "Bambatha", "Simbithi", "Ballito", "Umhlanga",
     "Bloemfontein", "Kimberley", "Effectra", "Static Atrium",
 ]
