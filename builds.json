@@ -2,6 +2,16 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 492,
+   "at": "2026-12-05T02:26",
+   "file": "v492.html",
+   "title": "ElevenLabs carries the turn again, because 490 undid a fix Boss had already proved",
+   "summary": "Build 468 made the ElevenLabs scribe the default on Boss's own verdict after it got Aletta van Zyl, Bloemfontein, Kimberley, Nadia van Zyl and Jacques Oosthuizen all right; 490 moved the default to the probe on one word and migrated his stored choice away from it. The realtime ElevenLabs reader now carries, with the same keyterms and a 262ms commit",
+   "detail": [
+    "BUILD 492. ELEVENLABS CARRIES THE TURN AGAIN, BECAUSE 490 UNDID A FIX THAT WAS ALREADY PROVED.\n   5 Dec 2026, 02:08, Boss: \"didn't we fix this by switching to ElevenLabs when we tested Bloemfontein and Aletta and\n   the other words?\" HE IS RIGHT AND I WAS WRONG. The record is his own verdict of 4 Dec 17:43 - \"Scribe it is clearly\n   the winner on my Afrikaans accent\" - and build 468 made the scribe the default on the strength of it: on HIS voice\n   it returned Aletta van Zyl, Bloemfontein, Kimberley, Nadia van Zyl and Jacques Oosthuizen all correct in one run,\n   where the probe wrote \"Jock Zonfrillo\" and the ear wrote \"jog, with Tyson\". Then realtime streaming with keyterms\n   measured 3-4 of 4 names in 262ms. THAT IS THE FIX FOR PROPER NOUNS, and it was already built, deployed and chosen.\n   490 moved the default to the probe on the strength of ONE word (\"a spaceship\"), and worse, it MIGRATED his stored\n   choice away from the reader that had been proved on exactly the class of word he is now complaining about. One\n   correct word is not evidence against five names; a single-turn win does not overturn a verdict.\n   SO THE CARRYING READER IS 'live': ElevenLabs realtime, which holds the same keyterms that fixed the names (Ballito,\n   Simbithi, Umhlali, Umhlanga, Nieu-Bethesda, Nquthu and the rest), commits in 262ms from africa-south1 against the\n   batch scribe's 1.2-2.2s, and streams while he is still speaking. The batch scribe is the same reader without the\n   streaming; 'live' is the one to carry.\n   WHAT THE PROBE KEEPS: it still runs beside the ear every turn, it is still a reader the chip can choose, and 491's\n   vocabulary still applies to it - so the spaceship fix is not thrown away, it is simply no longer the thing in charge.\n   THE MOVE HAPPENS ONCE, AS BEFORE. Any saved choice that is not already 'live' is moved to 'live' a single time and\n   the trace says so; after that marker exists his chip wins exactly, including a deliberate move back to the probe."
+   ]
+  },
+  {
    "n": 491,
    "at": "2026-12-05T02:18",
    "file": "v491.html",

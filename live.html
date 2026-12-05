@@ -661,8 +661,8 @@ function reciteActs(list) {
   return lead + parts.join('; ') + tail + '. Nothing is being done.';
 }
 
-const BUILD = '2026-12-05T02:18';
-const BUILD_NO = 491;
+const BUILD = '2026-12-05T02:26';
+const BUILD_NO = 492;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -17280,26 +17280,44 @@ function earClose() {
    stored 'ear' or 'scribe' is moved to 'probe' a single time and the trace says so; after that the chip is honoured
    exactly, including a deliberate move back. A stored 'live' is left alone, because that is already a streaming
    reader reached through the relay and not the one this fault was found in. */
-let READER = 'probe';
+/* BUILD 492. ELEVENLABS CARRIES THE TURN AGAIN, BECAUSE 490 UNDID A FIX THAT WAS ALREADY PROVED.
+   5 Dec 2026, 02:08, Boss: "didn't we fix this by switching to ElevenLabs when we tested Bloemfontein and Aletta and
+   the other words?" HE IS RIGHT AND I WAS WRONG. The record is his own verdict of 4 Dec 17:43 - "Scribe it is clearly
+   the winner on my Afrikaans accent" - and build 468 made the scribe the default on the strength of it: on HIS voice
+   it returned Aletta van Zyl, Bloemfontein, Kimberley, Nadia van Zyl and Jacques Oosthuizen all correct in one run,
+   where the probe wrote "Jock Zonfrillo" and the ear wrote "jog, with Tyson". Then realtime streaming with keyterms
+   measured 3-4 of 4 names in 262ms. THAT IS THE FIX FOR PROPER NOUNS, and it was already built, deployed and chosen.
+   490 moved the default to the probe on the strength of ONE word ("a spaceship"), and worse, it MIGRATED his stored
+   choice away from the reader that had been proved on exactly the class of word he is now complaining about. One
+   correct word is not evidence against five names; a single-turn win does not overturn a verdict.
+   SO THE CARRYING READER IS 'live': ElevenLabs realtime, which holds the same keyterms that fixed the names (Ballito,
+   Simbithi, Umhlali, Umhlanga, Nieu-Bethesda, Nquthu and the rest), commits in 262ms from africa-south1 against the
+   batch scribe's 1.2-2.2s, and streams while he is still speaking. The batch scribe is the same reader without the
+   streaming; 'live' is the one to carry.
+   WHAT THE PROBE KEEPS: it still runs beside the ear every turn, it is still a reader the chip can choose, and 491's
+   vocabulary still applies to it - so the spaceship fix is not thrown away, it is simply no longer the thing in charge.
+   THE MOVE HAPPENS ONCE, AS BEFORE. Any saved choice that is not already 'live' is moved to 'live' a single time and
+   the trace says so; after that marker exists his chip wins exactly, including a deliberate move back to the probe. */
+let READER = 'live';
 let readerMovedFrom = '';
 try {
   const saved = localStorage.getItem('ei.reader');
-  const marked = localStorage.getItem('ei.reader.490');
+  const marked = localStorage.getItem('ei.reader.492');
   if (saved === 'probe' || saved === 'scribe' || saved === 'ear' || saved === 'live') {
-    if (!marked && (saved === 'ear' || saved === 'scribe')) {
-      READER = 'probe'; readerMovedFrom = saved;
-      try { localStorage.setItem('ei.reader', 'probe'); } catch (e) {}
+    if (!marked && saved !== 'live') {
+      READER = 'live'; readerMovedFrom = saved;
+      try { localStorage.setItem('ei.reader', 'live'); } catch (e) {}
     } else {
       READER = saved;
     }
   }
-  if (!marked) { try { localStorage.setItem('ei.reader.490', '1'); } catch (e) {} }
+  if (!marked) { try { localStorage.setItem('ei.reader.492', '1'); } catch (e) {} }
 } catch (e) {}
 if (readerMovedFrom) {
   try {
-    logLine('reader.moved', 'the saved reader was "' + readerMovedFrom + '", picked before the probe proved it could '
-      + 'hear a word the ear could not; the probe carries the turn from now on, and the chip still moves it back',
-      { level: 'info', target: 'hear', reader: 'probe', from: readerMovedFrom });
+    logLine('reader.moved', 'the saved reader was "' + readerMovedFrom + '", and ElevenLabs carries the turn again: '
+      + 'it is the reader that got Aletta van Zyl and Bloemfontein right on your own voice, and it commits in 262ms. '
+      + 'The chip still moves it wherever you want', { level: 'info', target: 'hear', reader: 'live', from: readerMovedFrom });
   } catch (e) {}
 }
 let scribeChunks = [], scribeOn = false, scribeBytes = 0;

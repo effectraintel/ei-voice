@@ -32,13 +32,19 @@ const ok = (cond, what) => { if (cond) { pass++; console.log('  ok   ' + what); 
 const has = (s, t) => s.indexOf(t) > -1;
 
 console.log('\n1. three readers, one chip, one fixed order');
-/* 468 defaulted the reader to the scribe because it was the only one that got every name right on Boss's own
-   voice. 490 supersedes that default with better evidence, found on his 23:54:25 turn of 5 Dec: the ear wrote
-   "patient" where he said "a spaceship", all four of the ear's own alternatives said "patient", and the probe
-   running beside it read the word correctly. The default is now the probe, and a saved 'ear'/'scribe' is moved
-   once. This assertion records the change rather than being deleted, so the next person can see both decisions. */
-ok(has(html, "let READER = 'probe';"), 'the reader state exists and defaults to the probe (490, superseding 468)');
-ok(has(html, "localStorage.getItem('ei.reader.490')"), 'and a reader saved before 490 is moved exactly once');
+/* THE DEFAULT READER HAS MOVED TWICE IN ONE HOUR, AND BOTH MOVES ARE RECORDED HERE ON PURPOSE.
+   468: the scribe (ElevenLabs batch) became the default because on Boss's own voice it returned Aletta van Zyl,
+        Bloemfontein, Kimberley, Nadia van Zyl and Jacques Oosthuizen all correct in one run, where the probe wrote
+        "Jock Zonfrillo" and the ear wrote "jog, with Tyson". Boss's verdict: "Scribe it is clearly the winner on my
+        Afrikaans accent."
+   490: I moved the default to the probe on the strength of ONE word - he said "a spaceship" and the ear had written
+        "patient" - and migrated his stored choice away from the scribe. That was wrong: one correct word is not
+        evidence against five names, and it undid a verdict he had already given.
+   492: Boss caught it - "didn't we fix this by switching to ElevenLabs when we tested Bloemfontein and Aletta and the
+        other words?" - and ElevenLabs carries the turn again, now as 'live' (the realtime streaming reader) because it
+        holds the same keyterms that fixed the names and commits in 262ms instead of the batch scribe's 1.2-2.2s. */
+ok(has(html, "let READER = 'live';"), 'the reader state exists and defaults to ElevenLabs realtime (492)');
+ok(has(html, "localStorage.getItem('ei.reader.492')"), 'and a reader saved before 492 is moved exactly once');
 /* BUILD 477. A fourth reader arrived, so this asserts the ORDER rather than one old string: the chip must still
    walk a single fixed ring and come back to the ear, so no reader can ever be unreachable and none is hidden. */
 const _cycle = (html.match(/function readerCycle\(\)[\s\S]{0,500}?\n\}/) || [''])[0];
