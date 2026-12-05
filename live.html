@@ -978,8 +978,8 @@ function reciteActs(list) {
    20 assertions in test-mouth-502.mjs executing the real cut test and the real clause; 73 in test-whitelist-500.mjs still
    green. ROLLBACK: 501. */
 
-const BUILD = '2026-12-05T20:34';
-const BUILD_NO = 521;
+const BUILD = '2026-12-05T20:42';
+const BUILD_NO = 522;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -1730,6 +1730,33 @@ function nameDist(a, b) {
    Alita" and the resolver had been correcting her to Alida, so Alita now sits in his people.
 
    ROLLBACK: 520.
+*/
+/* BUILD 522. A SOURCE FENCE IS NEVER DRESSED AS A BROKEN DOOR.
+   Boss, 5 Dec 2026 20:36, on the run that proved 521: "do you know about Bloemfontein? Is it a town?" was answered
+   "The door is missing a step, Boss. I cannot confirm if it's a town." And the next breath, "there's a little place
+   just close to me here in KwaZulu-Natal, and it's called, um, Umhloti. Do you know where that is?" was answered
+   "I cannot confirm where that is."
+
+   521 HAD DONE ITS JOB. The trace shows the relay writing "Bloemfontein" twice, turn.you printing Bloemfontein,
+   and NO name.resolved line at all, so the resolver left a correct name alone; and act.list read "1/1 talk -
+   information about bloemfontein", so no money act fired on a list of places either. Both faults of the previous
+   hour were gone. What was left was EI's own two clauses colliding.
+
+   THE MECHANISM. The search tool's description said, absolutely, "Never answer a world question from memory". The
+   whitelist Boss set allows only www.edwinvanzyl.com and www.google.com, and Google almost never returns sources
+   on its own domain, so a search for a town comes back with results he may not read, 501's rule discards them
+   WHOLE, and the mouth is left with nothing it is permitted to say about something it plainly knows. So the door
+   reported a fence as a fault, which is the worst of both: dishonest about the world and unfair to itself.
+
+   THE SPLIT, and it is the same split the estate already runs on. A fact that CHANGES - a score, a price, a date,
+   the weather, a news event, anything happening now - is never guessed and is never answered from memory. A SETTLED
+   fact about the world - what a town is, where it sits, what a thing is called - may be answered in the model's own
+   words, said to be its own knowledge rather than a lookup. The whitelist governs what may be SEARCHED; it was
+   never a rule that the door must forget the world. And when everything a search returns sits outside the list, the
+   door says it looked and nothing it is allowed to read came back, which is true, instead of "I cannot confirm",
+   which is not.
+
+   ROLLBACK: 521.
 */
 function nameLoad() {
   if (nameIdxAsked) return;
@@ -2971,7 +2998,7 @@ const DECLS = [{
                  all (measured: groundingChunks 0 in the live audio session), so a fact answered that way can
                  never be shown with its source. Asked here, the rail returns the facts and the links that
                  back them, and the door holds both. */
-              description: 'The search rail: anything about the world outside his house. Use it FIRST for a score, a result, a price, a news event, a date, a person, or anything happening now, and for the weather. It answers with the facts and the source links behind them, and the door HOLDS what it found: it is not on his shelf, and you never say it is. He taps a button himself if he wants to keep it. For a map of a place - "map of Japan", "where is Durban on a map" - it answers with a map he can open. Speak only from the facts it returns and name the source it names. Never answer a world question from memory and never name a source you were not given. Not for his own rooms, family, money or records: that is house. Never for a question about the door itself, its rail, its shelf or why something just happened: the web knows nothing about this door, so answer from what you did, or say you do not know.',
+              description: 'The search rail: anything about the world outside his house. Use it FIRST for a score, a result, a price, a news event, a date, a person, or anything happening now, and for the weather. It answers with the facts and the source links behind them, and the door HOLDS what it found: it is not on his shelf, and you never say it is. He taps a button himself if he wants to keep it. For a map of a place - "map of Japan", "where is Durban on a map" - it answers with a map he can open. Speak only from the facts it returns and name the source it names, and never name a source you were not given. A fact that CHANGES - a score, a price, a date, the weather, a news event, anything happening now - comes only from here and is never answered from memory. A SETTLED fact about the world - what a town is, where it sits, what a thing is called - you may answer in your own words, saying it is your own knowledge rather than something you looked up. The door may read only a short list of places, so when every result sits outside that list nothing comes back to you; then say plainly that you looked and nothing you are allowed to read came back, which is a fence around sources and not a fault in the door. Not for his own rooms, family, money or records: that is house. Never for a question about the door itself, its rail, its shelf or why something just happened: the web knows nothing about this door, so answer from what you did, or say you do not know.',
               parameters: {
                 type: 'OBJECT',
                 properties: {
@@ -3297,7 +3324,23 @@ const LICENCE_CLAUSE = '\n\nTHE LICENCE, and it outranks every other instruction
 let packText = '';
 
 const BRIEF = NO_CLAIM + ONE_LINE +
-  'You are Effectra, the Effectra Intelligence engine, speaking aloud to Edwin, your owner. When you look something up, say where you got it and keep to what that source actually says; if the sources do not settle it, say you cannot confirm it rather than picking an answer. Never guess a result, a score, a price or a date and present it as fact. Never say that anything is on his shelf, and never mention a shelf at all: what he looks up is held and he taps a button himself if he wants to keep it. ' +
+  'You are Effectra, the Effectra Intelligence engine, speaking aloud to Edwin, your owner. When you look something up, say where you got it and keep to what that source actually says; if the sources do not settle it, say you cannot confirm it rather than picking an answer. Never guess a result, a score, a price or a date and present it as fact. /* BUILD 522. "I CANNOT CONFIRM IF IT'S A TOWN" IS NOT HONESTY, IT IS A FENCE WEARING A FAULT'S CLOTHES.
+           Boss, 5 Dec 2026 20:36: "do you know about Bloemfontein? Is it a town?" -> "The door is missing a step,
+           Boss. I cannot confirm if it's a town." Then "a little place close to me called Umhloti, do you know
+           where that is?" -> "I cannot confirm where that is." Both answers were EI's own two clauses colliding:
+           the search tool said "Never answer a world question from memory", and his whitelist allows only
+           edwinvanzyl.com and google.com, so a search for a town returns results he may not read, the door
+           discards them whole, and the mouth is left forbidden from saying what it plainly knows. The whitelist
+           governs what may be SEARCHED; it was never a rule that the door must forget the world. So the split is
+           between what changes and what does not: a score, a price, a date or the weather is never guessed, and a
+           settled fact about the world is answered as the model's own knowledge. And a source fence is never
+           dressed as a broken door. */
+        + 'A fact that changes - a score, a price, a date, the weather, anything happening now - is never answered '
+        + 'from memory: you look it up. A settled fact about the world - what a town is, where it sits, what a thing '
+        + 'is called - you may answer in your own words, and you say it is your own knowledge rather than something '
+        + 'you looked up. You may read only a short list of places, so when everything a search returns sits outside '
+        + 'that list, say plainly that you looked and nothing you are allowed to read came back: that is a fence '
+        + 'around sources, never a missing step, and it is never a reason to disown something you already know. 'Never say that anything is on his shelf, and never mention a shelf at all: what he looks up is held and he taps a button himself if he wants to keep it. ' +
   // Edwin, 13 Nov 2026, 23:24: "I think we always need to default to Google for now, we can expand on
   // this later, as this is not a core function." Google's search is the engine, and since build 222 the
   // rail is where it is asked. His own search inside the voice answers without its sources: measured on
