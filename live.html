@@ -946,8 +946,40 @@ function reciteActs(list) {
    73 assertions in test-whitelist-500.mjs, executing the real host test, the real word test and the real clause.
    ROLLBACK: 500 (word list only), and 499 for the turn loop before either. */
 
-const BUILD = '2026-12-05T03:52';
-const BUILD_NO = 501;
+/* BUILD 502. THE DOOR STOPS CUTTING ITSELF OFF.
+   Boss, 5 Dec 2026 03:28, after running 501: "fix it now". He had said "you got cut off there, I don't know why" at
+   03:25:06, and he was right, twice over. Read from his own trace rather than guessed:
+
+   FAULT 1, THE CUT. 03:24:53: the model streamed "Boss, your site says you build software products and businesses, and
+   you also create original" and THEN called the web search. A search interrupts the model's speech, so its words stop
+   exactly where the search began and never resume - and the door flushed that stump as the whole answer and spoke it
+   (mouth.tts, 93 chars). TWO HALVES: the brief now says search first and then speak, because the class cannot be
+   repaired after the fact as cheaply as it can be avoided; and when it searches mid-sentence anyway the door does not
+   speak the stump - it holds the words, asks for the rest once ("do not start again and do not repeat what you already
+   said"), and lets the continuation join them. The test for a cut is PUNCTUATION, not a word list: a line that does not
+   end on a full stop, question mark or exclamation is not finished.
+
+   FAULT 2, THE DOOR SHUT ITS OWN MOUTH. 03:25:12 and 03:25:13: two lines were spoken. At 03:25:20 the door logged "the
+   line was never said inside the door's patience, so the mouth is shut again" and stopped talking. directiveShouldClose
+   asks one question - has the mouth begun saying it - and it was answered from mouthSpokeAt, which was written only on
+   the FIRST sound of a turn. When that per-turn flag was still set from the turn before, the stamp never moved and the
+   door believed its own line was unsaid. The stamp is now written on EVERY sound; mouthSpokeForTurn governs only the
+   "first word he hears" log, which is still once per turn. That is the difference between a measurement and a record.
+
+   FAULT 3 AND 4, BOTH AT THE READING LEVEL in functions/moneyAsk.ts, proved on the deployed route: a question naming one
+   of his own companies now routes talk ("What about Connor Information Technologies or Connor Solutions?" and "Conor
+   Solutions" were both read as payment history, and the door asked him when he last paid them), while "How much did I pay
+   Conor Solutions?" still routes money; and a STATEMENT about the door's powers is no longer capability.list ("so
+   basically all that you can search the world for... is information about Edwin van Zyl" was answered by reciting the
+   cash and card register), while "what can you do?" still is. THE DERIVATION WAS ALSO CONTRADICTING ITSELF: a response
+   with outcome "resolved" and one act saying talk became an act, because the outcome was read first. The acts now decide
+   when the reader names any, and the old rule that both "act" and "unmapped" mean he asked for something is kept.
+
+   20 assertions in test-mouth-502.mjs executing the real cut test and the real clause; 73 in test-whitelist-500.mjs still
+   green. ROLLBACK: 501. */
+
+const BUILD = '2026-12-05T03:34';
+const BUILD_NO = 502;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -2948,6 +2980,10 @@ const LICENCE_CLAUSE = '\n\nTHE LICENCE, and it outranks every other instruction
   + 'the site declares, and a query carrying any word the site does not use is thrown away before it reaches you. So '
   + 'when he asks you to find something about himself that the site declares, search for it, answer from what you find, '
   + 'and say where it came from; and when what he asks is not on the site, say that plainly rather than searching for it.\n'
+  + 'IF YOU NEED TO LOOK SOMETHING UP, LOOK FIRST AND THEN SPEAK. Do the search before your first word, never in the '
+  + 'middle of a sentence: a search interrupts what you were saying, so anything you had already said is cut off where '
+  + 'the search begins and does not come back. He hears that as being cut off, and he has told you so. So when what he '
+  + 'asks needs the web, search, and then answer in one go.\n'
   + 'THE WORLD IS ALSO FENCED TO TWO PLACES, and this is the household allow-list: his own site, www.edwinvanzyl.com, and '
   + 'www.google.com, which is where searching happens. Nothing else on the world is open to you. A source from anywhere '
   + 'else is dropped before you can use it, so never cite one, never name one as where a thing came from, and never speak '
@@ -3504,6 +3540,16 @@ let sessionVoice = '', sessionModel = '';   // what this door asked for, shown i
 let greeting = false, greetWatch = null;
 let lastEngineSaid = '', stuckRepeats = 0;   // the mouth must not answer the same thing twice
 let lastHeardText = '', worldLookedAt = 0, worldGrounding = false;   // what the world rail last answered
+/* BUILD 502. A SEARCH IN THE MIDDLE OF A SENTENCE CUTS IT, AND THE DOOR SPOKE THE STUMP.
+   5 Dec 2026, 03:24:53 on 501, Boss's own turn: the model streamed "Boss, your site says you build software products and
+   businesses, and you also create original" and then called the web search. A search interrupts the model's speech, so
+   its words stop exactly where the search began and never resume - and the door flushed that stump as the whole answer
+   and spoke it. He heard it as "you got cut off there" at 03:25:06 and was right. TWO HALVES: the brief now tells the
+   mouth to search BEFORE it speaks, and this is the repair for when it searches anyway. The test is punctuation, not a
+   word list: a line that does not end on a full stop, question mark or exclamation is not finished, and if a search ran
+   in that turn the door does not speak the stump - it holds the words it has and asks for the rest, once. */
+let searchedThisTurn = false, cutRepairDone = false;
+const lineLooksCut = (t) => { const x = String(t || '').trim(); return x ? !/[.!?…]["')\]]?$/.test(x) : false; };
 let dbgFrames = 0, dbgSent = 0, dbgPeak = 0, dbgOpens = 0, dbgReplies = 0, dbgHeard = 0, dbgUnsought = 0;
 const ECHO_RMS = 0.055;      // louder than speaker bleed, quieter than real speech
 const OPEN_RMS = 0.020;      // what counts as him talking when we are silent
@@ -10912,6 +10958,7 @@ function endTurn(reason) {
      it, which is the same fault in the other direction and harder to see. */
   turnRoute = '';
   mouthSpokeForTurn = false;   // build 410: the next turn earns its own first word
+  searchedThisTurn = false; cutRepairDone = false;   // build 502: a cut belongs to one turn
   if (!curTurn) return null;
   curTurn.state_after = doorStateLabel();
   curTurn.closed_at = Date.now();
@@ -16560,6 +16607,7 @@ function handleFrame(text) {
        no "looked". This is the half of the licence that is mechanical, so it is the half that can be proved - a model
        cannot argue with a check on the words it sent to the search. */
     const ranQueries = (gm.webSearchQueries || []).map((x) => String(x || ''));
+    if (ranQueries.length) searchedThisTurn = true;
     const outside = ranQueries.filter((q) => !licenceAllows(q));
     /* BUILD 501. AND WHERE IT REACHED, WHICH IS A SEPARATE CONTROL FROM WHAT IT ASKED.
        Every source the search returned is tested as a HOST against the household allow-list. A source from a host that
@@ -16788,6 +16836,26 @@ function handleFrame(text) {
 
   releaseHoldIfExpired();
   if (sc.turnComplete) {
+    /* BUILD 502. THE STUMP IS NOT THE ANSWER. A search interrupts the model's speech, so a turn that searched and did
+       not finish its sentence is not a finished answer: the words are held, and the mouth is asked for the rest exactly
+       once. Speaking the stump is what he heard as "you got cut off there". */
+    if (!cutRepairDone && searchedThisTurn && lineLooksCut(said.engine)) {
+      cutRepairDone = true;
+      try {
+        logLine('mouth.cut.by.search', 'a search interrupted the answer mid-sentence, so the stump was not spoken and the '
+          + 'mouth is asked for the rest · ' + String(said.engine || '').slice(-90), { level: 'warn', target: 'mouth' });
+      } catch (e) {}
+      try {
+        sendNoteNow('Your answer was cut off in the middle of a sentence, because looking something up interrupts you. '
+          + 'Do not start again and do not repeat what you already said: continue from exactly where you stopped and '
+          + 'finish the sentence, then stop.', true);
+      } catch (e) {}
+      awaitingFirstAudio = false;
+      turnInFlight = false;
+      lastTurnEndAt = Date.now();
+      sentenceInFlight = false;
+      return;
+    }
     /* BUILD 481. A REPLY MAY END WITHOUT A FULL STOP, and a held piece would otherwise never be said. */
     try { if (mouthTextTimer) { clearTimeout(mouthTextTimer); mouthTextTimer = 0; } mouthTextFlush(true); } catch (e) {}
     awaitingFirstAudio = false;
@@ -18691,9 +18759,17 @@ function flushFingerprint() {
 }
 function playPcm(b64, mime) {
   /* BUILD 410. THIS IS THE ONLY PLACE A WORD IS HEARD. */
+  /* BUILD 502. THE STAMP IS NOT THE LOG, AND CONFLATING THEM SHUT THE MOUTH MID-ANSWER.
+     5 Dec 2026, 03:25:20 on 501: two lines were spoken at 03:25:12 and 03:25:13, and fourteen seconds later the door
+     logged "the line was never said inside the door's patience, so the mouth is shut again" and stopped talking.
+     directiveShouldClose asks one question - has the mouth begun saying it - and it was answered from mouthSpokeAt, which
+     was only written on the FIRST sound of a turn (guarded by mouthSpokeForTurn). Whenever that per-turn flag was still
+     set from the turn before, the stamp never moved, the door believed its own line had not been said, and it closed the
+     mouth over a line it had just spoken. So the stamp is written on EVERY sound, because every sound is the mouth
+     speaking, and mouthSpokeForTurn now governs only the LOG - "the first word he hears" is still once per turn. */
+  mouthSpokeAt = Date.now();
   if (!mouthSpokeForTurn) {
     mouthSpokeForTurn = true;
-    mouthSpokeAt = Date.now();
     try {
       const from = directiveAt || 0;
       logLine('mouth.spoke', 'the first word he hears \u00b7 ' + (from ? (Date.now() - from) + 'ms' : 'no note owed')
