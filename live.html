@@ -874,8 +874,44 @@ function reciteActs(list) {
 
    ROLLBACK: 498 for the page. The pack origin fix is separate and reverting it alone restores the 403. */
 
-const BUILD = '2026-12-05T03:34';
-const BUILD_NO = 499;
+/* BUILD 500. THE WHITELIST IS THE SITE.
+   Boss, 5 Dec 2026 03:18: "Only what is on www.edwinvanzyl.com - so we are starting a white list.. nothing get's
+   through to the web except for things we white list... that includes any searches to the world"
+
+   WHAT CHANGED, AND WHY THE OLD FENCE WAS NOT A WHITELIST. Until now the licence allowed any query containing one of
+   his names, drawn from his facts pack. That is a SUBJECT test, and a subject test is not a whitelist: "Edwin van Zyl
+   and the 1959 leprechaun film" passes it on the strength of his own name. What he asked for is a list, so a list is
+   what this is now, and it has one source of truth: his own site.
+
+   ONE RECORD, TWO USES. licence.json is served beside the page and carries the site's text, every word the site uses,
+   the names on it and its domains, stamped with where it came from, when it was read, and a hash of the text. The PAGE
+   reads it to decide what may reach the web; the PACK reads the same file to hand the mouth what it may SAY about him.
+   Neither can drift from the other, because neither is typed in two places. The pack used to carry only the clock and
+   the fingerprint by his 5 Nov ruling, which is exactly why the door kept saying it could not tell him about himself:
+   it was reading its own brief faithfully. He has now named the source, so the brief has something to say.
+
+   THE TEST IS MECHANICAL AND FAILS CLOSED. A search runs only if EVERY content word in the query is a word the site
+   carries; grammar words are ignored because they carry no subject. "Edwin van Zyl music" passes. "The weather in
+   Ballito" does not, because the site never says weather. If licence.json does not arrive, NOTHING passes: an
+   unreadable whitelist is not an empty one, and the safe direction for a whitelist is shut. The trace says
+   licence.record with its size and source, or licence.record.missing, so a shut door is never mistaken for a strict one.
+
+   THE SITE, AS IT STANDS, DECLARES: his name; technology entrepreneur, music creator and Layer Zero Builder; Ballito;
+   Effectra Solutions, Effectra Music, Effectra Intelligence and Static Atrium; Conor Solutions acquired by Adapt IT and
+   Selftrack acquired by shareholders; Apple Music, YouTube Music and Spotify; the provenance seal EI-OW-0001; and the
+   third craft, an ordained Reverend with a Master's in Theology reading Hebrew, Greek and Akkadian.
+
+   WHAT THIS DELIBERATELY DOES NOT DO. It does not stop him telling the door things in conversation, and it does not
+   stop the door saying them back: the whitelist governs what reaches the WEB, which is what he asked for. The clause
+   says which of the two it is speaking from when it matters.
+
+   47 assertions in test-whitelist-500.mjs, executing the real fence and the real clause against the real record, not a
+   copy of either. Two of them exist because the first draft of this fence would have failed them.
+
+   ROLLBACK: 499 for the page. The pack change is separate: reverting it alone restores a pack with no site block. */
+
+const BUILD = '2026-12-05T03:40';
+const BUILD_NO = 500;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -2789,73 +2825,70 @@ const NO_CLAIM = 'You cannot send, post or deliver anything by talking. A send e
    him. Nothing about his life is typed here; if the pack holds it, the licence knows it, and if the pack is empty the
    licence knows only his name and refuses more. */
 const LICENCE_SUBJECT = 'Edwin van Zyl';
-/* BUILD 497. THE LICENCE SAYS WHAT IT IS FOR, NOT ONLY WHAT IT FORBIDS.
-   Boss, 5 Dec 2026 03:02, running 496: "Refused is working, but it is also refusing me to tell me about me."
-   The refusal of an outside subject was right and he said so. What broke was the other direction: asked who he was,
-   the door answered "The door is missing a step, so I can't tell you about that right now, Boss. I only speak about you
-   and what's yours." The clause had been written as a prohibition with one sentence about what to do, so the model
-   reached for that sentence whenever it was unsure - including about the one man it exists to speak about.
-   A LICENCE THAT ONLY FORBIDS TEACHES A DEFLECTION. So the positive half now comes first, the deflection line is
-   reserved to a subject outside him and to nothing else, and it may not be used to explain a fault.
-   The other half of his fault was not here at all: the ROUTE was calling "who is Edwin van Zyl" an unmapped act, so
-   the mouth was never asked. That is fixed at the reading level in functions/moneyAsk.ts, and proved on the live model
-   before this page was published. */
-const LICENCE_CLAUSE = '\n\nTHE LICENCE, and it outranks every other instruction about what to say:\n'
-  + 'You have exactly one subject, and it is ' + LICENCE_SUBJECT + ', the man you are speaking to. He is yours to '
-  + 'answer, fully and freely: who he is, his ventures, his properties, his music, his people, his town, his day, '
-  + 'his work, and anything he has told you. When he asks about himself, answer him from what you hold. That is the '
-  + 'one thing you are here for, and the licence is never a reason to refuse him.\n'
-  + 'Outside that one subject you answer nothing. If he asks about something else, say in one short line that it '
-  + 'sits outside what you are licensed for and that you only speak about him. That line is for a subject outside '
-  + 'him and for nothing else: never say it when he asked about himself, and never use it to explain a fault.\n'
-  + 'Never present a recalled thing as something you know. Never claim a tool is unavailable to you, and never say '
-  + 'you cannot look something up: you can. Looking is the one power you have beyond what you hold, so when he asks '
-  + 'you to find something about himself (his site, his bio, what is public about him), search for it, answer from '
-  + 'what you find, and say where it came from. What you may look for is him, and only him.\n'
-  + 'A search is only ever about him. A search about anything else is thrown away before it reaches you, so a fact '
-  + 'you did not look up and that is not about him is not yours to say.';
-/* The facts pack, kept so the licence's vocabulary is his record rather than a list someone typed. */
-let packText = '';
-const LICENCE_STOP = new Set(('the a an and or but if when then that this these those it its is are was were be been '
-  + 'you your he him his she her they them we us our i me my not no never always only say says said do does did can '
-  + 'may must will would should about from with into over under than there here what which who whom how why where '
-  /* BUILD 496, found by test-licence-496.mjs BEFORE publish: 'effectra' was in this stop list, so the licence refused a
-     search about "Effectra Intelligence funding" - his own venture, which is the most his thing there is. The rule the
-     list must keep is narrower than "words that appear a lot": a word is stopped when it is a FUNCTION or a ROLE, never
-     when it is his. So 'effectra' is out of the list and stays a licence term, while 'intelligence' stays stopped
-     because it is an ordinary noun that would otherwise licence "artificial intelligence news". */
-  + 'boss door intelligence engine session clock date time today now one two three first last new old same '
-  + 'more most less least any all some each every other another such own very just also again still yet').split(' '));
-function licenceVocabulary() {
-  /* BUILD 497. THE THREE TERMS THAT ARE HIS BY DEFINITION, not by the pack's luck. His name, and the venture's name
-     the brief itself declares ("You are Effectra, the Effectra Intelligence engine"). Found by test-licence-497: with
-     a thin pack the licence refused a search about his own venture, which is the same over-refusal he reported, one
-     layer down. Everything else still comes from the pack, so nothing about his life is typed here. */
-  const terms = ['edwin', 'van zyl', 'effectra'];
-  try {
-    const caps = String(packText || '').match(/\b[A-Z][a-zA-Z'\u2019-]{2,}\b/g) || [];
-    for (const w of caps) {
-      const t = String(w).toLowerCase();
-      if (t.length < 3 || LICENCE_STOP.has(t)) continue;
-      if (terms.indexOf(t) < 0) terms.push(t);
-    }
-  } catch (e) {}
-  return terms;
+/* BUILD 500. THE WHITELIST IS THE SITE, AND IT IS ONE RECORD WITH TWO USES.
+   Boss, 5 Dec 2026 03:18: "Only what is on www.edwinvanzyl.com - so we are starting a white list.. nothing get's
+   through to the web except for things we white list... that includes any searches to the world"
+   So the licence stops being a vocabulary guessed from his facts pack and becomes a WHITELIST whose source of truth is
+   his own site. licence.json is that record: it carries the site's text, every word the site uses, the names on it, and
+   the domains, stamped with where it came from and when. It is fetched when the door opens, and TWO consumers read the
+   same record: the pack hands the site's declarations to the mouth (so it can answer about him without any search at
+   all), and this fence decides what may reach the web.
+   THE TEST IS MECHANICAL AND IT FAILS CLOSED. A search runs only if EVERY content word in the query is a word the site
+   carries; grammar words are ignored because they carry no subject. So "Edwin van Zyl music" passes and "the weather in
+   Ballito" does not, because the site never says weather. If licence.json cannot be read, NOTHING passes: an unreadable
+   whitelist is not an empty whitelist, and the safe direction for a whitelist is shut.
+   What this replaces, and why the old fence was too loose: it allowed any query containing one of his names, so
+   "Edwin van Zyl and the 1959 leprechaun film" would have passed on the strength of his own name. A whitelist that one
+   whitelisted word can carry a whole sentence through is not a whitelist. */
+let LICENCE_RECORD = null;
+/* Grammar only. Every word here carries no subject, so none of them can widen what may be looked at. */
+const LICENCE_GRAMMAR = new Set(('a an the and or but if when then than that this these those it its is are was were '
+  + 'be been being i me my we our you your he him his she her they them their who whom what which when where why how '
+  + 'do does did done can could should would will shall may might must not no yes tell give show find look search up '
+  + 'about please just some any all more most very also as by into over under from with to in at on of for out off '
+  + 's t d ll re ve m o').split(' '));
+function licenceWords() {
+  const set = new Set();
+  const r = LICENCE_RECORD;
+  if (!r) return set;
+  const add = (x) => { for (const w of (String(x).toLowerCase().match(/[a-z0-9][a-z0-9']*/g) || [])) set.add(w); };
+  (r.words || []).forEach(add);
+  (r.entities || []).forEach(add);
+  (r.domains || []).forEach(add);
+  return set;
 }
-/* A query is allowed only if it names him or something the pack already holds for him. An empty query is not a
-   question about him, so it is refused rather than waved through. */
-/* BUILD 498. LETTERS ONLY, BECAUSE A DOMAIN HAS NO SPACES.
-   Boss said "etwinvanzyl.com" at 01:06:15 and the ear wrote it with the d missing, which is a reader fault and not this
-   one - but it exposed a real gap in the fence: comparing raw strings meant "van zyl" could never match "vanzyl", so a
-   site, a handle or a hyphenated name would be refused even though it is plainly his. Both sides are now stripped to
-   letters and digits before the test. This only ever WIDENS the match inside his own name and record, so it cannot
-   licence a subject that was outside before. */
-const licenceBare = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+/* A query is allowed only if it names something the site carries and nothing it does not. An empty query, or one made
+   only of grammar, asks nothing and is refused rather than waved through. */
 function licenceAllows(query) {
-  const q = licenceBare(query);
-  if (!q) return false;
-  return licenceVocabulary().some((t) => { const b = licenceBare(t); return b.length > 1 && q.indexOf(b) >= 0; });
+  const r = LICENCE_RECORD;
+  if (!r || !Array.isArray(r.words) || !r.words.length) return false;
+  const tokens = String(query || '').toLowerCase().match(/[a-z0-9][a-z0-9']*/g) || [];
+  const content = tokens.filter((t) => t.length > 1 && !LICENCE_GRAMMAR.has(t));
+  if (!content.length) return false;
+  const words = licenceWords();
+  return content.every((t) => words.has(t));
 }
+/* Kept for the trace and for any caller that wants to show the record rather than test it. */
+function licenceVocabulary() { return Array.from(licenceWords()); }
+
+const LICENCE_CLAUSE = '\n\nTHE LICENCE, and it outranks every other instruction about what to say:\n'
+  + 'You have exactly one subject, and it is ' + LICENCE_SUBJECT + ', the man you are speaking to. The whole of what '
+  + 'you hold about him is what his own site, www.edwinvanzyl.com, declares - it is in front of you, and it is yours to '
+  + 'answer from fully and freely. When he asks about himself, answer him from it. That is the one thing you are here '
+  + 'for, and the licence is never a reason to refuse him.\n'
+  + 'Anything the site does not carry, you do not know. If he asks about something outside it, say in one short line '
+  + 'that his site does not carry that, so it is not yours to answer. That line is for something outside the site and '
+  + 'for nothing else: never say it when he asked about something the site does carry, and never use it to explain a '
+  + 'fault.\n'
+  + 'Never present a recalled thing as something you know. Never claim a tool is unavailable to you, and never say you '
+  + 'cannot look something up: you can. But looking is fenced to the site as well. A search may only be about something '
+  + 'the site declares, and a query carrying any word the site does not use is thrown away before it reaches you. So '
+  + 'when he asks you to find something about himself that the site declares, search for it, answer from what you find, '
+  + 'and say where it came from; and when what he asks is not on the site, say that plainly rather than searching for it.\n'
+  + 'What he tells you himself in this conversation is yours to use and to say back to him. It never goes to the web, '
+  + 'and it is his word rather than the site\'s: when it matters, say which of the two you are speaking from.';
+/* The facts pack, kept so the record of what he may be told about himself travels with the session. */
+let packText = '';
 
 const BRIEF = NO_CLAIM + ONE_LINE +
   'You are Effectra, the Effectra Intelligence engine, speaking aloud to Edwin, your owner. When you look something up, say where you got it and keep to what that source actually says; if the sources do not settle it, say you cannot confirm it rather than picking an answer. Never guess a result, a score, a price or a date and present it as fact. Never say that anything is on his shelf, and never mention a shelf at all: what he looks up is held and he taps a button himself if he wants to keep it. ' +
@@ -5225,6 +5258,15 @@ async function openDoor() {
       gatePost('doorNowPack', { session_token: session.token }).catch(() => null),
       new Promise((res) => setTimeout(() => res(null), 8000)),
     ]);
+    /* BUILD 500. THE WHITELIST IS READ AT THE DOOR, BESIDE THE PACK.
+       licence.json sits next to this page and is the record of what his site declares. It is read here rather than
+       fetched per search, because the fence is consulted on every query and a network call in that path would make the
+       licence slow enough to argue with. Eight seconds, then the door opens WITHOUT it, which means every search is
+       refused - the safe direction, and it says so in the trace rather than looking like a door with nothing to say. */
+    const nowLicence = Promise.race([
+      fetchT('licence.json', { cache: 'no-store' }, 8000).then((r) => r.json()).catch(() => null),
+      new Promise((res) => setTimeout(() => res(null), 8000)),
+    ]);
 
     stage('checking the door');
     const r = await fetchT(FN, {
@@ -5274,7 +5316,17 @@ async function openDoor() {
     // server-side, handed to the voice before the socket opens. If it cannot be had,
     // say so rather than letting the model guess at the clock.
     let brief = BRIEF + SONG_SCRIPT + MANNERS + GUESS_BRIEF + sittingHandover();
-    const np = await nowPack;
+    const [np, nl] = await Promise.all([nowPack, nowLicence]);
+    if (nl && Array.isArray(nl.words) && nl.words.length) {
+      LICENCE_RECORD = nl;
+      logLine('licence.record', 'the whitelist is ' + nl.words.length + ' words from ' + (nl.source || '?')
+        + ', read ' + (nl.fetched_at || '?') + ' · a search passes only if every content word is on it',
+        { level: 'info', target: 'licence' });
+    } else {
+      LICENCE_RECORD = null;
+      logLine('licence.record.missing', 'licence.json did not arrive, so NO search will be allowed this sitting',
+        { level: 'warn', target: 'licence' });
+    }
     /* BUILD 496. The pack is also the licence's vocabulary, so it is kept where the fence can read it. */
     if (np && np.text) { packText = String(np.text); }
     if (np && np.text) brief = BRIEF + LICENCE_CLAUSE + '\n\n' + np.text + MANNERS;
