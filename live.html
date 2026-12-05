@@ -978,8 +978,8 @@ function reciteActs(list) {
    20 assertions in test-mouth-502.mjs executing the real cut test and the real clause; 73 in test-whitelist-500.mjs still
    green. ROLLBACK: 501. */
 
-const BUILD = '2026-12-05T20:20';
-const BUILD_NO = 519;
+const BUILD = '2026-12-05T20:24';
+const BUILD_NO = 520;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -1700,15 +1700,20 @@ function nameLoad() {
   if (nameIdxAsked) return;
   nameIdxAsked = true;
   try {
-    fetch('names.json', { cache: 'force-cache' })
+    /* BUILD 520. force-cache meant the index outlived every page that needed a different one. The build number
+       travels in the query and the response is revalidated, so a new build always gets the index it was written
+       against, and a repeat visit inside the same build still costs one small conditional request. */
+    fetch('names.json?v=' + BUILD_NO, { cache: 'no-cache' })
       .then((r) => (r && r.ok ? r.json() : null))
       .then((j) => {
         if (!j || !j.places) throw new Error('the index came back empty');
         nameIdx = j;
         logLine('name.index', 'the name index is loaded \u00b7 ' + Object.keys(j.places).length + ' place keys \u00b7 '
           + Object.keys(j.people || {}).length + ' name keys \u00b7 ' + (j.guardPlace || []).length
-          + ' protected words, so a name the reader misspells is put right before he sees it',
-          { level: 'info', target: 'hear' });
+          + ' protected words \u00b7 ' + (Array.isArray(j.narrow) ? j.narrow.length + ' sounds withheld from widening'
+            : 'NO WIDENING GUARD IN THIS INDEX, so the wider allowance is off and nothing is widened')
+          + ', so a name the reader misspells is put right before he sees it',
+          { level: Array.isArray(j.narrow) ? 'info' : 'warn', target: 'hear' });
       })
       .catch((e) => {
         logLine('name.index.off', 'no name index, so nothing is corrected and every reading stands as heard \u00b7 '
@@ -1766,9 +1771,20 @@ function nameResolveToken(tok) {
      was; where it is free, a seven-letter word that sounds exactly like a held name may drift by one more edit.
      Proven over the same 284 readings: 6 rewrites before, 9 after, the 3 added are Viralum and Virilum twice, and
      nothing is lost. */
+  /* BUILD 520. THE GUARD FAILED OPEN, AND THAT IS THE WORST WAY FOR A GUARD TO FAIL.
+     Boss, 5 Dec 2026 20:16: "I said company in the correct context and it took the context as names of places so it
+     was hunting for combeni". Both readers wrote "company" correctly at 0.919 and the screen still said "Combeni".
+     THE MECHANISM WAS NOT THE READER AND NOT THE RULE. nameLoad fetched the index with cache: 'force-cache', so his
+     browser kept 518's index, which carries no `narrow`. The line below then read `nameIdx.narrow || []`, and an
+     empty list means "no skeleton is withheld", which means WIDEN EVERYWHERE. So a seven-letter word with a free
+     sound and three edits of drift - "company" against "Combeni", which is exactly three - was rewritten into a
+     town. The guard was correct and its data was missing, and the code read the absence as permission.
+     TWO FIXES, and the second is the one that matters: a guard that cannot see its evidence must REFUSE, never
+     permit, so widening now requires the list to be present and to exclude this sound. And the index is fetched
+     with the build number in the query and revalidated, so a page and its data can never again run out of step. */
   const soundMatch = nameKey(best.n) === k;
-  const withheld = (nameIdx.narrow || []);
-  if (soundMatch && n >= 7 && withheld.indexOf(k) < 0) lim = Math.max(lim, 3);
+  const withheld = Array.isArray(nameIdx.narrow) ? nameIdx.narrow : null;
+  if (soundMatch && n >= 7 && withheld && withheld.indexOf(k) < 0) lim = Math.max(lim, 3);
   if (nameDist(raw, best.n) > lim) return null;
   const guard = (best.personal ? nameIdx.guardPerson : nameIdx.guardPlace) || [];
   if (guard.indexOf(low) >= 0) return null;
