@@ -2,6 +2,16 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 523,
+   "at": "2026-12-05T20:52",
+   "file": "v523.html",
+   "title": "A source fence is never a broken door",
+   "summary": "The whitelist blocked every town search and the door disowned what it knows; settled world facts are now its own knowledge while changing facts are still looked up. 522 failed to parse and is retired.",
+   "detail": [
+    "BUILD 523. A SOURCE FENCE IS NEVER DRESSED AS A BROKEN DOOR.\n   Boss, 5 Dec 2026 20:36: \"do you know about Bloemfontein? Is it a town?\" was answered \"The door is missing a step,\n   Boss. I cannot confirm if it's a town.\" And the next breath, \"a little place just close to me here in KwaZulu-Natal,\n   and it's called, um, Umhloti. Do you know where that is?\" was answered \"I cannot confirm where that is.\"\n\n   521 HAD DONE ITS JOB. The relay wrote \"Bloemfontein\" twice, turn.you printed it, and there was NO name.resolved\n   line at all, so the resolver left a correct name alone; act.list read \"1/1 talk - information about bloemfontein\",\n   so no money act fired on a list of places. Both faults of the previous hour were gone. What was left was EI's own\n   two clauses colliding.\n\n   THE MECHANISM. The search tool's description said, absolutely, \"Never answer a world question from memory\". The\n   whitelist allows only www.edwinvanzyl.com and www.google.com, and Google almost never returns sources on its own\n   domain, so a search for a town comes back with results he may not read, 501's rule discards them WHOLE, and the\n   mouth is left with nothing it is permitted to say about something it plainly knows. A fence reported as a fault\n   is the worst of both: dishonest about the world and unfair to itself.\n\n   THE SPLIT. A fact that CHANGES - a score, a price, a date, the weather, a news event, anything happening now - is\n   never guessed and never answered from memory. A SETTLED fact about the world - what a town is, where it sits, what\n   a thing is called - may be answered in the model's own words, said to be its own knowledge rather than a lookup.\n   The whitelist governs what may be SEARCHED; it was never a rule that the door must forget the world. And when\n   everything a search returns sits outside the list, the door says it looked and nothing it is allowed to read came\n   back, which is true, instead of \"I cannot confirm\", which is not.\n\n   AND A FAULT OF THE PUBLISHING, NOT THE IDEA. The first attempt, numbered 522, put this comment INSIDE the string\n   literal it was meant to sit beside, because the text it replaced ended before that literal's closing quote. The\n   page then failed to parse and the door was unresponsive until Boss said so. The repair: the clause is appended\n   INSIDE the same literal and the comment sits above it, so no quote is ever crossed. 522 is retired.\n\n   ROLLBACK: 521."
+   ]
+  },
+  {
    "n": 522,
    "at": "2026-12-05T20:42",
    "file": "v522.html",
