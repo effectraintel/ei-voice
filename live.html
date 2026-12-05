@@ -979,8 +979,8 @@ function reciteActs(list) {
    20 assertions in test-mouth-502.mjs executing the real cut test and the real clause; 73 in test-whitelist-500.mjs still
    green. ROLLBACK: 501. */
 
-const BUILD = '2026-12-05T22:30';
-const BUILD_NO = 528;
+const BUILD = '2026-12-05T23:05';
+const BUILD_NO = 529;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -3249,15 +3249,89 @@ function licenceHostOf(url) {
     return new URL(withScheme).hostname.toLowerCase().replace(/^www\./, '');
   } catch (e) { return ''; }
 }
-function licenceDestinationAllows(url) {
-  const host = licenceHostOf(url);
-  if (!host) return false;
+/* BUILD 529. A DESTINATION IS A GRANT, AND A GRANT CAN LAPSE.
+   Boss, 5 Dec 2026 22:04: "Yes I want to start opening that gate, but remember this is where the control plane is
+   evolving." Until now the allow-list was a flat array of hosts built into licence.json at publish time: a constant
+   wearing a policy's clothes. A control plane does not hold a constant, it holds GRANTS, and the thing that makes a
+   grant a grant is that it can end. So each destination now carries a host, a class, the SCOPE it was granted for,
+   who granted it, when, and WHEN IT LAPSES - and the fence reads all of it.
+   THE RULE, and it is the one worth keeping when this widens: HIS OWN RECORD AND THE ENGINE THAT SEARCHES STAND.
+   EVERY OTHER PLACE IS HELD ON A LEASE. A third-party source with no expiry is REFUSED rather than trusted forever,
+   because a permanent hole is exactly what a control plane exists to prevent, and the honest failure of a missing
+   date is to close. A lapsed grant closes by itself, and the trace says it lapsed rather than that the source was
+   never allowed - a lease that ended is not the same fault as a door that was never open.
+   THE HOST TEST IS UNCHANGED and is still a host test, never a substring one: "notedwinvanzyl.com" ends with his
+   domain and "google.com.evil.net" starts with Google's, so the comparison stays host === listed or a dot-suffix.
+   ONE BRIDGE, SAID OUT LOUD: if a record arrives carrying only the old allowed_domains array and no grants at all,
+   each of those hosts is treated as standing and the trace says the record is the older shape. That is not a hole,
+   it is an old record read honestly, and it stops a stale file from shutting the world while the page still names it. */
+function licenceGrantList() {
   const r = LICENCE_RECORD;
-  if (!r || !Array.isArray(r.allowed_domains) || !r.allowed_domains.length) return false;   // fail closed
-  return r.allowed_domains.some((d) => {
-    const want = String(d || '').toLowerCase().replace(/^www\./, '');
-    return want && (host === want || host.slice(-(want.length + 1)) === '.' + want);
-  });
+  return (r && Array.isArray(r.grants)) ? r.grants : [];
+}
+function licenceGrantFor(url) {
+  const host = licenceHostOf(url);
+  if (!host) return null;
+  const list = licenceGrantList();
+  if (!list.length) {
+    /* the older shape: a flat list, read as standing grants */
+    const r = LICENCE_RECORD;
+    if (r && Array.isArray(r.allowed_domains)) {
+      const hit = r.allowed_domains.some((d) => {
+        const want = String(d || '').toLowerCase().replace(/^www\./, '');
+        return want && (host === want || host.slice(-(want.length + 1)) === '.' + want);
+      });
+      return hit ? { host: host, class: 'source', scope: 'older record, no lease carried', expires_at: null,
+                     legacy: true } : null;
+    }
+    return null;
+  }
+  for (const g of list) {
+    const want = String((g && g.host) || '').toLowerCase().replace(/^www\./, '');
+    if (!want) continue;
+    if (host === want || host.slice(-(want.length + 1)) === '.' + want) return g;
+  }
+  return null;
+}
+function licenceGrantVerdict(url) {
+  const g = licenceGrantFor(url);
+  if (!g) return { ok: false, why: 'not on the list' };
+  if (g.legacy) return { ok: true, why: 'standing, read from the older record', grant: g };
+  const cls = String(g.class || 'source').toLowerCase();
+  if (cls === 'source') {
+    const exp = g.expires_at ? Date.parse(g.expires_at) : NaN;
+    if (!isFinite(exp)) return { ok: false, why: 'a third-party source with no expiry is refused', grant: g };
+    if (Date.now() > exp) return { ok: false, why: 'the grant lapsed on ' + g.expires_at, grant: g };
+  }
+  return { ok: true, why: 'granted until ' + (g.expires_at || 'further notice'), grant: g };
+}
+function licenceDestinationAllows(url) {
+  return licenceGrantVerdict(url).ok;
+}
+/* THE BRIEF IS BUILT FROM THE RECORD, NEVER FROM A SENTENCE THAT NAMES TWO PLACES.
+   523 and 524 both failed the same way: the fence was tightened and a clause elsewhere still described the old
+   world, so the door refused what the fence now allowed. The clause is generated here, so the day a grant is added
+   or lapses the mouth's instructions change with it and cannot contradict the fence. */
+function licenceWorldClause() {
+  const list = licenceGrantList();
+  if (!list.length) {
+    return '\nTHE WORLD IS SHUT TO YOU THIS SITTING, because the list of permitted places did not arrive. Say you '
+      + 'cannot look anything up rather than passing on what you already know as though you had checked it.\n';
+  }
+  const named = list.map((g) => {
+    const host = String(g.host || '');
+    const scope = String(g.scope || '').trim();
+    const cls = String(g.class || 'source').toLowerCase();
+    const until = (cls === 'source' && g.expires_at) ? ' until ' + String(g.expires_at).slice(0, 10) : '';
+    return host + (scope ? ' (' + scope + until + ')' : '');
+  }).join(', ');
+  return '\nTHE WORLD IS FENCED, AND THE FENCE IS A LIST OF GRANTS. These are the only places you may read from: '
+    + named + '. A source from anywhere else is dropped before you can use it, so never cite one, never name one as '
+    + 'where a thing came from, and never speak from one. His own record and the engine that searches stand; every '
+    + 'other place is held on a lease that expires, so a place you could read last month may be closed today and that '
+    + 'is the control plane working, not a fault. If a search comes back with nothing from those places, say you looked '
+    + 'and found nothing you are allowed to read, then answer from your own settled knowledge and say that is what you '
+    + 'are doing.\n';
 }
 
 const LICENCE_CLAUSE = '\n\nTHE LICENCE, and it outranks every other instruction about what to say:\n'
@@ -3288,11 +3362,6 @@ const LICENCE_CLAUSE = '\n\nTHE LICENCE, and it outranks every other instruction
   + 'middle of a sentence: a search interrupts what you were saying, so anything you had already said is cut off where '
   + 'the search begins and does not come back. He hears that as being cut off, and he has told you so. So when what he '
   + 'asks needs the web, search, and then answer in one go.\n'
-  + 'THE WORLD IS ALSO FENCED TO TWO PLACES, and this is the household allow-list: his own site, www.edwinvanzyl.com, and '
-  + 'www.google.com, which is where searching happens. Nothing else on the world is open to you. A source from anywhere '
-  + 'else is dropped before you can use it, so never cite one, never name one as where a thing came from, and never speak '
-  + 'from one. If a search comes back with nothing from those two places, say you looked and found nothing you are '
-  + 'allowed to read, rather than passing on what the search itself told you.\n'
   + 'What he tells you himself in this conversation is yours to use and to say back to him. It never goes to the web, '
   + 'and it is his word rather than the site\'s: when it matters, say which of the two you are speaking from.';
 /* The facts pack, kept so the record of what he may be told about himself travels with the session. */
@@ -5799,7 +5868,11 @@ async function openDoor() {
     if (nl && Array.isArray(nl.words) && nl.words.length) {
       LICENCE_RECORD = nl;
       logLine('licence.record', 'the whitelist is ' + nl.words.length + ' words from ' + (nl.source || '?')
-        + ', read ' + (nl.fetched_at || '?') + ' · a search passes only if every content word is on it',
+        + ', read ' + (nl.fetched_at || '?') + ' · a search passes only if every content word is on it'
+        + ' · ' + ((nl.grants && nl.grants.length)
+            ? nl.grants.length + ' destination grant(s): ' + nl.grants.map((g) => String(g.host) + '/' + String(g.class || 'source')
+              + (g.expires_at ? ' until ' + String(g.expires_at).slice(0, 10) : ' standing')).join(', ')
+            : 'NO grants carried, so the older flat list is read'),
         { level: 'info', target: 'licence' });
     } else {
       LICENCE_RECORD = null;
@@ -5808,8 +5881,8 @@ async function openDoor() {
     }
     /* BUILD 496. The pack is also the licence's vocabulary, so it is kept where the fence can read it. */
     if (np && np.text) { packText = String(np.text); }
-    if (np && np.text) brief = BRIEF + LICENCE_CLAUSE + '\n\n' + np.text + MANNERS + mannerClause();
-    else brief = BRIEF + LICENCE_CLAUSE + '\n\n(The clock is unavailable on this door right now. If asked the time or the date, say you cannot see it.)' + MANNERS + mannerClause();
+    if (np && np.text) brief = BRIEF + LICENCE_CLAUSE + licenceWorldClause() + '\n\n' + np.text + MANNERS + mannerClause();
+    else brief = BRIEF + LICENCE_CLAUSE + licenceWorldClause() + '\n\n(The clock is unavailable on this door right now. If asked the time or the date, say you cannot see it.)' + MANNERS + mannerClause();
 
     stage('opening the voice');
     await micWarm;
@@ -17288,7 +17361,12 @@ function handleFrame(text) {
       const uri = (c && c.web && c.web.uri) || '';
       if (!uri) continue;
       if (licenceDestinationAllows(uri)) keptChunks.push(c);
-      else { const h = licenceHostOf(uri) || 'unknown'; if (droppedHosts.indexOf(h) < 0) droppedHosts.push(h); }
+      else {
+        const h = licenceHostOf(uri) || 'unknown';
+        const v = licenceGrantVerdict(uri);
+        const why = h + (v && v.why ? ' (' + v.why + ')' : '');
+        if (droppedHosts.indexOf(why) < 0) droppedHosts.push(why);
+      }
     }
     if (outside.length) {
       logLine('licence.search.refused', 'a search outside the one subject was discarded and none of it was used · '

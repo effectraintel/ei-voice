@@ -2,6 +2,16 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 529,
+   "at": "2026-12-05T23:05",
+   "file": "v529.html",
+   "title": "a destination is a grant, and a grant can lapse",
+   "summary": "the world opened to wikipedia and the SA weather service, both on a lease; the brief now reads the record",
+   "detail": [
+    "BUILD 529. A DESTINATION IS A GRANT, AND A GRANT CAN LAPSE.\n   Boss, 5 Dec 2026 22:04: \"Yes I want to start opening that gate, but remember this is where the control plane is\n   evolving.\" Until now the allow-list was a flat array of hosts built into licence.json at publish time: a constant\n   wearing a policy's clothes. A control plane does not hold a constant, it holds GRANTS, and the thing that makes a\n   grant a grant is that it can end. So each destination now carries a host, a class, the SCOPE it was granted for,\n   who granted it, when, and WHEN IT LAPSES - and the fence reads all of it.\n   THE RULE, and it is the one worth keeping when this widens: HIS OWN RECORD AND THE ENGINE THAT SEARCHES STAND.\n   EVERY OTHER PLACE IS HELD ON A LEASE. A third-party source with no expiry is REFUSED rather than trusted forever,\n   because a permanent hole is exactly what a control plane exists to prevent, and the honest failure of a missing\n   date is to close. A lapsed grant closes by itself, and the trace says it lapsed rather than that the source was\n   never allowed - a lease that ended is not the same fault as a door that was never open.\n   THE HOST TEST IS UNCHANGED and is still a host test, never a substring one: \"notedwinvanzyl.com\" ends with his\n   domain and \"google.com.evil.net\" starts with Google's, so the comparison stays host === listed or a dot-suffix.\n   ONE BRIDGE, SAID OUT LOUD: if a record arrives carrying only the old allowed_domains array and no grants at all,\n   each of those hosts is treated as standing and the trace says the record is the older shape. That is not a hole,\n   it is an old record read honestly, and it stops a stale file from shutting the world while the page still names it."
+   ]
+  },
+  {
    "n": 528,
    "at": "2026-12-05T22:30",
    "file": "v528.html",
