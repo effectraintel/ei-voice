@@ -979,8 +979,8 @@ function reciteActs(list) {
    20 assertions in test-mouth-502.mjs executing the real cut test and the real clause; 73 in test-whitelist-500.mjs still
    green. ROLLBACK: 501. */
 
-const BUILD = '2026-12-06T10:05';
-const BUILD_NO = 531;
+const BUILD = '2026-12-06T10:35';
+const BUILD_NO = 532;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -1053,6 +1053,7 @@ const mouthMaySound = () => !typed() && !turnBeganMuted;
    ------------------------------------------------------------------------------------------------------------- */
 let thinkHold = false;         // output audio is held while a thinking call is outstanding
 let worldBusyUntil = 0;
+let factSpokenUntil = 0;     // build 532: the door said the world answer itself, so the model adds nothing
 let worldInFlight = false;     // build 531: a lookup is being waited on right now
 let lastNoteSentAt = 0;        // build 382: when a note last left, so the silence watch cannot talk over its answer
 let forwardingNote = false;    // build 382: this note carries his own words, so it is the reply and keeps its licence
@@ -8777,6 +8778,23 @@ function worldRecheck(said) {
   return true;
 }
 
+/* BUILD 532. THE FACT IS SPOKEN WHEN IT LANDS, NOT COMPOSED AFTERWARDS.
+   6 Dec 2026: Boss asked why Gemini audio is still in the loop when nobody hears it. The answer is that the words
+   only exist as a by-product of that audio, and the live model still refuses TEXT-only (probed again today on
+   gemini-3.1-flash-live-preview: "The requested combination of response modalities (TEXT) is not supported by the
+   model"). So on the world path the door stops waiting for a composed line at all: the ground phrases its own fact
+   (the backend returns `spoken`, built where the data shape is known) and the door says it in the voice he chose,
+   the instant the fact lands. The model is still told to say nothing, and its transcript is silenced for this turn
+   so the screen never shows words he did not hear. */
+function worldSpoken(r, facts) {
+  const clean = String((r && r.spoken) || '').replace(/\s+/g, ' ').trim();
+  if (clean) return clean.slice(0, 300);
+  const f = String(facts || '').replace(/\s+/g, ' ').trim();
+  if (!f) return '';
+  const m = f.match(/^.{12,240}?[.!?](\s|$)/);
+  return (m ? m[0] : f.slice(0, 240)).trim();
+}
+
 async function handleWorldCall(call) {
   worldBusyUntil = Date.now() + 45000;    // build 381: a lookup in flight is not a thinking failure
   const args = call.args || {};
@@ -8977,9 +8995,25 @@ async function handleWorldCall(call) {
       logLine('world.miss', ask + ' · ' + ((r && r.trouble) ? r.trouble.join(' | ') : 'no answer'), { level: 'warn', target: 'world' });
     } else {
       const facts = (r.facts || []).join(' ');
+      /* BUILD 532. The door says it now, in his chosen voice, rather than handing the fact back for a composed line. */
+      let factSaid = false;
+      try {
+        const spokenLine = worldSpoken(r, facts);
+        if (spokenLine) {
+          mouthSpeakTts(spokenLine, spokenLine);
+          factSpokenUntil = Date.now() + 20000;
+          factSaid = true;
+          logLine('mouth.fact.spoken', spokenLine.slice(0, 150) + ' · ' + (Date.now() - t0)
+            + 'ms after the note · said when the fact landed, not composed',
+            { level: 'info', target: 'mouth', ms: String(Date.now() - t0) });
+        }
+      } catch (e) { factSaid = false; }
       const srcList = ((r && Array.isArray(r.sources)) ? r.sources : [])
         .filter((s) => s && /^https?:\/\//i.test(String(s.url || ''))).slice(0, 5);
-      result = facts
+      result = (factSaid
+        ? facts + ' (THE DOOR HAS ALREADY SAID THIS ANSWER ALOUD in its own voice, from exactly these facts. Say '
+          + 'NOTHING AT ALL: no greeting, no repeat, no addition, no question. If he asks a follow-up, answer that.)'
+        : facts
         + ' (source: ' + r.engine + ', as of ' + r.as_of + '. If you name a source, name this one and nothing else. '
         + (quietShelf
           ? (songInFlight()
@@ -8993,7 +9027,7 @@ async function handleWorldCall(call) {
             + 'So answer him from these facts in ONE short sentence, name the source, and never say it is on '
             + 'his shelf or that he can open it there. '
           : '')
-        + 'If the place or thing is not the one he meant, ask him which he meant rather than answering about it.)';
+        + 'If the place or thing is not the one he meant, ask him which he meant rather than answering about it.)');
       logLine('world.look', ask + ' · ' + r.engine + ' · ' + String(facts).slice(0, 120), { level: 'info', target: 'world' });
       looked = 'the world \u00b7 ' + (r.engine || 'looked up');
       /* Build 220. A lookup is a finding, so it lands like one. shelfWriteAt is set because a row really was
@@ -17446,6 +17480,14 @@ function handleFrame(text) {
     // sound is stopped and the words are never shown: there is nothing to retract later. Everything else
     // is stripped of a trailing closer and then handled exactly as before.
     let outText = String(sc.outputTranscription.text || '');
+    /* BUILD 532. THE DOOR ALREADY SAID THIS ONE. Words the model writes after a spoken fact are never heard (483
+       throws its sound away), so drawing them would put on the screen a sentence he never heard. Dropped, and said
+       so in the record. */
+    if (factSpokenUntil && Date.now() < factSpokenUntil) {
+      try { logLine('mouth.fact.silenced', 'the door said the fact itself, so the model words are not shown: '
+        + outText.slice(0, 90), { level: 'info', target: 'mouth' }); } catch (e) {}
+      outText = '';
+    }
     /* BUILD 486. WHAT SHAPE IS THIS CHUNK, AND HOW LONG DID IT TAKE TO COME. */
     try {
       const since = lastNoteAt ? (Date.now() - lastNoteAt) : -1;
