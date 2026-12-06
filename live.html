@@ -980,7 +980,7 @@ function reciteActs(list) {
    green. ROLLBACK: 501. */
 
 const BUILD = '2026-12-06T10:35';
-const BUILD_NO = 532;
+const BUILD_NO = 533;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -8787,12 +8787,24 @@ function worldRecheck(said) {
    the instant the fact lands. The model is still told to say nothing, and its transcript is silenced for this turn
    so the screen never shows words he did not hear. */
 function worldSpoken(r, facts) {
-  const clean = String((r && r.spoken) || '').replace(/\s+/g, ' ').trim();
-  if (clean) return clean.slice(0, 300);
-  const f = String(facts || '').replace(/\s+/g, ' ').trim();
-  if (!f) return '';
-  const m = f.match(/^.{12,240}?[.!?](\s|$)/);
-  return (m ? m[0] : f.slice(0, 240)).trim();
+  /* BUILD 533. A FULL STOP IS NOT ALWAYS THE END OF A SENTENCE.
+     6 Dec 2026, 08:24:13, his own run: the America question came back "On December 5, 2026, the U.S. Army executed
+     convicted mass shooter Nidal Hasan by firing squad..." and the door spoke "On December 5, 2026, the U.S." -
+     because this cut the fact at the first full stop, and "U.S." has one inside it. He heard three words and then
+     the model's answer was silenced, so the whole turn was a fragment.
+     A ground that phrases its own line has already chosen where the sentence ends, so this takes the line whole and
+     only ever trims at a WORD boundary when it runs past the breath. No list of abbreviations to maintain, and no
+     second writer deciding what the ground meant. */
+  const fit = (t) => {
+    const one = String(t || '').replace(/\s+/g, ' ').trim();
+    if (one.length <= 300) return one;
+    const cut = one.slice(0, 300);
+    const at = cut.lastIndexOf(' ');
+    return (at > 120 ? cut.slice(0, at) : cut).trim();
+  };
+  const clean = fit((r && r.spoken) || '');
+  if (clean) return clean;
+  return fit(facts);
 }
 
 async function handleWorldCall(call) {
@@ -9000,12 +9012,32 @@ async function handleWorldCall(call) {
       try {
         const spokenLine = worldSpoken(r, facts);
         if (spokenLine) {
-          mouthSpeakTts(spokenLine, spokenLine);
           factSpokenUntil = Date.now() + 20000;
           factSaid = true;
           logLine('mouth.fact.spoken', spokenLine.slice(0, 150) + ' · ' + (Date.now() - t0)
             + 'ms after the note · said when the fact landed, not composed',
             { level: 'info', target: 'mouth', ms: String(Date.now() - t0) });
+          /* BUILD 533. THE FACT IS DRAWN WHEN ITS SOUND STARTS, NOT WHEN IT ARRIVES.
+             6 Dec 2026, his own run: "the words are on my screen, I can read it, and then the voice speaks a few
+             seconds later". mouthSpeakTts drew the line as soon as the voice came back from the relay, which on
+             a fact line is a second or more before the first sound, so the world answer broke 511's rule - the
+             one every other line obeys. draw:true makes playPcm fire drawSpoken at the buffer's real start time,
+             and it logs draw.sentence/draw.air so the gap can be measured next time rather than argued about.
+             IF THE CHOSEN VOICE CANNOT SPEAK IT, the line is drawn at once and the model's own words are let
+             through (TTS_DOWN, factSpokenUntil cleared), because a fact neither heard nor shown is the one
+             outcome worse than the wrong voice. */
+          sayWithVoice(spokenLine, { draw: true }).then(() => {
+            try { engineSpokeNow(); } catch (e) {}
+            try { turns.engine = null; said.engine = ''; } catch (e) {}
+          }).catch((err) => {
+            TTS_DOWN = true; factSpokenUntil = 0;
+            try { appendLive('engine', spokenLine); } catch (e) {}
+            try {
+              logLine('mouth.fact.voice.failed', String((err && err.message) || err).slice(0, 140)
+                + ' · the chosen voice could not speak the fact, so it is drawn now and the model speaks',
+                { level: 'warn', target: 'mouth' });
+            } catch (e) {}
+          });
         }
       } catch (e) { factSaid = false; }
       const srcList = ((r && Array.isArray(r.sources)) ? r.sources : [])
@@ -11360,6 +11392,8 @@ function beginTurn(raw) {
     }
   } catch (e) { closeDirective('he spoke, so the door decides again before anything is said'); }
   try {
+    /* BUILD 533. THE DOOR'S OWN LINE MAY NOT SILENCE THE NEXT TURN. */
+    try { factSpokenUntil = 0; } catch (e) {}
     logLine('turn.open', said.slice(0, 200), {
       level: 'info', target: 'turn',
       turn_id: curTurn.id, state_before: curTurn.state_before, question_id: curTurn.question_id,
