@@ -980,7 +980,7 @@ function reciteActs(list) {
    green. ROLLBACK: 501. */
 
 const BUILD = '2026-12-06T16:20';
-const BUILD_NO = 549;
+const BUILD_NO = 550;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -3707,6 +3707,17 @@ function memberInUnits(text) {
   const wantF = memberAttr('units_temperature') === 'F';
   const wantMi = memberAttr('units_distance') === 'mi';
   try {
+    /* BUILD 550. A RANGE CARRIES ITS UNIT ONCE, AT THE END.
+       Same run, 21:54:14.885: the weather fact came back "temperatures around 65 to 72 degrees Fahrenheit" and the
+       door spoke "temperatures around 65 to 22 degrees Celsius" - it converted the 72 and left the 65, so it read
+       a South African a range from sixty-five degrees to twenty-two. The single-number pattern cannot see a range,
+       because the unit is written once and belongs to both ends of it. The range is handled first, so the single
+       pattern only ever meets a number that really stands alone. */
+    const conv = function (n) { return wantF ? Math.round(parseFloat(n) * 9 / 5 + 32) : Math.round((parseFloat(n) - 32) * 5 / 9); };
+    const word = wantF ? ' degrees Fahrenheit' : ' degrees Celsius';
+    const fromU = wantF ? 'C(?:elsius)?' : 'F(?:ahrenheit)?';
+    t = t.replace(new RegExp('(-?\\d+(?:\\.\\d+)?)\\s*(?:\\u00b0|degrees?\\s*)?\\s*(?:to|-|\\u2013|\\u2014)\\s*(-?\\d+(?:\\.\\d+)?)\\s*(?:\\u00b0|degrees?\\s*)?\\s*' + fromU + '\\b', 'gi'),
+      function (m, a, b) { return conv(a) + ' to ' + conv(b) + word; });
     if (!wantF) {
       /* Fahrenheit to Celsius, rounded to the whole degree, which is how a forecast is spoken. */
       t = t.replace(/(-?\d+(?:\.\d+)?)\s*(?:\u00b0|degrees?\s*)?\s*F(?:ahrenheit)?\b/gi, function (m, n) {
@@ -9619,10 +9630,46 @@ function worldSpoken(r, facts) {
      A fact line is spoken to about a hundred and forty characters, stopping at a sentence end when one falls
      inside the breath, and the full fact stays on the record and on the card beneath it. A door that monologues
      for twenty seconds is not answering, it is occupying the air. */
-  const BREATH = 140;
+  /* BUILD 550. A BROKEN SENTENCE IS NOT A SHORTER ANSWER.
+     Boss, 6 Dec 2026 23:55: "responses cuts off..." THE TRACE, 21:55:31.978 on 549: the flights fact was 180
+     characters and one sentence. 545's cap took the first 140, found no sentence end inside them (the sentence had
+     not ended yet), fell back to a word boundary at 139, and spoke "...though flights to Cape Town typically
+     operate out of" - then stopped. He heard a sentence cut in the middle of itself, which is exactly the thing he
+     has been reporting since 08:33 this morning, only now the door does it to itself.
+     THE MISTAKE IN THE RULE, NOT IN ITS PURPOSE: 545 measured the breath in characters and treated the character
+     count as the answer. A character count is a PROXY for how long he is deaf; the sentence the ground wrote is the
+     real unit. 180 characters spoken whole is about eight seconds and a finished thought. The same 180 chopped at
+     139 is the same eight seconds and a thought that stops mid-clause. The proxy was spending the deafness and
+     buying nothing.
+     SO THE ORDER IS NOW: the whole first sentence if the ground wrote a sentence end and it lands inside the hard
+     ceiling; otherwise the whole line if it fits that ceiling; only then a word boundary. The hard ceiling is what
+     actually protects him, and it is set at 220 characters - the same order of deafness 545 was buying, spent on a
+     complete answer instead of a fragment. 545's own case is preserved exactly: the 296-character Blue Rodeo
+     article still stops at its first sentence end around 96 characters. */
+  const BREATH = 140;   // the soft breath: below this, nothing is touched at all
+  const HARD = 220;     // the ceiling that protects his hearing, spent on whole sentences
   const fit = (t) => {
     const one = String(t || '').replace(/\s+/g, ' ').trim();
     if (one.length <= BREATH) return one;
+    /* THE FIRST SENTENCE THE GROUND WROTE, when it lands inside the ceiling. */
+    const ends = [one.indexOf('. '), one.indexOf('! '), one.indexOf('? ')].filter(function (i) { return i > 55; });
+    const firstEnd = ends.length ? Math.min.apply(null, ends) : -1;
+    if (firstEnd > 0 && (firstEnd + 1) <= HARD) {
+      try {
+        logLine('mouth.fact.trimmed', 'the fact was ' + one.length + ' chars and the voice gives one breath, so '
+          + (firstEnd + 1) + ' are spoken - its own first sentence - and the rest stays on the record',
+          { level: 'info', target: 'mouth' });
+      } catch (e) {}
+      return one.slice(0, firstEnd + 1).trim();
+    }
+    /* ONE SENTENCE WITH NO END INSIDE IT, AND IT FITS THE CEILING: speak it whole rather than break it. */
+    if (one.length <= HARD) {
+      try {
+        logLine('mouth.fact.trimmed', 'the fact was ' + one.length + ' chars, one whole sentence inside the '
+          + HARD + '-character ceiling, so all of it is spoken', { level: 'info', target: 'mouth' });
+      } catch (e) {}
+      return one;
+    }
     const cut = one.slice(0, BREATH);
     /* A sentence that ends inside the breath is the cleanest place to stop, because the ground already chose
        where its sentence ends and a word boundary is the fallback rather than the rule. */

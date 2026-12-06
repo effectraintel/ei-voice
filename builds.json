@@ -2,6 +2,21 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 550,
+   "at": "2026-12-07T01:12",
+   "file": "v550.html",
+   "title": "a broken sentence is not a shorter answer, and a range keeps its unit",
+   "summary": "the 140-character cap chopped a 180-character sentence mid-clause and spoke the fragment; and a temperature range written with one unit at the end had only its second number converted, so 65 to 72 Fahrenheit was spoken as 65 to 22 Celsius",
+   "detail": [
+    "BOSS, 6 Dec 2026 23:55: \"responses cuts off...\" THE TRACE, 21:55:31.978 on 549: the flights fact was 180 characters and ONE sentence. 545's cap took the first 140, found no sentence end inside them because the sentence had not ended yet, fell back to a word boundary at 139, and spoke \"I cannot find live flight schedules or pricing for departures today, December 6, 2026, though flights to Cape Town typically operate out of\" - then stopped. He heard a sentence cut in the middle of itself, which is the same complaint he has made since 08:33 this morning, only now the door does it to itself.",
+    "THE MISTAKE WAS IN THE RULE, NOT ITS PURPOSE: 545 measured the breath in characters and then treated the character count as the answer. A character count is a PROXY for how long he is deaf; the sentence the ground wrote is the real unit. 180 characters spoken whole is about eight seconds and a finished thought. The same 180 chopped at 139 is the same eight seconds and a thought that stops mid-clause. The proxy was spending the deafness and buying nothing.",
+    "SO THE ORDER IS NOW: the whole first sentence when the ground wrote a sentence end inside a hard ceiling of 220 characters; otherwise the whole line when it fits that ceiling; only then a word boundary. The ceiling is what actually protects him, and it is the same order of deafness 545 was buying, spent on a complete answer. 545's own case is preserved exactly - the 296-character Blue Rodeo article still stops at its first sentence end, 75 characters.",
+    "THE SECOND FAULT IN THE SAME RUN, 21:54:14.885: the weather fact came back \"temperatures around 65 to 72 degrees Fahrenheit\" and the door spoke \"temperatures around 65 to 22 degrees Celsius\" - it converted the 72 and left the 65, so it read a South African a range from sixty-five degrees to twenty-two. A range carries its unit once, at the end, and the single-number pattern could not see that the first number belonged to it. The range is now handled first, both ends converted, and the single pattern only meets a number that stands alone.",
+    "PROVED on 13 checks: his own 180-character flights fact is now spoken whole and finished; the Blue Rodeo article still stops at its own first sentence end at 75 characters; a short line is untouched; the U.S. abbreviation is still safe; a run-on with no sentence end is still cut at a word boundary; and five unit cases including 65 to 72 F becoming 18 to 22 C, 5-10 C becoming 41 to 50 F, and a two-number sentence converting both. 544's 21, 548's 35 and 549's 23 all still pass, 92 in total.",
+    "STILL OPEN, and this run shows it plainly: the door's own sound keeps the ear shut (hear.gate at 3s and 9s on nearly every turn) and his words came back as ear.empty.held three times in the last twenty seconds. Shortening the spoken line shortens that window; it does not open the ear. The greeting is still the recited \"I sound like I'm bored\" line."
+   ]
+  },
+  {
    "n": 549,
    "at": "2026-12-07T00:58",
    "file": "v549.html",
