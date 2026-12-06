@@ -979,8 +979,8 @@ function reciteActs(list) {
    20 assertions in test-mouth-502.mjs executing the real cut test and the real clause; 73 in test-whitelist-500.mjs still
    green. ROLLBACK: 501. */
 
-const BUILD = '2026-12-05T23:20';
-const BUILD_NO = 530;
+const BUILD = '2026-12-06T10:05';
+const BUILD_NO = 531;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -1053,6 +1053,7 @@ const mouthMaySound = () => !typed() && !turnBeganMuted;
    ------------------------------------------------------------------------------------------------------------- */
 let thinkHold = false;         // output audio is held while a thinking call is outstanding
 let worldBusyUntil = 0;
+let worldInFlight = false;     // build 531: a lookup is being waited on right now
 let lastNoteSentAt = 0;        // build 382: when a note last left, so the silence watch cannot talk over its answer
 let forwardingNote = false;    // build 382: this note carries his own words, so it is the reply and keeps its licence
 /* BUILD 381. SIX SECONDS WAS NEVER A THINKING DEADLINE. 19 Nov 2026, 13:34:14, live: the model was still deciding and
@@ -8906,11 +8907,24 @@ async function handleWorldCall(call) {
   }
   try {
     if (!ask) throw new Error('nothing was asked');
-    const r = await fetch(FNBASE + 'eiWorldLookup', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ q: ask, kind }),
-    }).then((x) => x.json());
+    /* BUILD 531. THE LOOKUP IS THE ONLY THING IN THE DOOR THAT TAKES TEN SECONDS, AND THE FLOOR DID NOT KNOW IT.
+       6 Dec 2026, 06:49: he asked for the latest news, the search ran 5329ms, and the silence floor fired at eleven
+       seconds with "no words came back on that one", sending a competing note. The answer that had been paid for
+       arrived four seconds later with nothing to attach to, so the record called it turn.orphan and he had to ask
+       "when did that happen?" to get the rest. On the India turn the same shape cost 19.3 seconds.
+       worldBusyUntil was already set for the whole handler, but it is a THINKING guard and nothing asked it about
+       silence. This flag is set around the one await that is slow, and the floor reads it. */
+    worldInFlight = true;
+    let r;
+    try {
+      r = await fetch(FNBASE + 'eiWorldLookup', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ q: ask, kind }),
+      }).then((x) => x.json());
+    } finally {
+      worldInFlight = false;
+    }
     worldLookedAt = Date.now();
     if (r && r.ok && r.kind === 'map' && r.map_url) {
       /* Build 231 - A MAP IS NOT A FACT. 14 Nov 2026: "map of Japan" came back as a news item about a map
@@ -12877,7 +12891,7 @@ function openDirective() {
         directiveOpen = false;
         logLine('mouth.directive.closed', 'the line was never said inside the door\u2019s patience, so the mouth is shut again',
           { level: 'info', target: 'mouth' });
-      }, doorPatience({ searching: !!doorSearching }));
+      }, doorPatience({ searching: !!doorSearching, world: worldInFlight }));
     };
     capOnce(false);
   } catch (e) {}
@@ -15048,7 +15062,8 @@ function utcStamp(v) {
    owns is never nudged at all. */
 function doorPatience(v) {
   const searching = !!(v && v.searching);
-  return searching ? 30000 : 12000;
+  const world = !!(v && v.world);        // build 531: a world lookup is slow by nature, not by fault
+  return (searching || world) ? 30000 : 12000;
 }
 
 /* May the door nudge the mouth with a second note? Only when nobody is already answering and nothing is in flight. */
@@ -15076,6 +15091,10 @@ function silenceNudgeAllowed(v) {
      an arrival, and it is written where a frame plays, never where a directive opens. */
   if (lastNoteSentAt && Date.now() - lastNoteSentAt < 6000) return false;   // too young to be called silence
   if (v && v.searching) return false;                                      // a real lookup is still running
+  /* BUILD 531. A WORLD LOOKUP IS A REAL LOOKUP. The floor stood down for the song rail and for the lake, and
+     said nothing about the one search that routinely takes six to ten seconds, so the door called its own
+     answer a silence and then talked over it. */
+  if (v && v.world) return false;                                          // the world is being asked right now
   const since = Math.max(lastNoteSentAt || 0, directiveAt || 0);
   /* A FRAME THE GATE HELD IS NOT A WORD HE HEARD, which is why unheardAt is deliberately NOT read here. If the
      mouth produced sound and none of it reached him, the turn is still silent and the floor is still his. */
@@ -15123,7 +15142,7 @@ function armSilenceWatch(heard) {
      answering. It is bounded because an unbounded floor is a nudge loop, and he left the loop behind. */
   let looks = 0;
   const lookAgain = (ms) => {
-    if (looks >= 6) return;
+    if (looks >= (worldInFlight ? 20 : 6)) return;   // build 531: a world lookup may run to 45s, so keep looking
     looks++;
     silenceWatch = setTimeout(look, ms);
   };
@@ -15135,7 +15154,8 @@ function armSilenceWatch(heard) {
     let owned = '';
     try { owned = String(TURN.owner || ''); } catch (e) {}
     if (!silenceNudgeAllowed({ owner: owned, answered: !!(TURN && TURN.answeredAt),
-      searching: !!doorSearching, speaking: !!speaking, turnInFlight: !!turnInFlight })) {
+      searching: !!doorSearching, speaking: !!speaking, turnInFlight: !!turnInFlight,
+      world: worldInFlight })) {
       logLine('turn.nudge.held', 'nothing has reached him since the note, so the floor looks again',
         { level: 'info', target: 'turn' });
       lookAgain(2000);
@@ -15178,7 +15198,7 @@ function armSilenceWatch(heard) {
       }));
     } catch (e) { /* one more silence is no worse than the first */ }
   };
-  silenceWatch = setTimeout(look, doorPatience({ searching: !!doorSearching }));
+  silenceWatch = setTimeout(look, doorPatience({ searching: !!doorSearching, world: worldInFlight }));
 }
 
 /* Build 241. What the shelf reader offered, against what the page is holding. Only cards whose kind comes
