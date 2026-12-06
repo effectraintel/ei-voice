@@ -980,7 +980,7 @@ function reciteActs(list) {
    green. ROLLBACK: 501. */
 
 const BUILD = '2026-12-06T16:20';
-const BUILD_NO = 551;
+const BUILD_NO = 552;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -1392,6 +1392,9 @@ function repairAcronyms(text) {
   return t;
 }
 
+/* The rest of one breath arrives inside the settle window; anything later is the next question. */
+const EXTEND_WINDOW_MS = 2500;
+
 function earFinalVerdict(v) {
   const text = String((v && v.text) || '').trim();
   const turnOpen = !!(v && v.turnOpen);
@@ -1399,7 +1402,21 @@ function earFinalVerdict(v) {
   const ms = Number((v && v.msSinceTurn) || 0);
   const mouthBusy = !!(v && v.mouthBusy);
   if (!text) return (mouthBusy || (turnOpen && awaiting)) ? 'empty.held' : 'ask';
-  if (turnOpen && awaiting && ms < 9000) return 'extend';
+  /* BUILD 552. AN EXTENSION IS THE REST OF THE SAME BREATH, AND NINE SECONDS IS NOT ONE BREATH.
+     Boss, 7 Dec 2026 00:08: "broken... not even the weather works now..." THE TRACE, 22:08:02.715 on 551: he asked
+     "Alright, can you tell me the weather in Ballito?" The ear finished that turn at 22:08:02.578 and stamped it at
+     22:08:02.715. At 22:08:03.045 the verdict came back 'extend' - "more words for turn 1, which is still being
+     answered" - because the window was nine seconds measured from the TURN's start, and turn 1 had started at
+     22:07:54.057. So a complete new question was bolted onto the greeting, the greeting answered "I am doing well,
+     thank you, Boss.", and the weather was never looked up at all. He asked again sixteen seconds later and THAT one
+     did reach the lookup, which is why it looked like the door was broken rather than deaf.
+     WHY NINE SECONDS WAS WRONG, in the code's own terms: extend exists for one reason - the reader's first final can
+     be joined by the rest of the same breath. The settle window that joins a breath is 400ms, and a remainder that
+     belongs to the same breath arrives inside a second or two. Nine seconds is not a remainder, it is the next
+     question, and by then the door has usually begun answering the first one. So the window is bounded to the same
+     order as the settle, and it also refuses once the door's own voice is in the air: after the answer has started,
+     his words are a new turn, never more of the old one. */
+  if (turnOpen && awaiting && ms < EXTEND_WINDOW_MS && !mouthBusy) return 'extend';
   return 'turn';
 }
 
@@ -9654,6 +9671,28 @@ function worldRecheck(said) {
    (the backend returns `spoken`, built where the data shape is known) and the door says it in the voice he chose,
    the instant the fact lands. The model is still told to say nothing, and its transcript is silenced for this turn
    so the screen never shows words he did not hear. */
+/* BUILD 552. A GROUND THAT SAYS IT CANNOT FIND HAS NOT ANSWERED, AND ITS OWN VOICE IS NOT THE WORLD.
+   Same run, 22:08:28.604: the lookup came back "I cannot find the current weather information for Ballito for this
+   week." The door held it as a knowing, spoke it as the fact (mouth.fact.spoken), and told him that is the weather.
+   It is not the weather. It is the engine reporting on its own search, and a report about the searching is not a
+   fact about the thing asked for.
+   THE READING, structural and not a list of engines: a fact about the world has the world as its subject. When the
+   subject is the ground itself - a first person with a negation, "I cannot find", "we couldn't retrieve", "I am
+   unable to" - the sentence is about the search and not about the world, so it may not stand as a knowing and may
+   never be spoken as an answer. A miss is a miss: the door says its own line and the trace records why. */
+const WORLD_SELF_REPORT = /\b(?:i|we)\b[^.!?]{0,70}?\b(?:cannot|can\s?t|could(?:\s?not|n\s?t)|did(?:\s?not|n\s?t)|do(?:\s?not|n\s?t)|am unable|are unable|was unable|were unable|not able)\b/;
+function worldSaysNothing(text) {
+  const raw = String(text || '').trim();
+  if (!raw) return true;
+  /* Quoted words are somebody else speaking, so only the ground's own unquoted sentence is read. */
+  /* The apostrophe is dropped rather than spaced, so "couldn't" reads as one word the pattern can see. */
+  const t = raw.toLowerCase().replace(/["']/g, '').replace(/\s+/g, ' ');
+  if (WORLD_SELF_REPORT.test(t)) return true;
+  /* A bare statement that there is no such information is the same report with no first person in it. */
+  if (/^\s*(?:there is |there are )?no (?:current |recent |available )?(?:information|data|results?|details?)\b/.test(t)) return true;
+  return false;
+}
+
 function worldSpoken(r, facts) {
   /* BUILD 533. A FULL STOP IS NOT ALWAYS THE END OF A SENTENCE.
      6 Dec 2026, 08:24:13, his own run: the America question came back "On December 5, 2026, the U.S. Army executed
@@ -9977,11 +10016,23 @@ async function handleWorldCall(call) {
         : 'A card with a map of ' + place + ' is on his shelf now, and tapping it opens the map. Say in '
           + 'one short line that the map is on his shelf and that he can open it. Do not describe what the map '
           + 'shows, because you cannot see it, and never say the links are beside the card.';
-    } else if (!r || !r.ok) {
+    } else if (!r || !r.ok
+               /* BUILD 552. A NEGATIVE REPORT FROM THE GROUND IS A MISS, NOT A FACT. His 22:08:28 run: the engine
+                  answered "I cannot find the current weather information for Ballito for this week" and the door held
+                  it as a knowing and spoke it as the weather. Routing it here reuses the miss path that already
+                  exists, so the door says its own honest line and nothing false is ever spoken as an answer. */
+               || worldSaysNothing((r.facts || []).join(' '))) {
       result = 'the world lookup returned nothing for "' + ask + '"'
         + (r && r.error ? ' (' + r.error + ')' : '')
         + '. Say plainly that you have not looked and could not see it. Never invent the fact and never name a source.';
       logLine('world.miss', ask + ' · ' + ((r && r.trouble) ? r.trouble.join(' | ') : 'no answer'), { level: 'warn', target: 'world' });
+      if (r && r.ok) {
+        try {
+          logLine('world.negative', 'the ground answered about its own search and not about the world, so it is a '
+            + 'miss and not a fact · ' + String((r.facts || []).join(' ')).slice(0, 130),
+            { level: 'warn', target: 'world' });
+        } catch (e) {}
+      }
     } else {
       const facts = (r.facts || []).join(' ');
       /* BUILD 532. The door says it now, in his chosen voice, rather than handing the fact back for a composed line. */

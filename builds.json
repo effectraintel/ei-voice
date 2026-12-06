@@ -2,6 +2,21 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 552,
+   "at": "2026-12-07T00:55",
+   "file": "v552.html",
+   "title": "his weather question is no longer bolted onto the greeting, and a ground that cannot find has not answered",
+   "summary": "two faults: a nine-second extend window swallowed his weather question into the greeting turn, and the engine's own 'I cannot find' was held as a knowing and spoken as the weather",
+   "detail": [
+    "BOSS, 7 Dec 2026 00:08: \"broken... not even the weather works now...\" TWO FAULTS, BOTH IN HIS 22:07-22:08 RUN ON 551, AND NEITHER IS 551's REGRESSION. The greeting was spoken, the ear heard him cleanly (vp.score 0.954), and the route read act · answer_world correctly when it was finally given the question.",
+    "FAULT ONE, THE SWALLOWED QUESTION: 22:08:02.715 he asked \"Alright, can you tell me the weather in Ballito?\" The ear finished that turn at 22:08:02.578 and stamped it at 22:08:02.715. At 22:08:03.045 the verdict came back 'extend' - \"more words for turn 1, which is still being answered\" - because the window was NINE SECONDS measured from the TURN's start, and turn 1 had opened at 22:07:54.057. So a complete new question was bolted onto the greeting, the greeting answered \"I am doing well, thank you, Boss.\", and the weather was never looked up at all. He asked again sixteen seconds later and THAT one did reach the lookup, which is why it read as the door being broken rather than deaf.",
+    "WHY NINE SECONDS WAS WRONG in the code's own terms: extend exists for one reason - the reader's first final can be joined by the rest of the same breath. The settle window that joins a breath is 400ms and a remainder arrives inside a second or two. Nine seconds is not a remainder, it is the next question, and by then the door has usually begun answering the first one. The window is now 2500ms and it also refuses once the door's own voice is in the air, because after the answer has started his words are a new turn and never more of the old one.",
+    "FAULT TWO, THE FALSE WEATHER: 22:08:28.604, the lookup came back \"I cannot find the current weather information for Ballito for this week.\" The door held it as a knowing (knowing.held), spoke it as the fact (mouth.fact.spoken) and told him that is the weather. It is not the weather; it is the engine reporting on its own search. THE READING, structural and not a list of engines: a fact about the world has the world as its subject, and when the subject is the ground itself - a first person with a negation, \"I cannot find\", \"we couldn't retrieve\", \"I am unable to\" - the sentence is about the searching, so it may not stand as a knowing and may never be spoken as an answer. A negative report now routes into the miss path that already exists: the door says its own honest line and world.negative records why. Apostrophes are dropped before the test so \"couldn't\" and \"didn't\" read as the single words they are.",
+    "PROVED on 23 checks: his real 8990ms case is now a new turn with the door speaking or quiet; a remainder at 300, 900, 1600 and 2400ms still joins its own turn; a remainder does not join once the door is speaking; silence while the door answers is still held; and seven negative reports are misses while six real facts are still facts, including \"I am told the weather in Ballito is 24 degrees Celsius\" which must NOT be read as a self-report. 544's 21, 548's 35, 549's 23, 550's 13 and 551's 22 all still pass, 137 in total.",
+    "THE ENGINE ITSELF IS FLAKY AND THAT IS NOT THE PAGE'S TO FIX: the same question returned a real forecast at 21:59:11 (\"74 to 76 degrees Fahrenheit\" for Ballito, converted to 23 to 24 Celsius) and a negative at 22:08:28. The negative is phrased \"for this week\", which is the backend's dated second pass (eiWorldLookup line ~421, webSearch(q, true)) meeting a live-weather question. That needs Boss's own deploy, and until then the door will sometimes honestly say it looked and nothing came back rather than inventing a forecast."
+   ]
+  },
+  {
    "n": 551,
    "at": "2026-12-07T00:32",
    "file": "v551.html",
