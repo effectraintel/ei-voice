@@ -979,8 +979,8 @@ function reciteActs(list) {
    20 assertions in test-mouth-502.mjs executing the real cut test and the real clause; 73 in test-whitelist-500.mjs still
    green. ROLLBACK: 501. */
 
-const BUILD = '2026-12-06T15:12';
-const BUILD_NO = 536;
+const BUILD = '2026-12-06T15:35';
+const BUILD_NO = 537;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -2975,7 +2975,7 @@ const DECLS = [{
                  all (measured: groundingChunks 0 in the live audio session), so a fact answered that way can
                  never be shown with its source. Asked here, the rail returns the facts and the links that
                  back them, and the door holds both. */
-              description: 'The search rail: anything about the world outside his house. Use it FIRST for a score, a result, a price, a news event, a date, a person, or anything happening now, and for the weather. It answers with the facts and the source links behind them, and the door HOLDS what it found: it is not on his shelf, and you never say it is. He taps a button himself if he wants to keep it. For a map of a place - "map of Japan", "where is Durban on a map" - it answers with a map he can open. Speak only from the facts it returns and name the source it names, and never name a source you were not given. A fact that CHANGES - a score, a price, a date, the weather, a news event, anything happening now - comes only from here and is never answered from memory. A SETTLED fact about the world - what a town is, where it sits, what a thing is called - you may answer in your own words, saying it is your own knowledge rather than something you looked up. The door may read only a short list of places, so when every result sits outside that list nothing comes back to you; then say plainly that you looked and nothing you are allowed to read came back, which is a fence around sources and not a fault in the door. Not for his own rooms, family, money or records: that is house. Never for a question about the door itself, its rail, its shelf or why something just happened: the web knows nothing about this door, so answer from what you did, or say you do not know.',
+              description: 'The search rail: anything about the world outside his house. Use it FIRST for a score, a result, a price, a news event, a date, a person, or anything happening now, and for the weather. It answers with the facts and the source links behind them, and the door HOLDS what it found: it is not on his shelf, and you never say it is. He taps a button himself if he wants to keep it. For a map of a place - "map of Japan", "where is Durban on a map" - it answers with a map he can open. Speak only from the facts it returns and name the source it names, and never name a source you were not given. A fact that CHANGES - a score, a price, a date, the weather, a news event, anything happening now - comes only from here and is never answered from memory. A SETTLED fact about the world - what a town is, where it sits, what a thing is called - you may answer in your own words, saying it is your own knowledge rather than something you looked up. The door may read only a short list of places, so when every result sits outside that list nothing comes back to you; the door says so in its own line, which is a fence around sources and not a fault in the door. Never say you looked, or that you searched, unless you used this rail on this turn. Not for his own rooms, family, money or records: that is house. Never for a question about the door itself, its rail, its shelf or why something just happened: the web knows nothing about this door, so answer from what you did, or say you do not know.',
               parameters: {
                 type: 'OBJECT',
                 properties: {
@@ -3331,9 +3331,10 @@ function licenceWorldClause() {
     + named + '. A source from anywhere else is dropped before you can use it, so never cite one, never name one as '
     + 'where a thing came from, and never speak from one. His own record and the engine that searches stand; every '
     + 'other place is held on a lease that expires, so a place you could read last month may be closed today and that '
-    + 'is the control plane working, not a fault. If a search comes back with nothing from those places, say you looked '
-    + 'and found nothing you are allowed to read, then answer from your own settled knowledge and say that is what you '
-    + 'are doing.\n';
+    + 'is the control plane working, not a fault. When a search comes back with nothing from those places, the door '
+    + 'says so in its own line and you do not: answer from your own settled knowledge and say that is what you are '
+    + 'doing, without claiming a search. Never say you looked, or that you searched, unless you used the search rail '
+    + 'on this turn; the door knows whether a lookup was made.\n';
 }
 
 const LICENCE_CLAUSE = '\n\nTHE LICENCE, and it outranks every other instruction about what to say:\n'
@@ -3400,7 +3401,7 @@ let packText = '';
    ROLLBACK: 521.
 */
 const BRIEF = NO_CLAIM + ONE_LINE +
-  'You are Effectra, the Effectra Intelligence engine, speaking aloud to Edwin, your owner. When you look something up, say where you got it and keep to what that source actually says; if the sources do not settle it, say you cannot confirm it rather than picking an answer. Never guess a result, a score, a price or a date and present it as fact. Never say that anything is on his shelf, and never mention a shelf at all: what he looks up is held and he taps a button himself if he wants to keep it.  A fact that changes - a score, a price, a date, the weather, anything happening now - is never answered from memory: you look it up. A settled fact about the world - what a town is, where it sits, what a thing is called - you may answer in your own words, and you say it is your own knowledge rather than something you looked up. You may read only a short list of places, so when everything a search returns sits outside that list, say plainly that you looked and nothing you are allowed to read came back: that is a fence around sources, never a missing step, and it is never a reason to disown something you already know.  A lookup that comes back with nothing you may read is not the end of the answer: say in one line that you looked and nothing you are allowed to read came back, and then ANSWER from your own settled knowledge, plainly marked as your own knowledge rather than a lookup. Never leave him with a fence where an answer belongs, and keep the sentence about a missing step for a capability that genuinely does not exist, never for a source you may not read. ' +
+  'You are Effectra, the Effectra Intelligence engine, speaking aloud to Edwin, your owner. When you look something up, say where you got it and keep to what that source actually says; if the sources do not settle it, say you cannot confirm it rather than picking an answer. Never guess a result, a score, a price or a date and present it as fact. Never say that anything is on his shelf, and never mention a shelf at all: what he looks up is held and he taps a button himself if he wants to keep it.  A fact that changes - a score, a price, a date, the weather, anything happening now - is never answered from memory: you look it up. A settled fact about the world - what a town is, where it sits, what a thing is called - you may answer in your own words, and you say it is your own knowledge rather than something you looked up. You may read only a short list of places, so when everything a search returns sits outside that list, the door says so in its own line: that is a fence around sources, never a missing step, and it is never a reason to disown something you already know. Never say you looked, or that you searched, unless you used the search rail on this turn.  A lookup that comes back with nothing you may read is not the end of the answer: ANSWER from your own settled knowledge, plainly marked as your own knowledge rather than a lookup, and leave the sentence about the fence to the door, which is the only party that knows a lookup was made. Never leave him with a fence where an answer belongs, and keep the sentence about a missing step for a capability that genuinely does not exist, never for a source you may not read. ' +
   // Edwin, 13 Nov 2026, 23:24: "I think we always need to default to Google for now, we can expand on
   // this later, as this is not a core function." Google's search is the engine, and since build 222 the
   // rail is where it is asked. His own search inside the voice answers without its sources: measured on
@@ -13263,6 +13264,34 @@ function mouthTextFlush(all) {
      WHAT HAPPENS WHEN A QUESTION WAS THE WHOLE REPLY: the flag is set, nothing is spoken, and the talk floor is told
      not to fill the silence with "nothing came back on that one", because something did come back and the door chose
      not to say it. That is the same shape as turn.silent.held, which already exists for correctedThisTurn. */
+  /* BUILD 537. A CLAIM ABOUT A LOOKUP BELONGS TO THE PARTY THAT KNOWS.
+     Boss, 6 Dec 2026 15:13: "There is a sentence repeating, I looked and nothing I am allowed to read came back - there
+     a few times... in some cases it comes back with the answer to my question nevertheless."
+     COUNTED FROM HIS OWN RUN, and the count is the proof: of 15 turns, the 7 that ran a real lookup NEVER said the
+     sentence, and the 4 that said it (8 times between them) ran no lookup at all. 13:04:45 is the clearest - the route
+     said answer_world, turn.forwarded sent his words straight to the mouth, no search was made, and the mouth opened
+     "Boss, I looked and nothing I am allowed to read came back" before answering from its own knowledge. The door's own
+     guard caught it: world.claim, "stated a world fact with no lookup behind it".
+     THE CAUSE WAS THE BRIEF, NOT THE MODEL. 523 and 524 told it to say that sentence whenever a lookup came back empty,
+     and a brief that supplies a quotable line will be quoted. A model cannot tell "say this when the fence stops you"
+     from "say this whenever you answer from your own knowledge", so it said it every time it answered from knowledge.
+     SO THE SENTENCE IS GONE FROM EVERY BRIEF (three sites above) and the door, which is the only party that knows
+     whether a lookup was made, says it when one was. This fence is the net under that: a sentence claiming the source
+     fence, on a turn where no lookup ran, is not spoken. It is not a reading rule and not a guess at his meaning - it
+     is the door declining to repeat a claim it can check against its own record. Narrow on purpose: only source-fence
+     claims, so "I looked for that song and found nothing" on a song turn is untouched. One sentence is dropped, never
+     the answer, because mouthTextFlush hands the door one sentence at a time. */
+  const lookedForSources = (() => {
+    try { return (Date.now() - worldLookedAt < 30000) || !!worldGrounding; } catch (e) { return false; }
+  })();
+  const SOURCE_FENCE_CLAIM = /\b(?:allowed to read|permitted to read|nothing (?:that )?i (?:can|could|may) read|outside (?:that|the) list of places|not on the list of places)\b/i;
+  if (!lookedForSources && SOURCE_FENCE_CLAIM.test(out)) {
+    try {
+      logLine('mouth.lookup.stripped', 'a claim about a source fence on a turn that made no lookup, so it is not '
+        + 'spoken · ' + out.slice(0, 140), { level: 'notice', target: 'mouth' });
+    } catch (e) {}
+    return;
+  }
   if (mannerNow() === 'plain' && turnRoute === 'talk' && /\?\s*$/.test(out)) {
     mouthStrippedQuestion = true;
     try {
