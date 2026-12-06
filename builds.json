@@ -2,6 +2,21 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 543,
+   "at": "2026-12-06T23:26",
+   "file": "v543.html",
+   "title": "the country is where the device is, and the gate says why it is deaf",
+   "summary": "the member's country comes from the timezone rather than the locale, so a South African whose browser spells British is not recorded as British; and the audio gate now names the condition that drops his voice instead of returning in silence",
+   "detail": [
+    "BOSS, 6 Dec 2026 23:11: \"I can see it in the logs, but the ear went deaf.\" Two faults in one run, and the second was invisible because nothing recorded it.",
+    "FAULT ONE, HIS RECORD READ BRITISH. member.record at 23:10:40.974: GB · Africa/Johannesburg · en-GB · voice en-GB · C/mi/kg · GBP · derived from locale en-GB. His iPhone reports the locale en-GB while its timezone is Africa/Johannesburg, and 542 asked the locale first. So a South African was recorded as British, told his money was pounds and his distances miles. THE RULE 543 ENFORCES: the two answers are not the same kind of evidence. The timezone is where the device is; the locale is how he likes his words spelled. So the locale keeps the language and the voice (a man in Ballito may perfectly well prefer British English) and the country, which decides units and currency, comes from the timezone. When they disagree the disagreement is written into the source rather than resolved in silence.",
+    "FAULT TWO, THE DEAF EAR, AND WHAT IS PROVEN ABOUT IT. Between 23:10:46 and 23:11:15 there is not one reading: no ear.turn, no ear.final, no hear.probe, not even ear.noise. And the whole trace is silent about why, because every condition on the audio path returned without a word, and build 421's microphone watchdog excuses itself on its first line when the door is not listening. SO THE DEAFNESS WAS UNRECORDABLE, which is the doctrine's own rule broken: a boundary nobody records cannot be audited.",
+    "WHAT 543 DOES ABOUT IT, without guessing at a root cause it has not proved. (1) hearGate names the condition that is dropping his audio - the door is not listening, no session is up, the model socket is not open - rate limited so a quiet room cannot flood the record. (2) earFeed records the door's own sound when it has been in the air for more than three seconds, because a stuck playing() flag is exactly what a permanent deafness looks like from that side. (3) the microphone watchdog now treats a door that is up, greeting done, not typed, not recording his voiceprint and still not listening as the loudest case rather than the quietest: after six seconds it logs ear.shut and opens the ear itself.",
+    "STATED PLAINLY: the root cause of the deaf ear is NOT proved. The trace cannot carry it, because the page did not record the gate. 543 makes the next run name it, and heals the one case it can see. If the next run is deaf again it will say hear.gate or ear.shut and the fault will be a line rather than a silence.",
+    "PROVED: 15 checks through the real deriver lifted from the page. His exact browser - locale en-GB, timezone Africa/Johannesburg - now gives ZA, ZAR, km, kg, Celsius, while keeping the language and voice he set; the disagreement is written into the source; a locale that agrees is not flagged; a device in London is still GB/GBP/miles; a device in New York is still F/mi/lb/USD; with no timezone the locale still answers; with nothing at all it is metric with the source said out loud. Served page verified parsing after the push."
+   ]
+  },
+  {
    "n": 542,
    "at": "2026-12-06T23:20",
    "file": "v542.html",

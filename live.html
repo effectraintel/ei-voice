@@ -980,7 +980,7 @@ function reciteActs(list) {
    green. ROLLBACK: 501. */
 
 const BUILD = '2026-12-06T16:20';
-const BUILD_NO = 542;
+const BUILD_NO = 543;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -3476,10 +3476,23 @@ function memberDerive(hints, google) {
   const h = hints || {};
   const g = google || {};
   const tag = String(g.locale || h.locale || '').trim();
-  const place = memberPlaceFromLocale(tag) || PLACE_BY_ZONE[String(h.timezone || '')] || '';
-  const placeSource = memberPlaceFromLocale(tag)
-    ? 'derived from locale ' + tag
-    : (place ? 'derived from timezone ' + h.timezone : 'unknown');
+  /* BUILD 543. THE TIMEZONE OUTRANKS THE LOCALE FOR THE COUNTRY, AND HERE IS WHY IT HAD TO.
+     6 Dec 2026, 23:10, his own iPhone on build 542: the record read GB · Africa/Johannesburg · en-GB · C/mi/kg ·
+     GBP, and the door told him his money was pounds. His browser reports the locale en-GB while its timezone is
+     Africa/Johannesburg, and 542 asked the locale first, so a South African was recorded as British.
+     THE TWO ANSWERS ARE NOT THE SAME KIND OF EVIDENCE, and that is the whole rule: the timezone is where the
+     device actually is, and the locale is how he likes his words spelled. A man in Ballito may perfectly well
+     prefer British English, so the locale keeps the language and the voice - and the country, which decides the
+     units and the currency, is taken from the place the device reports. When they disagree the disagreement is
+     written into the source rather than hidden, because a record that resolves a conflict silently is a record
+     nobody can audit. */
+  const placeFromZone = PLACE_BY_ZONE[String(h.timezone || '')] || '';
+  const placeFromLocale = memberPlaceFromLocale(tag);
+  const place = placeFromZone || placeFromLocale || '';
+  const placeSource = placeFromZone
+    ? ('derived from timezone ' + h.timezone + (placeFromLocale && placeFromLocale !== placeFromZone
+        ? ' (the locale ' + tag + ' says ' + placeFromLocale + ', and the device is in ' + placeFromZone + ')' : ''))
+    : (placeFromLocale ? 'derived from locale ' + tag : 'unknown');
   const lang = String(tag || (h.languages && h.languages[0]) || 'en').trim();
   const primary = lang.split(/[-_]/)[0].toLowerCase();
   const voice = VOICE_FOR_LANGUAGE[lang] || VOICE_FOR_LANGUAGE[primary] || 'en-US';
@@ -18862,7 +18875,16 @@ async function openMic() {
       }
     }
 
-    if (!listening || !sessionUp || !ws || ws.readyState !== 1) return;
+    if (!listening || !sessionUp || !ws || ws.readyState !== 1) {
+      /* BUILD 543. A BOUNDARY NOBODY RECORDS CANNOT BE AUDITED.
+         6 Dec 2026, 23:10: the door opened, the greeting spoke, and then not one reading from the ear for thirty
+         seconds - no ear.turn, no hear.probe, not even ear.noise. The whole trace was silent about WHY, because
+         every one of these conditions returned without a word. So the gate now names the condition that is
+         dropping his audio. Rate limited, so a quiet room cannot flood the record. */
+      hearGate(!listening ? 'the door is not listening'
+        : (!sessionUp ? 'no session is up' : 'the model socket is not open'));
+      return;
+    }
     /* BUILD 347: his words go to the ear, not into the model that answers him. */
     if (EAR && earOn()) { earFeed(data, rms, ours); return; }
     // While we are speaking, send our own silence unless he is genuinely talking over
@@ -18955,11 +18977,29 @@ function rebuildMic() {
   });
 }
 
+let shutSince = 0;   // build 543: when the door was found up but not listening
 function micWatchTick() {
   try {
     const now = Date.now();
     /* Only judge while the door is actually listening. A warm microphone before the session answers, a typed door
        and a voiceprint recording are all legitimately silent, and judging them would cry wolf. */
+    /* BUILD 543. A SHUT EAR IS DEAFER THAN A SILENT ONE, AND NOTHING WAS WATCHING IT.
+       6 Dec 2026, 23:10: thirty seconds with no reading at all, and this watchdog said nothing because its first
+       line excuses itself when the door is not listening. So a door that is up, greeting done, not typed and not
+       recording his voiceprint, but still not listening, is now the loudest case rather than the quietest. */
+    if (sessionUp && !listening && !greeting && !typed() && !vpRecording) {
+      if (!shutSince) shutSince = now;
+      const shutFor = now - shutSince;
+      if (shutFor > 6000) {
+        logLine('ear.shut', 'the door is open and the ear was never opened with it, so it is being opened now \u00b7 '
+          + Math.round(shutFor / 1000) + 's', { level: 'warn', target: 'hear', stall_ms: shutFor });
+        shutSince = 0;
+        try { openListening(); } catch (e) {}
+      }
+      micWatchFrames = dbgFrames; micWatchAt = now;
+      return;
+    }
+    shutSince = 0;
     if (!sessionUp || !listening || vpRecording || typed()) { micWatchFrames = dbgFrames; micWatchAt = now; return; }
     if (micWatchFrames !== dbgFrames) { micWatchFrames = dbgFrames; micWatchAt = now; micWatchTries = 0; return; }
     if (!micWatchAt) { micWatchAt = now; return; }
@@ -19887,13 +19927,34 @@ function readerBegin() {
   } catch (e) {}
 }
 
+/* BUILD 543. WHY HIS AUDIO IS NOT REACHING THE EAR, SAID ONCE INSTEAD OF NEVER. */
+let hearGateAt = 0, hearGateWhy = '', oursSince = 0;
+function hearGate(why) {
+  try {
+    const now = Date.now();
+    if (why === hearGateWhy && now - hearGateAt < 5000) return;
+    hearGateAt = now; hearGateWhy = why;
+    logLine('hear.gate', 'his audio is not reaching the ear: ' + why, { level: 'warn', target: 'hear' });
+  } catch (e) {}
+}
+
 function earFeed(data, rms, ours) {
   const now = Date.now();
   /* BUILD 360. BUILD 359 IS WITHDRAWN. It made the ear deaf while the mouth was audible, and it took the mouth's own
      sound with it: at 01:24 the line printed and only a short noise came out. A fix in the audio path that silences
      the door is not a fix. The echo it was aimed at is real and is still there; it gets fixed with a test that proves
      the mouth still speaks, not by guesswork at half past one. */
-  if (ours) return;                          // the speaker is in the air: the microphone is hearing us, not him
+  if (ours) {                                // the speaker is in the air: the microphone is hearing us, not him
+    /* A line of the door's own sound is not a fault, so this is only recorded when it outlasts a sentence: a stuck
+       playing() flag is exactly what a permanent deafness looks like from here. */
+    try {
+      if (!oursSince) oursSince = now;
+      else if (now - oursSince > 3000) hearGate('the door\u2019s own sound has been in the air for '
+        + Math.round((now - oursSince) / 1000) + 's, so the ear is fed nothing');
+    } catch (e) {}
+    return;
+  }
+  oursSince = 0;
   const voiced = rms > OPEN_RMS;
   if (voiced && !earSpeech) readerBegin();
   if (voiced) { earSpeech = true; earLastVoiced = now; earVoicedFrames++; }
