@@ -2,6 +2,20 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 541,
+   "at": "2026-12-06T22:58",
+   "file": "v541.html",
+   "title": "the route decided, so the door performs it",
+   "summary": "a route that reads act . answer_world now makes the door run the lookup itself instead of handing the mouth a tool it can decline, and it speaks the line when nothing comes back",
+   "detail": [
+    "BUILD 541. THE FAULT, FROM HIS OWN RUN AT 22:28 ON 540: the route read act . answer_world for \"information about the latest song released by Taylor Swift\", and the model never called the world tool at all - no world.look, no tool.world, not even a refusal. It answered from its own knowledge and told him \"my knowledge about the world is limited to specific sources\", while the same session had searched Google twice for fishing. At 22:33:34 the same question, the same route, and this time the model called the tool and Patient Zero came back in six seconds. Nothing reset: what he felt as a reset was the voice link being renewed with fifty seconds left.",
+    "THE DOCTRINE POINT IT SETTLES: the door had decided the turn needed the world and then performed the act through the party that could say no. Readiness is not permission, and a decision the door has already made may not be outsourced. Money never had this problem because the door claims the lake intent and performs it.",
+    "THE CHANGE, ONE PLACE. When the route reads act . answer_world the door now claims the turn, silences the mouth under it, and calls handleWorldCall itself with door:true. A door call has no function call waiting, so replyToModel is silent for it and the door speaks its own line: the fact through the 532 path, the gate's own refusal when the gate refuses, the map line on a map, and \"Boss, I looked and nothing came back on that\" when the lookup returns nothing. His words are never forwarded to a model that would compose a second answer over the one the door is fetching.",
+    "ONE SEARCH PER TURN. doorWorldTurnNo stamps the turn the door ran the lookup on, so a model that also calls the tool in the same breath is answered with silence rather than a second search and a second spoken line. The in-flight stamp is set AFTER that guard, because a call that never searches must not leave the door believing a lookup is running.",
+    "PROVED: 11 checks through the real head of handleWorldCall lifted from the page (a door call reaches the search and sends nothing to the model; a model call is untouched; the duplicate is refused, told to say nothing and logged; a later turn may search again; the fallback speaks only when the lookup said nothing), plus static invariants - one toolResponse left in the whole handler, inside replyToModel, seven call sites routed through it, the guard before the gate, doorTurn skipped on a world turn, the turn claimed before the lookup fires. Served page verified parsing after the push."
+   ]
+  },
+  {
    "n": 540,
    "at": "2026-12-06T22:25",
    "file": "v540.html",

@@ -980,7 +980,7 @@ function reciteActs(list) {
    green. ROLLBACK: 501. */
 
 const BUILD = '2026-12-06T16:20';
-const BUILD_NO = 540;
+const BUILD_NO = 541;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -1054,6 +1054,11 @@ const mouthMaySound = () => !typed() && !turnBeganMuted;
 let thinkHold = false;         // output audio is held while a thinking call is outstanding
 let worldBusyUntil = 0;
 let factSpokenUntil = 0;     // build 532: the door said the world answer itself, so the model adds nothing
+/* BUILD 541. THE DOOR DOES THE LOOKUP ITSELF. doorWorldTurnNo is the turn the door ran the world lookup on, so a
+   model that also calls the tool in the same breath cannot make the search run twice; worldSaidAt is when the door
+   last spoke a world line, so a lookup that comes back with nothing is answered by the door rather than by silence. */
+let doorWorldTurnNo = 0;
+let worldSaidAt = 0;
 let worldInFlight = false;     // build 531: a lookup is being waited on right now
 let lastNoteSentAt = 0;        // build 382: when a note last left, so the silence watch cannot talk over its answer
 let forwardingNote = false;    // build 382: this note carries his own words, so it is the reply and keeps its licence
@@ -2497,7 +2502,40 @@ async function heardFlush(why) {
     }
   }
   turnBegin(acted);
-  try { doorTurn(acted); } catch (e) { try { doorHears(acted); } catch (e2) {} }
+  /* BUILD 541. THE ROUTE DECIDED, SO THE DOOR PERFORMS IT.
+     A route that reads act . answer_world is the door's own reading that this turn needs the world. Until now the
+     door then handed the mouth a tool and hoped: on 6 Dec at 22:28 the model declined and told him a limit that was
+     not in force, and at 22:33 the same question got a real answer because the model happened to call the tool.
+     Readiness is not permission, and a decision the door has already made may not be outsourced to a party that can
+     decline it. So the door runs the lookup itself, exactly as it runs a money intent, and the mouth is asked for
+     nothing. The turn is claimed before the lookup starts, so his words are never forwarded to a model that would
+     then compose a second answer over the one the door is already fetching.
+     ON A LOOKUP THAT COMES BACK EMPTY, the door says so itself: a refusal needs its second sentence, and a silence
+     where an answer belongs is the one outcome worse than a fence. */
+  const doorTakesWorld = !!worldReachAllowed;
+  if (doorTakesWorld) {
+    doorWorldTurnNo = userTurns;
+    factSpokenUntil = Date.now() + 45000;
+    try { turnClaim('the world'); } catch (e) {}
+    try { mouthLicence('the door took the world answer itself'); } catch (e) {}
+    logLine('world.door.turn', 'the route read answer_world, so the door does the lookup itself rather than handing '
+      + 'the mouth a tool it can decline \u00b7 ' + String(acted).slice(0, 90), { level: 'info', target: 'world' });
+    const saidBefore = worldSaidAt;
+    try {
+      handleWorldCall({ door: true, args: { ask: acted } }).then(function () {
+        if (worldSaidAt !== saidBefore) return;
+        try {
+          worldSaidAt = Date.now();
+          logLine('world.door.miss', 'the door looked itself and nothing came back, so it says so rather than '
+            + 'leaving the turn silent \u00b7 ' + String(acted).slice(0, 70), { level: 'warn', target: 'world' });
+          doorWorldSay('Boss, I looked and nothing came back on that.');
+        } catch (e) {}
+      }).catch(function () {});
+    } catch (e) {}
+  }
+  if (!doorTakesWorld) {
+    try { doorTurn(acted); } catch (e) { try { doorHears(acted); } catch (e2) {} }
+  }
   /* BUILD 358. THE LINE HE READS IS WHAT THE DOOR UNDERSTOOD, EVEN WHEN IT UNDERSTANDS IT A MOMENT LATE.
      19 Nov 2026, 01:06: he said "start fresh", the ear wrote "Stored fresh." at 0.669, and the door took it as a fresh
      start - correctly. But the bubble had already been painted with the raw hearing before the door resolved it, so
@@ -9000,8 +9038,56 @@ function worldSpoken(r, facts) {
   return fit(facts);
 }
 
+/* BUILD 541. A LINE THE DOOR SPEAKS ITSELF, IN HIS CHOSEN VOICE, WITH THE MODEL SILENCED UNDER IT. */
+function doorWorldSay(line) {
+  try {
+    const t = String(line || '').trim();
+    if (!t) return;
+    factSpokenUntil = Date.now() + 20000;
+    logLine('mouth.door.spoken', t.slice(0, 150) + ' \u00b7 said by the door on a turn the route sent to the world',
+      { level: 'info', target: 'mouth' });
+    sayWithVoice(t, { draw: true }).then(function () {
+      try { engineSpokeNow(); } catch (e) {}
+      try { turns.engine = null; said.engine = ''; } catch (e) {}
+    }).catch(function () { try { appendLive('engine', t); } catch (e) {} });
+  } catch (e) {}
+}
+
 async function handleWorldCall(call) {
-  worldBusyUntil = Date.now() + 45000;    // build 381: a lookup in flight is not a thinking failure
+  /* BUILD 541. THE DOOR MAY BE THE CALLER.
+     6 Dec 2026, his own run: at 22:28:11 the route read act . answer_world for "information about the latest song
+     released by Taylor Swift", and the model simply never called this tool - no world.look, no tool.world, not even
+     a refusal. It answered from its own knowledge and told him "my knowledge about the world is limited to specific
+     sources", while the same session had searched Google twice for fishing. At 22:33:34 the same question, the same
+     route, and this time the model called the tool and Patient Zero came back in six seconds.
+     SO THE ROUTE DECIDED AND THE MODEL DECLINED, and the door had no answer to that because the act was performed by
+     the party that could say no. Money never has this problem: the door claims the lake intent and performs it.
+     A door call has no function call to answer, so replyToModel is silent for it and the door speaks its own line.
+     byDoor is read from the call, never guessed, and nothing else about this handler changes. */
+  const byDoor = !!call.door;
+  const replyToModel = function (result) {
+    if (byDoor) return;   // the door made this call, so there is no function call waiting for an answer
+    try {
+      ws.send(JSON.stringify({
+        toolResponse: { functionResponses: [{ id: call.id, name: call.name, response: { result } }] },
+      }));
+    } catch (e) { /* the socket is gone; the turn will end on its own */ }
+  };
+  /* ONE SEARCH PER TURN. If the door is already looking this up, the model's own call is answered with silence
+     rather than a second lookup and a second spoken line. */
+  if (!byDoor && doorWorldTurnNo && doorWorldTurnNo === userTurns) {
+    try {
+      logLine('world.door.duplicate', 'the door is already looking this up on this turn, so the model\'s call is '
+        + 'not run \u00b7 ' + String(lastHeardText || '').slice(0, 70), { level: 'info', target: 'world' });
+    } catch (e) {}
+    replyToModel('The door is looking that up itself. Say NOTHING AT ALL.');
+    return;
+  }
+  /* A LOOKUP IN FLIGHT IS NOT A THINKING FAILURE (build 381), AND A CALL THAT NEVER SEARCHES IS NOT ONE EITHER.
+     Set after the duplicate guard on purpose: the model's second call on a turn the door already owns must not
+     leave the door believing a lookup is running, because that would hold the silence floor for a turn already
+     answered. */
+  worldBusyUntil = Date.now() + 45000;
   const args = call.args || {};
   const askedRaw = String(args.ask || lastHeardText || '').slice(0, 300).trim();
   const ask = resolveQuestion(askedRaw);
@@ -9035,11 +9121,9 @@ async function handleWorldCall(call) {
         + ' \u00b7 the search was not run \u00b7 ' + String(ask).slice(0, 60), { level: 'warn', target: 'act' });
       try { turnClaim('the world'); } catch (e) {}
       try { mouthLicence('the gate refused the world act'); } catch (e) {}
+      if (byDoor) { try { worldSaidAt = Date.now(); doorWorldSay(line); } catch (e) {} }
       try {
-        ws.send(JSON.stringify({
-          toolResponse: { functionResponses: [{ id: call.id, name: call.name,
-            response: { result: 'Say exactly this, in one line, and nothing else: "' + line + '"' } }] },
-        }));
+        replyToModel('Say exactly this, in one line, and nothing else: "' + line + '"');
       } catch (e) { /* the socket is gone; the turn will end on its own */ }
       return;
     }
@@ -9051,9 +9135,7 @@ async function handleWorldCall(call) {
       + 'and never name a source.';
     logLine('world.refused', ask + ' \u00b7 about the door, not the world', { level: 'info', target: 'world' });
     try {
-      ws.send(JSON.stringify({
-        toolResponse: { functionResponses: [{ id: call.id, name: call.name, response: { result } }] },
-      }));
+      replyToModel(result);
     } catch { /* the socket is gone; the turn will end on its own */ }
     return;
   }
@@ -9086,9 +9168,7 @@ async function handleWorldCall(call) {
       + 'title and artist he named and let him settle it.';
     logLine('world.refused', ask.slice(0, 80) + ' \u00b7 a song list while he is settling one', { level: 'warn', target: 'world' });
     try {
-      ws.send(JSON.stringify({
-        toolResponse: { functionResponses: [{ id: call.id, name: call.name, response: { result } }] },
-      }));
+      replyToModel(result);
     } catch { /* the socket is gone */ }
     return;
   }
@@ -9110,9 +9190,7 @@ async function handleWorldCall(call) {
     logLine('world.refused', 'nothing has been asked in this session yet · ' + ask.slice(0, 60),
       { level: 'warn', target: 'world' });
     try {
-      ws.send(JSON.stringify({
-        toolResponse: { functionResponses: [{ id: call.id, name: call.name, response: { result } }] },
-      }));
+      replyToModel(result);
     } catch { /* the socket is gone */ }
     return;
   }
@@ -9122,9 +9200,7 @@ async function handleWorldCall(call) {
     logLine('world.refused', ask + ' · nothing was asked (' + String(lastHeardText || '').slice(0, 60) + ')',
       { level: 'info', target: 'world' });
     try {
-      ws.send(JSON.stringify({
-        toolResponse: { functionResponses: [{ id: call.id, name: call.name, response: { result } }] },
-      }));
+      replyToModel(result);
     } catch { /* the socket is gone */ }
     return;
   }
@@ -9185,6 +9261,9 @@ async function handleWorldCall(call) {
         shelfWriteKind = 'fact';
       }
       looked = 'the world \u00b7 a map';
+      if (byDoor) {
+        try { worldSaidAt = Date.now(); doorWorldSay('The map of ' + place + ' is ready, Boss.'); } catch (e) {}
+      }
       logLine('world.map', place + ' \u00b7 ' + (quietShelf ? 'card held: a song is in the studio' : mapCard.url.slice(0, 90)),
         { level: 'info', target: 'world' });
       result = quietShelf
@@ -9208,6 +9287,7 @@ async function handleWorldCall(call) {
         if (spokenLine) {
           factSpokenUntil = Date.now() + 20000;
           factSaid = true;
+          worldSaidAt = Date.now();
           logLine('mouth.fact.spoken', spokenLine.slice(0, 150) + ' · ' + (Date.now() - t0)
             + 'ms after the note · said when the fact landed, not composed',
             { level: 'info', target: 'mouth', ms: String(Date.now() - t0) });
@@ -9296,9 +9376,7 @@ async function handleWorldCall(call) {
   turnClaim('the world');
   try { mouthLicence('the world answer was handed over'); } catch (e) {}
   try {
-    ws.send(JSON.stringify({
-      toolResponse: { functionResponses: [{ id: call.id, name: call.name, response: { result } }] },
-    }));
+    replyToModel(result);
   } catch { /* the socket is gone; the turn will end on its own */ }
 }
 
