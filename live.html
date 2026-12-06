@@ -980,7 +980,7 @@ function reciteActs(list) {
    green. ROLLBACK: 501. */
 
 const BUILD = '2026-12-06T16:20';
-const BUILD_NO = 539;
+const BUILD_NO = 540;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -6953,12 +6953,14 @@ function knowReset(why) {
   try {
     KNOW.links.length = 0;
     KNOW.session = sessionEpoch;
+    /* BUILD 540. The subjects are the same knowing, so they are emptied by the same new session. */
+    try { SUBJECTS.list.length = 0; } catch (e) {}
     logLine('know.reset', 'a new thinking session, so the knowledge starts empty \u00b7 ' + String(why || ''),
       { level: 'info', target: 'know' });
   } catch (e) {}
 }
 
-function knowCommit(q, facts, source) {
+function knowCommit(q, facts, source, thing) {
   try {
     const link = {
       id: 'K' + (KNOW.links.length + 1),
@@ -6971,8 +6973,13 @@ function knowCommit(q, facts, source) {
     if (!link.q && !link.facts.length) return null;
     KNOW.links.push(link);
     if (KNOW.links.length > 24) KNOW.links.shift();
+    /* BUILD 540. THE FACT IS HUNG ON THE THING, AND THE LINK CARRIES THE POINTER. The link stays the record of what
+       was ASKED; the subject is the record of what is now HELD, and link.subject is the audit trail between them. */
+    const heldSubject = subjectNote(thing, link);
+    if (heldSubject) link.subject = heldSubject.id;
     logLine('know.commit', link.id + ' \u00b7 ' + link.q.slice(0, 90) + ' \u00b7 ' + link.facts.length
-      + ' fact(s) \u00b7 from ' + link.source, { level: 'info', target: 'know' });
+      + ' fact(s) \u00b7 from ' + link.source + (heldSubject ? ' \u00b7 ' + heldSubject.id : ''),
+      { level: 'info', target: 'know' });
     return link;
   } catch (e) { return null; }
 }
@@ -6991,6 +6998,106 @@ function knowSupplies(input) {
     const hay = (l.q + ' ' + l.facts.join(' ')).toLowerCase();
     return hay.indexOf(need) >= 0;
   });
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+   BUILD 540 - WHAT IS HELD IS A THING, NOT A QUESTION. DOCTRINE, 6 DECEMBER 2026, 16:38 AND 21:19.
+
+   "A question is consumed; a subject survives many questions, which is exactly what a deepening needs." The knowing
+   above records what this session ASKED - a question, its facts, its source - and that record is spent by its own
+   answer. It cannot carry a follow-up: "what inspired her?" names no question, so there was nothing to bind it to,
+   and that is how the door came to answer a Taylor Swift follow-up with a sentence about his own site.
+
+   So a subject is the THING the session has come to know: a stable id, a kind, and attributes hung on it, each
+   carrying where it came from and when it was read. Asking twice about the same thing extends ONE subject rather
+   than opening a second, and a referring word resolves to the subject id - a POINTER, never a copy - so the audit
+   can read back what was attached to what.
+
+   IT IS NOT A SECOND MEMORY. It lives here, in the same knowing, emptied by the same new session, because two
+   stores can disagree and the doctrine forbids the disagreement.
+
+   AN HONEST LIMIT, WRITTEN IN RATHER THAN HIDDEN. The rail names a place, because it resolves the place itself, so
+   a map subject takes that name. For a general fact the rail returns no name for the thing, so the subject is held
+   UNNAMED - label, attributes, source and time, nameFrom 'none' - rather than a name invented out of his sentence.
+   Naming the thing from his own words is the next cut, and this register is what it will write into.
+   --------------------------------------------------------------------------------------------------------------- */
+const SUBJECTS = { list: [] };
+const SUBJECT_CAP = 24;
+const SUBJECT_ATTR_CAP = 12;
+
+function subjectKey(s) {
+  return String(s || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function subjectById(id) {
+  const want = String(id || '');
+  if (!want) return null;
+  for (let i = 0; i < SUBJECTS.list.length; i++) if (SUBJECTS.list[i].id === want) return SUBJECTS.list[i];
+  return null;
+}
+
+function subjectNote(thing, link) {
+  try {
+    const t = thing || {};
+    const name = String(t.name || '').slice(0, 120);
+    const label = String((link && link.q) || t.label || '').slice(0, 300);
+    const key = subjectKey(name) || ('ask:' + subjectKey(label));
+    if (!key || key === 'ask:') return null;
+    let sub = null;
+    for (let i = 0; i < SUBJECTS.list.length; i++) {
+      if (SUBJECTS.list[i].key === key) { sub = SUBJECTS.list[i]; break; }
+    }
+    if (!sub) {
+      sub = {
+        id: 'S' + (SUBJECTS.list.length + 1),
+        key: key,
+        kind: String(t.kind || 'thing'),
+        name: name,
+        nameFrom: name ? 'rail' : 'none',
+        label: label,
+        attributes: [],
+        first_at: Date.now(),
+        last_at: 0,
+        reads: 0,
+      };
+      SUBJECTS.list.push(sub);
+      if (SUBJECTS.list.length > SUBJECT_CAP) SUBJECTS.list.shift();
+      logLine('subject.new', sub.id + ' \u00b7 ' + sub.kind + ' \u00b7 ' + (sub.name || '(unnamed)')
+        + ' \u00b7 label: ' + label.slice(0, 90), { level: 'info', target: 'know' });
+    }
+    const facts = ((link && link.facts) || []).filter(Boolean).slice(0, 6);
+    const source = String((link && link.source) || '');
+    const now = Date.now();
+    for (let i = 0; i < facts.length; i++) {
+      sub.attributes.push({ field: 'fact', value: String(facts[i]).slice(0, 400), source: source, read_at: now });
+    }
+    if (sub.attributes.length > SUBJECT_ATTR_CAP) {
+      sub.attributes.splice(0, sub.attributes.length - SUBJECT_ATTR_CAP);
+    }
+    sub.reads += 1;
+    sub.last_at = now;
+    logLine('subject.held', sub.id + ' \u00b7 ' + sub.attributes.length + ' attribute(s) \u00b7 read '
+      + sub.reads + ' time(s) \u00b7 from ' + source, { level: 'info', target: 'know' });
+    return sub;
+  } catch (e) { return null; }
+}
+
+/* What a referring word is attached to: the name when the rail gave one, and the facts already held, so a follow-up
+   carries the SUBJECT rather than only the question that opened it. Nothing here is invented - every word is a
+   name the rail returned or a fact this session recorded. */
+function subjectPhrase(sub) {
+  if (!sub) return '';
+  const vals = [];
+  const attrs = sub.attributes || [];
+  for (let i = Math.max(0, attrs.length - 2); i < attrs.length; i++) {
+    const v = String((attrs[i] && attrs[i].value) || '').trim();
+    if (v) vals.push(v);
+  }
+  const head = String(sub.name || '');
+  if (head && vals.length) return head + ' - ' + vals.join(' ');
+  if (head) return head;
+  if (vals.length) return vals.join(' ');
+  return String(sub.label || '');
 }
 
 /* The contract each act declares. An act that is not here cannot be judged, so it is never allowed. */
@@ -7098,12 +7205,25 @@ function actGate(act, extra) {
 /* RECALL then CONTEXTUALISE. "That one", "that part", "what about that" are resolved against what this session
    already asked, so the world is never asked his raw words with the context left behind. A question that stands on
    its own is left exactly as he said it. */
-const REFERRING = /\b(?:that one|that part|this one|about that|of that|in that|those|them|the same|that|it|there)\b/i;
+/* BUILD 540. HER, SHE, HIM, HIS AND THEIRS ARE REFERRING WORDS TOO. The list stopped at "that" and "it", so the
+   sentence that actually failed - "What inspired that song?" / "how did she..." - was left standing on its own. This
+   is the same lexical class the list already held, not a rule about what the words mean. */
+const REFERRING = /\b(?:that one|that part|this one|about that|of that|in that|those|them|the same|that|it|there|her|she|him|his|its|they|their|this|these)\b/i;
+
 function resolveQuestion(words) {
   const w = String(words || '').trim();
   const last = knowLatest();
   if (!w || !last) return w;
   if (!REFERRING.test(w)) return w;
+  /* A POINTER, NEVER A COPY. The subject id is what the referring word attaches to, and the binding is written down
+     so an audit can see what was attached to what. */
+  const sub = last.subject ? subjectById(last.subject) : null;
+  if (sub) {
+    logLine('subject.bind', '"' + w.slice(0, 70) + '" attached to ' + sub.id + ' \u00b7 '
+      + (sub.name || '(unnamed, labelled by the question)') + ' \u00b7 ' + sub.attributes.length
+      + ' attribute(s) held', { level: 'info', target: 'know' });
+    return w + ' (in the session so far: ' + subjectPhrase(sub) + ')';
+  }
   return w + ' (in the session so far: ' + last.q + ')';
 }
 
@@ -9056,7 +9176,8 @@ async function handleWorldCall(call) {
       };
       /* BUILD 331. A MAP IS A KNOWING BEFORE IT IS A CARD: the place, and the rail that resolved it. */
       commitKnowing('world', 'a map of ' + place, 'the world \u00b7 ' + String(r.engine || 'the map rail'));
-      knowCommit(ask, ['a map of ' + place], 'the world \u00b7 ' + String(r.engine || 'the map rail'));
+      knowCommit(ask, ['a map of ' + place], 'the world \u00b7 ' + String(r.engine || 'the map rail'),
+        { name: place, kind: 'place' });
       if (!quietShelf && mayAct('world', 'keeping the map')) {
         shelfAdd(mapCard);
         keepFound(mapCard);
