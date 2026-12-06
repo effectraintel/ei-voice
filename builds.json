@@ -2,6 +2,21 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 545,
+   "at": "2026-12-06T23:55",
+   "file": "v545.html",
+   "title": "one short breath, and the rest on screen",
+   "summary": "a spoken world fact is capped to one short breath at a sentence end instead of running to three hundred characters, so the door stops occupying the air and going deaf while it does",
+   "detail": [
+    "BOSS, 6 Dec 2026 23:23: \"Ok it is working now, but now I'm arguing about why it gave me the weather in Ballito and now it can't see it and it is also confused about it... I'm laughing and everyone is confused about the weather in Ballito.\" THE WEATHER WAS NOT THE FAULT. His 23:17 run on 543 had no weather question in it at all.",
+    "WHAT ACTUALLY HAPPENED, in order. 23:17:26 he asked \"What country am I in?\" The route read answer_world, so the door sent a question about himself to the world, and at 23:17:32.298 Wikipedia answered: \"What Am I Doing Here\" is a song written and recorded by Canadian country rock group Blue Rodeo... 296 characters about a 1991 single. The cap was 300, so the door SPOKE ALL OF IT - 320 characters, about twenty seconds - to a man asking where he lives. That is fault one, and build 544 already cures it: the record holds the country, so the world is never asked.",
+    "FAULT TWO IS WHY HE FELT DEAF AND CONFUSED, and it is the one this build fixes. While the door monologued for twenty seconds the echo gate fed the ear NOTHING - hear.gate logged the door's own sound in the air from 3s to 21s - so every word he said over it was suppressed. The four hearings that followed (23:17:59, 23:18:03, 23:18:51, 23:18:55) came back empty and were held with ear.empty.held, \"nothing was heard while the door was still answering\". So he argued with a door that could not hear him, and every attempt to correct it was discarded. From his side that is exactly \"it can't see it and it is also confused\".",
+    "THE RULE, his own from the manner work: THE VOICE GIVES ONE SHORT BREATH AND THE REST GOES ON SCREEN. A spoken fact is now cut at 140 characters, stopping at a sentence end when one falls inside the breath and at a word boundary otherwise; the full fact stays on the record and on the card beneath the line. mouth.fact.trimmed records both lengths, so a trimmed line is a line in the trace rather than a silent shortening. A door that speaks for twenty seconds is not answering, it is occupying the air, and the cost is not just his patience - it is his voice, because the ear is closed against the door's own sound for as long as it talks.",
+    "PROVED: 9 checks through the real worldSpoken lifted from the page. The exact Blue Rodeo fact now says 96 characters and stops at its own full stop, and does not recite the album, the writers or the year; a real Ballito weather line passes whole and untouched; a short fact is untouched; a run-on with no full stop stops at a word boundary and keeps whole words; the no-spoken-sentence fallback is capped too; and the trim is written to the record with both lengths.",
+    "STILL OPEN, stated rather than hidden: he cannot talk over the door while it speaks, because build 361 suppresses his voice under the door's own sound to stop it answering itself. The cap makes that window short instead of twenty seconds, but the window is still there and it is the next real question about the ear."
+   ]
+  },
+  {
    "n": 544,
    "at": "2026-12-06T23:42",
    "file": "v544.html",
