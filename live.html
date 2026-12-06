@@ -980,7 +980,7 @@ function reciteActs(list) {
    green. ROLLBACK: 501. */
 
 const BUILD = '2026-12-06T16:20';
-const BUILD_NO = 541;
+const BUILD_NO = 542;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -3352,6 +3352,270 @@ function licenceDestinationAllows(url) {
    523 and 524 both failed the same way: the fence was tightened and a clause elsewhere still described the old
    world, so the door refused what the fence now allowed. The clause is generated here, so the day a grant is added
    or lapses the mouth's instructions change with it and cannot contradict the fence. */
+/* BUILD 542. THE MEMBER IS SUBJECT ZERO.
+   Boss, 6 Dec 2026 23:04: "When I open the door, it should already know my who I am... my preferences,
+   language, country of residence etc... This will be established for every user on registration... So we can
+   assume we have that and any other information we can get as part of the signup... So we actually have a
+   strategic advantage already, we are just not using it."
+   HE WAS RIGHT AND IT WAS WORSE THAN UNUSED: IT WAS UNCOLLECTED. Registration is one field, an email address,
+   and the open pack carried no country, language, timezone or units at all. So on 6 Dec at 22:51 the door spoke
+   "a high of 79 degrees Fahrenheit" to a man in Ballito, and he had to correct it in words before it converted.
+   WHAT A STANDARD GOOGLE SIGNUP GIVES, and what the browser gives for free before anyone signs in at all:
+     from the Google account  email, email_verified, name, given_name, family_name, picture, locale, sub
+     from the browser         timeZone, locale, languages, hourCycle, and the region inside the locale tag
+   The region inside the locale tag is the country, and the country decides the units: Fahrenheit for the
+   handful of places that use it, Celsius for everyone else, miles where miles are used. No question is asked,
+   nothing is guessed about the person, and every attribute carries where it came from and when it was read -
+   the same shape as the subject register in 540, because the member is simply its first subject.
+   ONE DERIVER, NOT TWO. This is the only place a timezone becomes a country or a country becomes a unit. The
+   backend stores and merges; it never derives. A field named on one side of a seam and not the other fails
+   silently, and this codebase has paid for that lesson more than once. */
+const MEMBER_FN = 'https://base44.app/api/apps/6a9992461f0a08877ba0f3a1/functions/memberResolve';
+const MEMBER_KEY_LOCAL = 'ei-member';
+let MEMBER = null;
+
+/* THE PLACES THAT DO NOT USE CELSIUS, MILES OR KILOGRAMS. Named rather than counted, because a list that is
+   inferred is a list that is wrong quietly. */
+const FAHRENHEIT_PLACES = ['US', 'LR', 'MM', 'BS', 'BZ', 'KY', 'PW'];
+const MILES_PLACES = ['US', 'GB', 'LR', 'MM'];
+const POUND_PLACES = ['US', 'LR', 'MM'];
+
+/* THE CURRENCY IS THE COUNTRY'S, and the country is already known, so this is a lookup and not a guess.
+   A country not on this list gets no currency rather than a wrong one, which is the honest failure. */
+const CURRENCY_BY_PLACE = {
+  ZA: 'ZAR', US: 'USD', GB: 'GBP', AU: 'AUD', NZ: 'NZD', CA: 'CAD', IN: 'INR', NG: 'NGN', KE: 'KES',
+  GH: 'GHS', EG: 'EGP', MA: 'MAD', BW: 'BWP', NA: 'NAD', MZ: 'MZN', ZM: 'ZMW', MU: 'MUR', ZW: 'ZWL',
+  AE: 'AED', SA: 'SAR', QA: 'QAR', KW: 'KWD', OM: 'OMR', BH: 'BHD', JO: 'JOD', LB: 'LBP', IL: 'ILS',
+  TR: 'TRY', RU: 'RUB', CH: 'CHF', SE: 'SEK', NO: 'NOK', DK: 'DKK', PL: 'PLN', CZ: 'CZK', HU: 'HUF',
+  BR: 'BRL', AR: 'ARS', CL: 'CLP', CO: 'COP', PE: 'PEN', MX: 'MXN', JP: 'JPY', CN: 'CNY', KR: 'KRW',
+  SG: 'SGD', HK: 'HKD', MY: 'MYR', TH: 'THB', ID: 'IDR', PH: 'PHP', VN: 'VND', PK: 'PKR', BD: 'BDT',
+  LK: 'LKR', IE: 'EUR', DE: 'EUR', FR: 'EUR', ES: 'EUR', IT: 'EUR', NL: 'EUR', BE: 'EUR', AT: 'EUR',
+  PT: 'EUR', FI: 'EUR', GR: 'EUR', SK: 'EUR', SI: 'EUR', LT: 'EUR', LV: 'EUR', EE: 'EUR', LU: 'EUR',
+  MT: 'EUR', CY: 'EUR', HR: 'EUR',
+};
+
+/* THE VOICE HAS ITS OWN LIST OF LANGUAGES, and it is shorter than the world's. South African English is
+   closest to British, so en-ZA pins en-GB rather than en-US. An unsupported language falls back to en-US,
+   which is what the door already spoke, so a missing mapping can only ever be the old behaviour. */
+const VOICE_FOR_LANGUAGE = {
+  'en-US': 'en-US', 'en-CA': 'en-US', 'en-GB': 'en-GB', 'en-ZA': 'en-GB', 'en-IE': 'en-GB',
+  'en-AU': 'en-GB', 'en-NZ': 'en-GB', 'en-IN': 'en-IN',
+  de: 'de-DE', fr: 'fr-FR', es: 'es-ES', it: 'it-IT', pt: 'pt-BR', nl: 'nl-NL', ja: 'ja-JP', ko: 'ko-KR',
+  hi: 'hi-IN', ar: 'ar-XA', ru: 'ru-RU', tr: 'tr-TR', pl: 'pl-PL', th: 'th-TH', vi: 'vi-VN', id: 'id-ID',
+  ms: 'ms-MY', zh: 'cmn-CN',
+};
+
+/* THE COUNTRY INSIDE A LOCALE TAG. en-ZA is South Africa, de-AT is Austria. When the tag carries no region the
+   timezone is asked next, and only then is the answer nothing. */
+function memberPlaceFromLocale(tag) {
+  try {
+    const t = String(tag || '');
+    if (!t) return '';
+    /* THE REGION THE TAG ACTUALLY CARRIES, NEVER THE ONE THE LANGUAGE IMPLIES.
+       Intl.Locale('en').maximize().region returns 'US', which is a guess about where English is spoken rather
+       than evidence about where this member is. The doctrine is explicit that a likely country is not a
+       verified one, so maximize() is not used here: a tag with no region falls through to the timezone, which
+       is a fact the browser actually reports. Proved by the harness - 'en' with no region was reading as US. */
+    const loc = new Intl.Locale(t);
+    const r = String(loc.region || '').toUpperCase();
+    return /^[A-Z]{2}$/.test(r) ? r : '';
+  } catch (e) { return ''; }
+}
+/* A SHORT TIMEZONE BRIDGE, ONLY FOR THE TAGS THAT CARRY NO REGION. It is deliberately small: the browser's
+   locale almost always names its region, so this is the fallback and not the road. */
+const PLACE_BY_ZONE = {
+  'Africa/Johannesburg': 'ZA', 'Africa/Lagos': 'NG', 'Africa/Nairobi': 'KE', 'Africa/Cairo': 'EG',
+  'Africa/Accra': 'GH', 'Africa/Casablanca': 'MA', 'Africa/Gaborone': 'BW', 'Africa/Windhoek': 'NA',
+  'Africa/Maputo': 'MZ', 'Africa/Lusaka': 'ZM', 'Africa/Harare': 'ZW', 'Africa/Maseru': 'LS',
+  'Africa/Mbabane': 'SZ', 'Europe/London': 'GB', 'Europe/Dublin': 'IE', 'Europe/Berlin': 'DE',
+  'Europe/Paris': 'FR', 'Europe/Madrid': 'ES', 'Europe/Rome': 'IT', 'Europe/Amsterdam': 'NL',
+  'Europe/Lisbon': 'PT', 'Europe/Stockholm': 'SE', 'Europe/Oslo': 'NO', 'Europe/Copenhagen': 'DK',
+  'Europe/Warsaw': 'PL', 'Europe/Zurich': 'CH', 'Europe/Istanbul': 'TR', 'Europe/Moscow': 'RU',
+  'America/New_York': 'US', 'America/Chicago': 'US', 'America/Denver': 'US', 'America/Los_Angeles': 'US',
+  'America/Phoenix': 'US', 'America/Anchorage': 'US', 'Pacific/Honolulu': 'US', 'America/Toronto': 'CA',
+  'America/Vancouver': 'CA', 'America/Sao_Paulo': 'BR', 'America/Argentina/Buenos_Aires': 'AR',
+  'America/Mexico_City': 'MX', 'Asia/Dubai': 'AE', 'Asia/Riyadh': 'SA', 'Asia/Kolkata': 'IN',
+  'Asia/Karachi': 'PK', 'Asia/Dhaka': 'BD', 'Asia/Colombo': 'LK', 'Asia/Singapore': 'SG',
+  'Asia/Hong_Kong': 'HK', 'Asia/Kuala_Lumpur': 'MY', 'Asia/Bangkok': 'TH', 'Asia/Jakarta': 'ID',
+  'Asia/Manila': 'PH', 'Asia/Ho_Chi_Minh': 'VN', 'Asia/Tokyo': 'JP', 'Asia/Shanghai': 'CN',
+  'Asia/Seoul': 'KR', 'Australia/Sydney': 'AU', 'Australia/Melbourne': 'AU', 'Pacific/Auckland': 'NZ',
+};
+
+/* THE DEVICE'S OWN NAME FOR THIS BROWSER, MINTED ONCE AND KEPT. It is not an identity and it is never shown as
+   one: it is the handle the member's record hangs on until a Google sign-in supplies an address, which then
+   takes over because an email is a real identity and a device id is only a place. */
+function memberLocalKey() {
+  try {
+    let k = localStorage.getItem('ei-member-key');
+    if (!k) {
+      k = 'dev_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+      localStorage.setItem('ei-member-key', k);
+    }
+    return k;
+  } catch (e) { return ''; }
+}
+
+/* THE BROWSER'S OWN ANSWERS, READ WITHOUT ASKING HIM ANYTHING. */
+function memberHints() {
+  const h = { timezone: '', locale: '', languages: [], hourCycle: '', dateFormat: '', dayPeriod: '' };
+  try { h.timezone = String(Intl.DateTimeFormat().resolvedOptions().timeZone || ''); } catch (e) {}
+  try { h.locale = String(Intl.DateTimeFormat().resolvedOptions().locale || ''); } catch (e) {}
+  try { h.hourCycle = String(Intl.DateTimeFormat().resolvedOptions().hourCycle || ''); } catch (e) {}
+  try { h.languages = (navigator.languages || [navigator.language]).filter(Boolean).map(String); } catch (e) {}
+  try {
+    h.dateFormat = new Intl.DateTimeFormat(h.locale || undefined, { year: 'numeric', month: '2-digit', day: '2-digit' })
+      .format(new Date(2000, 10, 22)).replace(/\u200e|\u200f/g, '');
+  } catch (e) {}
+  return h;
+}
+
+/* THE RECORD ITSELF. Every attribute carries its value, where it came from and when it was read, because a
+   derived fact with no provenance is exactly what the doctrine forbids the door from asserting. */
+function memberDerive(hints, google) {
+  const at = new Date().toISOString();
+  const h = hints || {};
+  const g = google || {};
+  const tag = String(g.locale || h.locale || '').trim();
+  const place = memberPlaceFromLocale(tag) || PLACE_BY_ZONE[String(h.timezone || '')] || '';
+  const placeSource = memberPlaceFromLocale(tag)
+    ? 'derived from locale ' + tag
+    : (place ? 'derived from timezone ' + h.timezone : 'unknown');
+  const lang = String(tag || (h.languages && h.languages[0]) || 'en').trim();
+  const primary = lang.split(/[-_]/)[0].toLowerCase();
+  const voice = VOICE_FOR_LANGUAGE[lang] || VOICE_FOR_LANGUAGE[primary] || 'en-US';
+  const temp = FAHRENHEIT_PLACES.indexOf(place) >= 0 ? 'F' : 'C';
+  const dist = MILES_PLACES.indexOf(place) >= 0 ? 'mi' : 'km';
+  const wt = POUND_PLACES.indexOf(place) >= 0 ? 'lb' : 'kg';
+  const cur = CURRENCY_BY_PLACE[place] || '';
+  const hourCycle = h.hourCycle || (/^US|^CA|^PH|^AU$/.test(place) ? 'h12' : 'h23');
+  const full = String(g.name || '').trim()
+    || [g.given_name, g.family_name].filter(Boolean).join(' ').trim();
+  const src = g && (g.sub || g.email) ? 'google' : 'derived at first open';
+  return {
+    /* THE KEY IS WHO THIS RECORD BELONGS TO. A Google sign-in gives an email and that is the best key there is.
+       Until sign-in lands there is no email, so the browser is asked for a name once and keeps it: the record
+       then survives a reload on this device, and it migrates to the email the day the member signs in with
+       Google, because the email wins the moment it exists. */
+    key: String(g.email || (MEMBER && MEMBER.key) || memberLocalKey() || '').trim().toLowerCase(),
+    email: g.email || '', email_verified: !!g.email_verified, email_source: g.email ? src : '',
+    google_sub: g.sub || '', google_source: g.sub ? 'google' : '',
+    name_given: g.given_name || '', name_family: g.family_name || '', name_full: full,
+    name_source: full ? src : '',
+    picture: g.picture || '', picture_source: g.picture ? 'google' : '',
+    country: place, country_source: placeSource,
+    timezone: String(h.timezone || ''), timezone_source: h.timezone ? 'browser at first open' : '',
+    locale: tag, locale_source: tag ? 'browser at first open' : '',
+    language: lang, languages: (h.languages || []).join(','),
+    voice: voice, voice_source: 'derived from language ' + lang,
+    units_temperature: temp, units_distance: dist, units_weight: wt,
+    units_source: place ? 'derived from country ' + place : 'nothing derived, so metric is assumed',
+    currency: cur, currency_source: cur ? 'derived from country ' + place : '',
+    hour_cycle: hourCycle, date_format: h.dateFormat || '',
+    manner: (function () { try { return localStorage.getItem(MANNER_KEY) === 'warm' ? 'warm' : 'plain'; } catch (e) { return 'plain'; } })(),
+    manner_source: 'default, set by the member',
+    source: src, confirmed_at: null, last_seen_at: at,
+    read_at: at,
+    record: {},
+  };
+}
+
+/* ONE ATTRIBUTE, WITH THE MEMBER'S OWN WORD OUTRANKING THE DERIVATION. The backend already merged this way;
+   this is the same rule held locally so the door behaves identically when the store cannot be reached. */
+function memberAttr(name) {
+  try { return MEMBER ? (MEMBER[name] === undefined ? '' : MEMBER[name]) : ''; } catch (e) { return ''; }
+}
+
+/* THE RECORD IS LOADED BEFORE THE VOICE OPENS, and a failure to load is not a failure to open. The derivation
+   is already good on its own, so a door with no store is a door that still knows the country and the units. */
+async function memberLoad(google) {
+  let derived = null;
+  try { derived = memberDerive(memberHints(), google || null); } catch (e) { derived = null; }
+  if (!derived) return null;
+  MEMBER = derived;
+  try { if (derived.voice) LANG = derived.voice; } catch (e) {}
+  try {
+    logLine('member.record', 'the member is held before the voice opens \u00b7 '
+      + (derived.country || 'no country') + ' \u00b7 ' + (derived.timezone || 'no timezone') + ' \u00b7 '
+      + (derived.language || 'no language') + ' \u00b7 voice ' + derived.voice + ' \u00b7 '
+      + derived.units_temperature + '/' + derived.units_distance + '/' + derived.units_weight + ' \u00b7 '
+      + (derived.currency || 'no currency') + ' \u00b7 manner ' + derived.manner + ' \u00b7 '
+      + derived.country_source,
+      { level: 'info', target: 'member' });
+  } catch (e) {}
+  /* THE STORE IS ASKED, AND IT IS ALLOWED TO BE SLOW WITHOUT HOLDING THE DOOR. Two and a half seconds, then the
+     derivation stands and the store is caught up on the next open. */
+  try {
+    const p = fetch(MEMBER_FN, {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ record: derived }),
+    }).then(function (r) { return r.json(); }).then(function (d) {
+      if (d && d.ok && d.record) {
+        MEMBER = d.record;
+        try { if (MEMBER.voice) LANG = MEMBER.voice; } catch (e) {}
+        try {
+          logLine('member.stored', (d.first_time ? 'first time: the record was made' : 'the record was already kept')
+            + ' \u00b7 ' + (MEMBER.country || '?') + ' \u00b7 manner ' + MEMBER.manner
+            + ' \u00b7 source ' + (MEMBER.source || '?'), { level: 'info', target: 'member' });
+        } catch (e) {}
+      } else if (d && d.why) {
+        try { logLine('member.store.failed', String(d.why).slice(0, 160), { level: 'warn', target: 'member' }); } catch (e) {}
+      }
+      return MEMBER;
+    }).catch(function () { return MEMBER; });
+    await Promise.race([p, new Promise(function (res) { setTimeout(res, 2500); })]);
+  } catch (e) {}
+  return MEMBER;
+}
+
+/* THE DOOR SPEAKS IN THE MEMBER'S UNITS, WHOEVER THE ENGINE WAS.
+   6 Dec 2026, 22:51: Google Search answered "a high of 79 degrees Fahrenheit" and the door said it to a man in
+   Ballito, who then had to explain where he lives. The unit is the door's to decide, because the door is the
+   party asserting the fact. The conversion happens on the way out, once, where every world line passes. */
+function memberInUnits(text) {
+  let t = String(text || '');
+  if (!t) return t;
+  const wantF = memberAttr('units_temperature') === 'F';
+  const wantMi = memberAttr('units_distance') === 'mi';
+  try {
+    if (!wantF) {
+      /* Fahrenheit to Celsius, rounded to the whole degree, which is how a forecast is spoken. */
+      t = t.replace(/(-?\d+(?:\.\d+)?)\s*(?:\u00b0|degrees?\s*)?\s*F(?:ahrenheit)?\b/gi, function (m, n) {
+        const c = (parseFloat(n) - 32) * 5 / 9;
+        return Math.round(c) + ' degrees Celsius';
+      });
+    } else {
+      t = t.replace(/(-?\d+(?:\.\d+)?)\s*(?:\u00b0|degrees?\s*)?\s*C(?:elsius)?\b/gi, function (m, n) {
+        const f = parseFloat(n) * 9 / 5 + 32;
+        return Math.round(f) + ' degrees Fahrenheit';
+      });
+    }
+    if (!wantMi) {
+      t = t.replace(/(\d+(?:\.\d+)?)\s*mph\b/gi, function (m, n) { return Math.round(parseFloat(n) * 1.609344) + ' km/h'; });
+    } else {
+      t = t.replace(/(\d+(?:\.\d+)?)\s*km\/h\b/gi, function (m, n) { return Math.round(parseFloat(n) / 1.609344) + ' mph'; });
+    }
+  } catch (e) { return String(text || ''); }
+  return t;
+}
+
+/* WHAT THE MOUTH IS TOLD ABOUT THE MEMBER, IN ONE SHORT CLAUSE. The units are already converted before a line
+   is spoken, so this is for the sentences the model composes itself, which are the ones a conversion cannot reach. */
+function memberClause() {
+  try {
+    if (!MEMBER) return '';
+    const bits = [];
+    if (MEMBER.country) bits.push('he is in ' + MEMBER.country);
+    if (MEMBER.timezone) bits.push('his timezone is ' + MEMBER.timezone);
+    bits.push('temperatures are ' + (MEMBER.units_temperature === 'F' ? 'Fahrenheit' : 'Celsius')
+      + ' and distances are ' + (MEMBER.units_distance === 'mi' ? 'miles' : 'kilometres'));
+    if (MEMBER.currency) bits.push('his money is ' + MEMBER.currency);
+    if (MEMBER.name_full) bits.push('his name is ' + MEMBER.name_full);
+    return '\n\nTHE MEMBER, ALREADY HELD BEFORE YOU SPOKE \u2014 ' + bits.join(', ') + '. These were not asked of '
+      + 'him and you never ask for them again. Speak in his units and his timezone, and never convert into '
+      + 'another country\'s.\n';
+  } catch (e) { return ''; }
+}
+
 function licenceWorldClause() {
   const list = licenceGrantList();
   if (!list.length) {
@@ -3949,9 +4213,10 @@ const bars = [...document.querySelectorAll('#bars i')];
 const stored = localStorage.getItem('ei-live-voice');
 let ws = null, voice = VOICES.includes(stored) ? stored : 'Kore';
 // The door's spoken language. Pinned at session setup so the mouth cannot drift to whatever it hears.
-// Kore with en-US is the voice the owner knows; a second language becomes a deliberate option here,
-// tested before it is offered, never a side effect of a sentence.
-const LANG = 'en-US';
+// BUILD 542. IT IS THE MEMBER'S NOW, NOT THE PAGE'S. It was a constant 'en-US' for every member on earth,
+// which is a South African being read to in American English. memberLoad sets it from the member record
+// before the setup frame is built, and 'en-US' survives only as the fallback when the record says nothing.
+let LANG = 'en-US';
 let connecting = false;   // a door is being opened and has not answered yet
 let openStartedAt = 0;     // build 303: when this open began, so a hung one can be forgotten
 let doorGen = 0;          // bumped by anything that cancels an opening in flight
@@ -4160,7 +4425,17 @@ const MANNERS = '\n\nTwo rules about the working, added 8 November after he hear
    brief is built. PLAIN is the default because that is what he asked for. The clause is written as HIS setting rather
    than as the model's preference, because a model told "be brief" still reads warmth as its own job. */
 const MANNER_KEY = 'ei.door.manner';
-function mannerNow() { try { return localStorage.getItem(MANNER_KEY) === 'warm' ? 'warm' : 'plain'; } catch (e) { return 'plain'; } }
+function mannerNow() {
+  /* BUILD 542. THE CHIP ON THIS DEVICE FIRST, THEN THE MEMBER'S OWN RECORD, THEN PLAIN. A member who set warm
+     on his phone should not be answered plainly on his laptop because that browser has no chip yet. */
+  try {
+    const local = localStorage.getItem(MANNER_KEY);
+    if (local === 'warm') return 'warm';
+    if (local === 'plain') return 'plain';
+  } catch (e) {}
+  try { if (MEMBER && MEMBER.manner === 'warm') return 'warm'; } catch (e) {}
+  return 'plain';
+}
 function mannerClause() {
   if (mannerNow() === 'warm') {
     return '\n\nMANNER \u2014 WARM, which is his setting and not yours to change: you may be warm, and you may ask '
@@ -5852,6 +6127,10 @@ async function openDoor() {
        fetched per search, because the fence is consulted on every query and a network call in that path would make the
        licence slow enough to argue with. Eight seconds, then the door opens WITHOUT it, which means every search is
        refused - the safe direction, and it says so in the trace rather than looking like a door with nothing to say. */
+    /* BUILD 542. THE MEMBER IS ASKED FOR AT THE SAME MOMENT AS THE PACK, so the door knows who it is speaking
+       to before the setup frame is built and before a single word of the brief is written. It never blocks the
+       open: memberLoad resolves itself in 2.5s at the outside and the derivation stands if the store is slow. */
+    const nowMember = memberLoad(null);
     const nowLicence = Promise.race([
       fetchT('licence.json', { cache: 'no-store' }, 8000).then((r) => r.json()).catch(() => null),
       new Promise((res) => setTimeout(() => res(null), 8000)),
@@ -5905,7 +6184,7 @@ async function openDoor() {
     // server-side, handed to the voice before the socket opens. If it cannot be had,
     // say so rather than letting the model guess at the clock.
     let brief = BRIEF + SONG_SCRIPT + MANNERS + mannerClause() + GUESS_BRIEF + sittingHandover();
-    const [np, nl] = await Promise.all([nowPack, nowLicence]);
+    const [np, nl] = await Promise.all([nowPack, nowLicence, nowMember]);
     if (nl && Array.isArray(nl.words) && nl.words.length) {
       LICENCE_RECORD = nl;
       logLine('licence.record', 'the whitelist is ' + nl.words.length + ' words from ' + (nl.source || '?')
@@ -5922,8 +6201,8 @@ async function openDoor() {
     }
     /* BUILD 496. The pack is also the licence's vocabulary, so it is kept where the fence can read it. */
     if (np && np.text) { packText = String(np.text); }
-    if (np && np.text) brief = BRIEF + LICENCE_CLAUSE + licenceWorldClause() + '\n\n' + np.text + MANNERS + mannerClause();
-    else brief = BRIEF + LICENCE_CLAUSE + licenceWorldClause() + '\n\n(The clock is unavailable on this door right now. If asked the time or the date, say you cannot see it.)' + MANNERS + mannerClause();
+    if (np && np.text) brief = BRIEF + LICENCE_CLAUSE + licenceWorldClause() + memberClause() + '\n\n' + np.text + MANNERS + mannerClause();
+    else brief = BRIEF + LICENCE_CLAUSE + licenceWorldClause() + memberClause() + '\n\n(The clock is unavailable on this door right now. If asked the time or the date, say you cannot see it.)' + MANNERS + mannerClause();
 
     stage('opening the voice');
     await micWarm;
@@ -9034,8 +9313,11 @@ function worldSpoken(r, facts) {
     return (at > 120 ? cut.slice(0, at) : cut).trim();
   };
   const clean = fit((r && r.spoken) || '');
-  if (clean) return clean;
-  return fit(facts);
+  /* BUILD 542. THE UNIT IS THE DOOR'S TO DECIDE. A fact read from an engine that speaks Fahrenheit is still
+     true, and it is still wrong to say to a man in Ballito. The conversion happens here, once, on the way out,
+     which is the only place every world line passes. */
+  if (clean) return memberInUnits(clean);
+  return memberInUnits(fit(facts));
 }
 
 /* BUILD 541. A LINE THE DOOR SPEAKS ITSELF, IN HIS CHOSEN VOICE, WITH THE MODEL SILENCED UNDER IT. */
