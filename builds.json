@@ -2,6 +2,21 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 544,
+   "at": "2026-12-06T23:42",
+   "file": "v544.html",
+   "title": "the record answers before the world is asked",
+   "summary": "a question about the member is answered from the member record instead of being sent to Google, which guessed the United States; and the new audio gate stops shouting once per second",
+   "detail": [
+    "BOSS, 6 Dec 2026 23:17: \"I'm in and the ear and voice thinks I'm in the US.\" THE RECORD WAS RIGHT. His 23:16 run on 543 read member.record ZA · Africa/Johannesburg · en-GB · voice en-GB · C/km/kg · ZAR · derived from timezone Africa/Johannesburg (the locale en-GB says GB, and the device is in ZA). The ear heard him cleanly (ear.final at 0.817, vp.score 0.953 band his), and the voice was en-GB. So the US came from somewhere else entirely.",
+    "WHERE IT CAME FROM, exactly: at 23:16:18 he asked \"Cool, man. Can you tell me the country that I'm in?\" The route read answer_world, so the door sent that question to Google Search, and at 23:16:23.187 world.look returned \"You are in the United States, but I cannot find information about what happened right now on December 6, 2026.\" The door spoke it. So the door asked a stranger where its own member lives, one minute after correctly recording that he was in South Africa.",
+    "THE ANCHOR RULE APPLIED. A fact about the member, authored by his own device at door open, is ground. A stranger's guess about which country \"you\" are in is not, and it does not outrank the device. The record is now asked BEFORE the world, and when the record answers the world is never reached: member.answered is logged, the turn is claimed, and the door says its own line with the ground attached - \"You are in South Africa. I know that from the timezone this device reports, Africa/Johannesburg, read when the door opened, so I did not have to ask anyone.\"",
+    "NOT A PHRASE RULE. The vocabulary is the record's own field names (name, country, timezone, language, currency, units), so it grows only when the record grows and it can never claim a question the record cannot answer; an empty record answers nothing. The other half of the test is grammatical: the question must use MY or I as subject or possessive, never a bare ME, because \"tell me about the currency of Japan\" carries an indirect object and the first cut answered it with his own rands. And a held word qualified by another place is not about him - \"the currency of Japan\", \"the time in London\" are left to the world.",
+    "ALSO FIXED, MY OWN FAULT FROM 543: hearGate compared the whole sentence, and the sentence carried the seconds, so it could not rate-limit anything and wrote seven lines in seven seconds during his 23:16 run. The key is stable now, six seconds, and the gate is one line per condition rather than a drumbeat.",
+    "PROVED: 21 checks through the real predicate lifted from the page. His exact sentence is answered South Africa with the timezone named as its ground and no question mark; where am I, which country am I in, what country do I live in and am I based in South Africa all answer; language, timezone, currency, units and name all answer from the record; and the weather in the US, the distance to Durban, the time in London, the president of the United States, a restaurant in Ballito, a date in history and the currency of Japan are all left to the world. An empty record answers nothing."
+   ]
+  },
+  {
    "n": 543,
    "at": "2026-12-06T23:26",
    "file": "v543.html",

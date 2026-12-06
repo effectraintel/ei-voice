@@ -980,7 +980,7 @@ function reciteActs(list) {
    green. ROLLBACK: 501. */
 
 const BUILD = '2026-12-06T16:20';
-const BUILD_NO = 543;
+const BUILD_NO = 544;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -2512,7 +2512,20 @@ async function heardFlush(why) {
      then compose a second answer over the one the door is already fetching.
      ON A LOOKUP THAT COMES BACK EMPTY, the door says so itself: a refusal needs its second sentence, and a silence
      where an answer belongs is the one outcome worse than a fence. */
-  const doorTakesWorld = !!worldReachAllowed;
+  /* BUILD 544. THE RECORD IS ASKED BEFORE THE WORLD, AND WHEN IT ANSWERS THE WORLD IS NEVER REACHED. */
+  const memberSaid = memberAnswers(acted);
+  if (memberSaid) {
+    doorWorldTurnNo = userTurns;
+    factSpokenUntil = Date.now() + 45000;
+    try { turnClaim('the member'); } catch (e) {}
+    try { mouthLicence('the member record answered this, so the world was not asked'); } catch (e) {}
+    try {
+      logLine('member.answered', 'the record already held it, so no lookup was made \u00b7 ' + memberSaid.slice(0, 150),
+        { level: 'notice', target: 'member' });
+    } catch (e) {}
+    try { doorWorldSay(memberSaid); } catch (e) {}
+  }
+  const doorTakesWorld = !!worldReachAllowed && !memberSaid;
   if (doorTakesWorld) {
     doorWorldTurnNo = userTurns;
     factSpokenUntil = Date.now() + 45000;
@@ -2533,7 +2546,7 @@ async function heardFlush(why) {
       }).catch(function () {});
     } catch (e) {}
   }
-  if (!doorTakesWorld) {
+  if (!doorTakesWorld && !memberSaid) {
     try { doorTurn(acted); } catch (e) { try { doorHears(acted); } catch (e2) {} }
   }
   /* BUILD 358. THE LINE HE READS IS WHAT THE DOOR UNDERSTOOD, EVEN WHEN IT UNDERSTANDS IT A MOMENT LATE.
@@ -3609,6 +3622,86 @@ function memberInUnits(text) {
     }
   } catch (e) { return String(text || ''); }
   return t;
+}
+
+/* BUILD 544. THE DOOR ASKS THE WORLD SOMETHING IT ALREADY HOLDS, AND THE WORLD GUESSES.
+   6 Dec 2026, 23:16:18, his own run on 543. He asked "can you tell me the country that I'm in?" The member record had
+   ALREADY read ZA · Africa/Johannesburg, derived from the timezone this device reports and loaded before the voice
+   opened. The route read answer_world, so the door sent the question to Google Search, and Google answered "You are in
+   the United States". The door spoke that to a man in Ballito one minute after correctly recording that he was in
+   South Africa, and he had to tell me: "the ear and voice thinks I'm in the US."
+   THE ANCHOR RULE, APPLIED. A fact about the member, authored by his own device at door open, is ground. A stranger's
+   guess about which country "you" are in is not ground, and it does not outrank the device. So the record is asked
+   BEFORE the world, and when the record answers, the world is never reached.
+   NOT A PHRASE RULE. The vocabulary below is the record's OWN FIELD NAMES, so it grows only when the record grows and
+   it can never claim a question the record cannot answer. The other half of the test is the person: the question must
+   be asked in the first person, because "what is the weather in the US" names the same word and is not about him. */
+const MEMBER_ASKS = {
+  name:     ['name', 'who i am', 'call me'],
+  country:  ['country', 'where i am', 'where am i', 'where i live', 'located', 'based'],
+  timezone: ['time zone', 'timezone', 'clock', 'what time', 'local time'],
+  language: ['language', 'speak'],
+  currency: ['currency', 'money', 'rand', 'dollar'],
+  units:    ['celsius', 'fahrenheit', 'metric', 'imperial', 'kilometres', 'kilometers', 'miles', 'kilograms', 'pounds'],
+};
+
+/* THE COUNTRY'S OWN NAME, FROM THE PLATFORM, SO THERE IS NO TABLE TO KEEP WRONG. */
+function memberPlaceName(code) {
+  try {
+    const dn = new Intl.DisplayNames([memberAttr('language') || 'en'], { type: 'region' });
+    return dn.of(String(code || '')) || String(code || '');
+  } catch (e) { return String(code || ''); }
+}
+
+/* THE LINE THE DOOR SAYS ITSELF, IN ITS OWN VOICE, WITH THE SOURCE ATTACHED. */
+function memberAnswerLine(what) {
+  const place = memberPlaceName(memberAttr('country'));
+  const tz = memberAttr('timezone');
+  const src = memberAttr('country_source');
+  if (what === 'name') return 'You are ' + memberAttr('name_full') + '.';
+  if (what === 'country') {
+    return 'You are in ' + place + '. I know that from the timezone this device reports, ' + tz
+      + ', read when the door opened, so I did not have to ask anyone.';
+  }
+  if (what === 'timezone') return 'Your timezone is ' + tz + ', from this device, read when the door opened.';
+  if (what === 'language') return 'You speak ' + memberAttr('language') + ', which is what this browser reports.';
+  if (what === 'currency') return 'Your money is ' + memberAttr('currency') + ', from ' + place + '.';
+  if (what === 'units') {
+    return 'You read ' + (memberAttr('units_temperature') === 'F' ? 'Fahrenheit' : 'Celsius') + ' and '
+      + (memberAttr('units_distance') === 'mi' ? 'miles' : 'kilometres') + ', from ' + place + '.';
+  }
+  return '';
+}
+
+function memberAnswers(q) {
+  try {
+    if (!MEMBER) return '';
+    /* Apostrophes become spaces, so "I'm" is read as the first person it is. */
+    const t = ' ' + String(q || '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim() + ' ';
+    if (!/\b(i|my|mine|myself)\b/.test(t)) return '';
+    /* "MY" AND "I", NEVER A BARE "ME": "tell me about the currency of Japan" carries an indirect object and is not a
+       question about him, and the first cut answered it with his own rands. */
+    const mine = memberPlaceName(memberAttr('country')).toLowerCase().split(' ');
+    for (const k of ['name', 'country', 'timezone', 'language', 'currency', 'units']) {
+      const words = MEMBER_ASKS[k];
+      let named = false;
+      for (const w of words) {
+        const at = t.indexOf(' ' + w + ' ');
+        if (at < 0) continue;
+        /* A HELD WORD QUALIFIED BY ANOTHER PLACE IS NOT ABOUT HIM: "the currency of Japan", "the time in London". */
+        const after = t.slice(at + w.length + 2).trim().split(' ').slice(0, 2);
+        if ((after[0] === 'of' || after[0] === 'in') && mine.indexOf(after[1] || '') < 0) continue;
+        named = true; break;
+      }
+      if (!named) continue;
+      const value = k === 'units' ? (memberAttr('units_temperature') + memberAttr('units_distance'))
+        : (k === 'name' ? memberAttr('name_full') : memberAttr(k));
+      if (!value) continue;                       // the record does not hold it, so the record does not answer
+      const line = memberAnswerLine(k);
+      if (line) return line;
+    }
+    return '';
+  } catch (e) { return ''; }
 }
 
 /* WHAT THE MOUTH IS TOLD ABOUT THE MEMBER, IN ONE SHORT CLAUSE. The units are already converted before a line
@@ -18881,7 +18974,8 @@ async function openMic() {
          seconds - no ear.turn, no hear.probe, not even ear.noise. The whole trace was silent about WHY, because
          every one of these conditions returned without a word. So the gate now names the condition that is
          dropping his audio. Rate limited, so a quiet room cannot flood the record. */
-      hearGate(!listening ? 'the door is not listening'
+      hearGate(!listening ? 'not-listening' : (!sessionUp ? 'no-session' : 'socket-down'),
+        !listening ? 'the door is not listening'
         : (!sessionUp ? 'no session is up' : 'the model socket is not open'));
       return;
     }
@@ -19929,11 +20023,13 @@ function readerBegin() {
 
 /* BUILD 543. WHY HIS AUDIO IS NOT REACHING THE EAR, SAID ONCE INSTEAD OF NEVER. */
 let hearGateAt = 0, hearGateWhy = '', oursSince = 0;
-function hearGate(why) {
+/* BUILD 544. A LIMITER THAT COMPARED THE SENTENCE COULD NOT LIMIT ANYTHING: the message carried the seconds, so it
+   changed every second and the gate wrote seven lines in seven seconds on his 23:16 run. The key is stable now. */
+function hearGate(key, why) {
   try {
     const now = Date.now();
-    if (why === hearGateWhy && now - hearGateAt < 5000) return;
-    hearGateAt = now; hearGateWhy = why;
+    if (key === hearGateWhy && now - hearGateAt < 6000) return;
+    hearGateAt = now; hearGateWhy = key;
     logLine('hear.gate', 'his audio is not reaching the ear: ' + why, { level: 'warn', target: 'hear' });
   } catch (e) {}
 }
@@ -19949,7 +20045,7 @@ function earFeed(data, rms, ours) {
        playing() flag is exactly what a permanent deafness looks like from here. */
     try {
       if (!oursSince) oursSince = now;
-      else if (now - oursSince > 3000) hearGate('the door\u2019s own sound has been in the air for '
+      else if (now - oursSince > 3000) hearGate('own-sound', 'the door\u2019s own sound has been in the air for '
         + Math.round((now - oursSince) / 1000) + 's, so the ear is fed nothing');
     } catch (e) {}
     return;
