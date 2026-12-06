@@ -2,6 +2,23 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 542,
+   "at": "2026-12-06T23:20",
+   "file": "v542.html",
+   "title": "the member is subject zero",
+   "summary": "the door opens already knowing the member: country, timezone, language, voice, units, currency and manner, each attribute carrying its source and read time, derived from a Google profile when there is one and from the browser otherwise",
+   "detail": [
+    "BOSS, 6 Dec 2026 23:04: \"When I open the door, it should already know my who I am... my preferences, language, country of residence etc... This will be established for every user on registration... So we can assume we have that and any other information we can get as part of the signup... So we actually have a strategic advantage already, we are just not using it.\"",
+    "IT WAS WORSE THAN UNUSED, IT WAS UNCOLLECTED. l0Signup is \"one field, an email address, no password and no card\", and doorNowPack carried no country, language, timezone or units at all. So on 6 Dec at 22:51 the door spoke \"a high of 79 degrees Fahrenheit\" to a man in Ballito, and he had to explain where he lives before it converted. The only party that knew was the Superagent, which the door cannot read.",
+    "WHAT IS HELD, and every attribute carries its value, where it came from and when it was read - the subject register of 540 applied to the member himself: from the Google account email, email_verified, name, given_name, family_name, picture, locale, sub; from the browser timeZone, locale, languages, hourCycle and the region inside the locale tag. The region is the country, the country is the units: Celsius everywhere except the seven places that use Fahrenheit, miles only where miles are used, and the currency of the country.",
+    "ONE DERIVER, NOT TWO. memberDerive in the page is the only place a timezone becomes a country or a country becomes a unit; the new backend function memberResolve stores, merges and returns and never derives, because a field named on one side of a seam and not the other fails silently. The member's own word outranks a derivation forever: any attribute whose source names the member is kept, everything else refreshes, so a member who moves country gets kilometres without being asked again.",
+    "THE THREE CONSUMERS THAT BIT ON 6 DECEMBER. Units: memberInUnits converts Fahrenheit to Celsius and mph to km/h on the way out, once, inside worldSpoken, so the engine's unit never reaches his ear. Language: LANG was a constant 'en-US' for every member on earth and is now set from the record before the setup frame is built, en-ZA pinning en-GB. Manner: mannerNow reads the chip, then the member's record, then plain, so a member who chose warm on his phone is not answered plainly on his laptop.",
+    "A LIKELY COUNTRY IS NOT A VERIFIED ONE. Intl.Locale('en').maximize().region returns 'US', so the first cut read a regionless locale as America. maximize() is not used: a tag with no region falls through to the timezone, which the browser actually reports, and only then to nothing, which is metric with the source said out loud.",
+    "IDENTITY UNTIL GOOGLE SIGN-IN LANDS: the key is the email when there is one, else a device id minted once and kept in the browser, so the record survives a reload today and migrates to the email the day the member signs in.",
+    "PROVED: 25 checks through the real functions lifted from the page - a South African signup gets ZA/en-ZA/en-GB/C/km/kg/ZAR/h23 with its source named; a Google profile carries name, verified address and picture; the US gets F/mi/lb/USD/h12; Britain is Celsius but miles; a regionless locale finds the country from the timezone; nothing known means metric with an honest source; 79 degrees Fahrenheit becomes 26 degrees Celsius and no Fahrenheit survives; an already-Celsius line is untouched; mph becomes km/h and back for a US member. Plus the backend proved both ways against the live function: the first write stored, and a member who moved to the US had country, units and currency refresh while the manner he set himself was kept."
+   ]
+  },
+  {
    "n": 541,
    "at": "2026-12-06T22:58",
    "file": "v541.html",
