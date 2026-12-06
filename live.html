@@ -979,8 +979,8 @@ function reciteActs(list) {
    20 assertions in test-mouth-502.mjs executing the real cut test and the real clause; 73 in test-whitelist-500.mjs still
    green. ROLLBACK: 501. */
 
-const BUILD = '2026-12-06T11:05';
-const BUILD_NO = 535;
+const BUILD = '2026-12-06T15:12';
+const BUILD_NO = 536;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -7536,10 +7536,42 @@ function readRoute(text, opts) {
   const FILLER_LEAD = /^\s*(?:(?:so|ok|okay|well|right|and|but|now|then|hey|um+|uh+|hmm+|yes|yeah|yep|no|nope|alright|all right|listen|look|actually|please|sorry|oh|ah)\b[\s,.\-:;!]*)+/i;
   const bare = raw.replace(FILLER_LEAD, '');
   const INTERROG = /^\s*(?:how|what|where|when|why|who|whose|which|is|are|was|were|do|does|did|have|has|should)\b/i;
+  /* BUILD 536. AN ACT IS BOUND TO ITS OWN CLAUSE.
+     6 Dec 2026, 12:53, his words: "Wow. I think that would be pretty amazing to actually go and watch. Can you
+     tell me how to get to the All Souls Anglican church?" The obtain verb "get" sits inside the SECOND sentence,
+     which is a question, and the title test read "get to the All Souls Anglican" as a song title, so the rail
+     claimed the turn and the mouth asked "What song would you like to share?". 228's worldQuestion guard could
+     not see it: all four of its patterns test the START of the breath, or want "tell me how" to follow
+     punctuation, and here "tell me" follows "Can you".
+     The doctrine is Boss's own: a breath that holds two questions resolves each in its own place, and an act is
+     bound to its antecedent. So the question is read on the CLAUSE that carries the act, not on the breath. That
+     keeps "share Blinding Lights. Can you?" working, because the act sits in the declarative clause. */
+  const actClause = (at) => {
+    if (typeof at !== 'number' || at < 0) return '';
+    const b = Math.max(raw.lastIndexOf('. ', at), raw.lastIndexOf('? ', at),
+      raw.lastIndexOf('! ', at), raw.lastIndexOf('; ', at));
+    const start = b < 0 ? 0 : b + 2;
+    const ends = [raw.indexOf('. ', at), raw.indexOf('? ', at), raw.indexOf('! ', at), raw.indexOf('; ', at)]
+      .filter((i) => i >= 0).sort((x, y) => x - y);
+    const end = ends.length ? ends[0] + 1 : raw.length;
+    return raw.slice(start, end);
+  };
+  const clauseIsQuestion = (at) => {
+    const c = actClause(at);
+    if (!c) return false;
+    const cb = c.replace(FILLER_LEAD, '');
+    if (INTERROG.test(cb)) return true;
+    /* "can you play ..." is a request, never a question (228). */
+    if (/^\s*(?:can|could|would|will)\b/i.test(cb)) {
+      return !/^\s*(?:can|could|would|will)\s+you\s+(?:play|put|share|send|make|find|get|give)\b/i.test(cb);
+    }
+    return /(?:^|[,;:.?!]\s*)(?:tell me|show me|explain|ask)\s+(?:how|what|where|when|why|who|which)\b/i.test(cb);
+  };
   const worldQuestion = INTERROG.test(bare)
     || (/^\s*(?:can|could|would|will)\b/i.test(bare) && !/^\s*(?:can|could|would|will)\s+you\b/i.test(bare))
     || /(?:^|[,;:.?!]\s*)(?:tell me|show me|explain|ask)\s+(?:how|what|where|when|why|who|which)\b/i.test(bare)
-    || /[,;]\s*(?:how|what|where|when|why|who|which)\s+(?:can|could|do|does|did|should|would|is|are|was|were)\b/i.test(bare);
+    || /[,;]\s*(?:how|what|where|when|why|who|which)\s+(?:can|could|do|does|did|should|would|is|are|was|were)\b/i.test(bare)
+    || clauseIsQuestion(first && first.at);
 
   /* An act aimed at nothing is not a song act. The object may be a song word anywhere, or a pronoun
      standing in for one just after the verb ("make a new ONE"). Without either, the sentence is about
@@ -7841,6 +7873,24 @@ function songRouteGate(heard) {
     const namesStore = STORE_NAME.test(t);
     const namesTitle = read.titled || read.namedTitle;
     if (namesStore || namesTitle) {
+      /* BUILD 536. THE RAIL MAY NOT ACT ON A VERB ITS OWN CONTRACT DOES NOT HAVE.
+         6 Dec 2026, 12:53:51. shadowRouteNote recorded the disagreement in the same hundred milliseconds -
+         agree false, "unshaped: no verb from the vocabulary" - and nothing listened, because the shadow is
+         report-only. So the gate claimed a directions question as a song share on a capitalised word alone.
+         The asymmetry 398 taught still holds and is not touched: when the solver names MAKE and the reader finds
+         nothing, the making must open anyway, because a second opinion may not veto into silence. This is the
+         other direction, and there the cost is not silence: refusing a share claim lets the correct route answer
+         the turn. So when the contract finds no verb at all, the rail may claim only on a real title marker - a
+         quote, a "by <Artist>", or the stores named. A capitalised word after "get" is not one. */
+      const strongTitle = /["\u201c\u2018][^"\u201d\u2019]{2,}["\u201d\u2019]/.test(raw)
+        || /\bby\s+[A-Z]/.test(raw) || namesStore;
+      const contract = (() => { try { return shadowPick(raw); } catch (e) { return { pick: '' }; } })();
+      if (!contract.pick && !strongTitle) {
+        logLine('song.route.refused', 'the contract found no verb in these words and the only title evidence was a '
+          + 'capitalised word, so the door does not claim this turn as a song · ' + String(raw).slice(0, 90),
+          { level: 'warn', target: 'music' });
+        return;
+      }
       songRoute = { pick: 'share', at: Date.now() };
       /* Build 211: when he names the song in the same breath as the ask, there is nothing left to ask
          him. The route used to settle here and then hand the turn to a mouth with no title armed, so
