@@ -980,7 +980,7 @@ function reciteActs(list) {
    green. ROLLBACK: 501. */
 
 const BUILD = '2026-12-06T16:20';
-const BUILD_NO = 547;
+const BUILD_NO = 548;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -3742,7 +3742,7 @@ function memberInUnits(text) {
    be asked in the first person, because "what is the weather in the US" names the same word and is not about him. */
 const MEMBER_ASKS = {
   name:     ['name', 'who i am', 'call me'],
-  country:  ['country', 'where i am', 'where am i', 'where i live', 'located', 'based'],
+  country:  ['country', 'where i am', 'where am i', 'where i live', 'where do i live', 'where i stay', 'located', 'based'],
   timezone: ['time zone', 'timezone', 'clock', 'what time', 'local time'],
   language: ['language', 'speak'],
   currency: ['currency', 'money', 'rand', 'dollar'],
@@ -3777,12 +3777,53 @@ function memberAnswerLine(what) {
   return '';
 }
 
+/* BUILD 548. THE MEMBER ANSWER BINDS TO THE ASK, NOT TO ANY WORD THAT HAPPENS TO BE IN THE BREATH.
+   Boss, 6 Dec 2026 23:45: "Now I'm stack at the door entrance and only get back I'm in south africa or stuck on the
+   first question... It is quick though." THE TRACE SAYS EXACTLY WHAT HE MEANT. At 21:44:29 he said: "Okay, now that
+   you know which country I am in, can you tell me the weather in Ballito?" At 21:44:31.259 the door logged
+   member.answered and spoke "You are in South Africa. I sensed that at the door..." - and the weather question was
+   never looked up. He had already been told the country once at 21:43:11 for the same reason, and the two turns
+   after that are him saying "if you give me a chance to talk".
+   WHY 544 DID NOT HOLD: it tested the WHOLE BREATH for a pronoun and a field word. His sentence carries both ("which
+   country I am in"), but that clause is a PREMISE - "now that you know X" - and the thing he actually asked for is
+   the clause after the comma. So a clause that merely REFERS to a field was read as a question ABOUT the field, the
+   turn was claimed, and the real question died with it.
+   THE READING, and it is structural rather than a phrase list: a breath is made of clauses, and the ask is the LAST
+   clause that carries an interrogative or a request. Only that clause may be about the member. A field named in an
+   earlier clause is being referred to, not asked about. This is Boss's own rule from his standing instructions -
+   when a sentence holds two questions, resolve each in order and bind each to its antecedent - and it converges the
+   answer instead of letting the first thing recognised steal the turn. */
+/* AN ASK IS A CLAUSE THAT OPENS BY ASKING. The interrogative must stand in the asking position - at the front of
+   the clause, after a greeting word - or the clause must carry a request frame. A clause that merely CONTAINS an
+   interrogative word is describing something: "you know which country I am in" has "which" in it and asks nothing.
+   This is why the test is anchored and not a search. */
+const MEMBER_ASK_LEAD = /^\s*(?:(?:and|but|so|okay|ok|now|well|then|hey|boss|please|also|um+|uh+|right|alright|so)\s+)*(?:what|which|where|when|who|whose|how|why|is|are|was|were|do|does|did|can|could|will|would|should|shall|may|might|am)\b/;
+const MEMBER_REQUEST = /\b(?:tell|show|give|remind|confirm)\s+(?:me|us)\b|\blet me know\b|\bi (?:want|need) to know\b/;
+function memberClauses(t) {
+  return String(t || '').split(/[,;:]+|\s+(?:and|but|so|then)\s+/).map(function (x) { return x.trim(); }).filter(Boolean);
+}
+function memberIsAsk(c) { return MEMBER_ASK_LEAD.test(c) || MEMBER_REQUEST.test(c); }
+function memberAskClause(t) {
+  const raw = String(t || '');
+  const cs = memberClauses(raw);
+  let last = '';
+  for (const c of cs) { if (memberIsAsk(c)) last = c; }
+  if (!last && /\?\s*$/.test(raw)) last = cs[cs.length - 1] || '';
+  return last;
+}
+
 function memberAnswers(q) {
   try {
     if (!MEMBER) return '';
     /* Apostrophes become spaces, so "I'm" is read as the first person it is. */
     const t = ' ' + String(q || '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim() + ' ';
     if (!/\b(i|my|mine|myself)\b/.test(t)) return '';
+    /* ONLY THE ASK MAY BE ABOUT HIM. The breath is read into clauses and the ask is the last one that asks
+       anything; a clause before it is a premise, and a premise that names his country is not a question about it. */
+    const ask = ' ' + memberAskClause(String(q || '').toLowerCase())
+      .replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim() + ' ';
+    if (ask.trim().length < 2) return '';
+    if (!/\b(i|my|mine|myself)\b/.test(ask)) return '';
     /* "MY" AND "I", NEVER A BARE "ME": "tell me about the currency of Japan" carries an indirect object and is not a
        question about him, and the first cut answered it with his own rands. */
     const mine = memberPlaceName(memberAttr('country')).toLowerCase().split(' ');
@@ -3790,10 +3831,10 @@ function memberAnswers(q) {
       const words = MEMBER_ASKS[k];
       let named = false;
       for (const w of words) {
-        const at = t.indexOf(' ' + w + ' ');
+        const at = ask.indexOf(' ' + w + ' ');
         if (at < 0) continue;
         /* A HELD WORD QUALIFIED BY ANOTHER PLACE IS NOT ABOUT HIM: "the currency of Japan", "the time in London". */
-        const after = t.slice(at + w.length + 2).trim().split(' ').slice(0, 2);
+        const after = ask.slice(at + w.length + 2).trim().split(' ').slice(0, 2);
         if ((after[0] === 'of' || after[0] === 'in') && mine.indexOf(after[1] || '') < 0) continue;
         named = true; break;
       }
@@ -14062,6 +14103,17 @@ function doorClaimIn(sentence) {
   return null;
 }
 
+/* A SENTENCE THAT MANAGES THE CONVERSATION RATHER THAN ANSWERING HIM. Functional, not topical: it offers the next
+   subject, invites him to speak, or narrates the door. Kept beside the fence that reads it so there is one home. */
+const PLAIN_TALK_OFFER = /^\s*(?:(?:i'?m|i am|we'?re|we are)\s+)?(?:here to help|happy to help|glad to help|at your service|listening(?: now)?|here now)\b|^\s*(?:we|i)\s+(?:can|could|may)\s+(?:talk about|look at|discuss|go over|explore|move on to|help with|look into)\b|^\s*(?:please\s+)?(?:tell|let)\s+me\s+know\b|^\s*(?:please\s+)?tell me what\b|^\s*(?:so\s+)?(?:what|anything)\s+(?:would you like|else)\b|^\s*feel free\b|^\s*(?:just\s+)?(?:say|ask)\s+(?:the word|away|whenever)\b/i;
+function plainTalkOffer(sentence) {
+  try {
+    const one = String(sentence || '').replace(/\s+/g, ' ').trim();
+    if (!one) return false;
+    return PLAIN_TALK_OFFER.test(one);
+  } catch (e) { return false; }
+}
+
 function mouthTextFlush(all) {
   let out = '';
   if (all) { out = mouthTextBuf; mouthTextBuf = ''; }
@@ -14113,6 +14165,23 @@ function mouthTextFlush(all) {
     try {
       logLine(claimSaid.claim.log, 'nothing in the record stands behind this claim, so it is not spoken · '
         + claimSaid.claim.name + ' · ' + out.slice(0, 140), { level: 'notice', target: claimSaid.claim.target });
+    } catch (e) {}
+    return;
+  }
+  /* BUILD 548. THE DOOR OFFERS NOTHING ON A PLAIN TALK TURN, AND IT DOES NOT NARRATE ITSELF.
+     The same run, turn after turn: "I'm here to help with anything on your site." / "We can look at your ventures
+     or music." / "We can talk about your work or your music." / "Please tell me what you would like to say." / "I am
+     listening now, Boss." None of those answers him. Each one offers the next subject, invites him to speak, or
+     describes the door's own state, which is exactly what the plain manner forbids: answer only what he said, no
+     question to keep the conversation going, no offers, no enthusiasm. 528's fence caught a sentence whose whole job
+     was a question; these are statements, so they walked straight past it. The fence now asks the same functional
+     question of a statement: is this sentence answering him, or is it managing the conversation? Scoped exactly as
+     528 is - plain manner on a conversation turn only - so a making turn, a journey turn and every dictated line are
+     untouched, because the song flow asks him for subject, feel and words by design. */
+  if (mannerNow() === 'plain' && turnRoute === 'talk' && plainTalkOffer(out)) {
+    try {
+      logLine('mouth.offer.stripped', 'the manner is plain on a conversation turn, so an offer is not spoken: '
+        + out.slice(0, 140), { level: 'notice', target: 'mouth' });
     } catch (e) {}
     return;
   }
