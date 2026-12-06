@@ -979,8 +979,8 @@ function reciteActs(list) {
    20 assertions in test-mouth-502.mjs executing the real cut test and the real clause; 73 in test-whitelist-500.mjs still
    green. ROLLBACK: 501. */
 
-const BUILD = '2026-12-06T10:35';
-const BUILD_NO = 533;
+const BUILD = '2026-12-06T10:52';
+const BUILD_NO = 534;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -19854,8 +19854,27 @@ function amnesiaLine() {
 
 function releaseHoldIfExpired() {
   if (!(hiddenHold && hiddenHoldUntil && Date.now() > hiddenHoldUntil)) return;
-    if (lockInFlight) {
+    /* BUILD 534. A HOLD MAY NOT CUT THE DOOR'S OWN VOICE.
+       6 Dec 2026, 08:29:19-08:29:26, Boss's fishing turn: the fact was 220 characters, the door started
+       saying it at 08:29:19.054, and at 08:29:26.552 releaseHoldIfExpired ran, found heldFrames > 0, called
+       barge() and cut the sentence seven and a half seconds into about ten. He heard it as "it cuts me off as
+       soon as the shelf notification appears", because the card lands when the fact lands and the cut follows.
+       A hold exists to stop the MOUTH saying something the door has not agreed to; it was never meant to stop
+       the door itself mid-sentence. 292 already learned half of this ("a hold is not a timer") and extended for
+       a rail answer. The door speaking its own line is the same case, so it extends here too, bounded by the
+       speaking ceiling so a stuck flag cannot wedge the hold for ever. */
+    const speakingNow = (() => {
+      try { return !!speaking && (Date.now() - (speakingAt || 0)) < MOUTH_SPEAKING_CEILING_MS; } catch (e) { return false; }
+    })();
+    if (lockInFlight || speakingNow) {
       hiddenHoldUntil = Date.now() + 6000;
+      if (speakingNow) {
+        try {
+          logLine('mouth.hold.extended', 'the door is still saying its own line, so the hold is extended rather than '
+            + 'cutting it · ' + Math.round((Date.now() - (speakingAt || Date.now())) / 1000) + 's into it',
+            { level: 'info', target: 'mouth' });
+        } catch (e) {}
+      }
     } else {
       hiddenHold = false; hiddenHoldUntil = 0;
       /* BUILD 292. AND A SENTENCE THAT WAS SUPPRESSED IS NOT RESUMED HALFWAY.
