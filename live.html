@@ -980,7 +980,7 @@ function reciteActs(list) {
    green. ROLLBACK: 501. */
 
 const BUILD = '2026-12-06T16:20';
-const BUILD_NO = 548;
+const BUILD_NO = 549;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -3746,7 +3746,7 @@ const MEMBER_ASKS = {
   timezone: ['time zone', 'timezone', 'clock', 'what time', 'local time'],
   language: ['language', 'speak'],
   currency: ['currency', 'money', 'rand', 'dollar'],
-  units:    ['celsius', 'fahrenheit', 'metric', 'imperial', 'kilometres', 'kilometers', 'miles', 'kilograms', 'pounds'],
+  units:    ['units', 'measurement', 'measurements', 'celsius', 'fahrenheit', 'metric', 'imperial', 'kilometres', 'kilometers', 'miles', 'kilograms', 'pounds'],
 };
 
 /* THE COUNTRY'S OWN NAME, FROM THE PLATFORM, SO THERE IS NO TABLE TO KEEP WRONG. */
@@ -3798,11 +3798,40 @@ function memberAnswerLine(what) {
    interrogative word is describing something: "you know which country I am in" has "which" in it and asks nothing.
    This is why the test is anchored and not a search. */
 const MEMBER_ASK_LEAD = /^\s*(?:(?:and|but|so|okay|ok|now|well|then|hey|boss|please|also|um+|uh+|right|alright|so)\s+)*(?:what|which|where|when|who|whose|how|why|is|are|was|were|do|does|did|can|could|will|would|should|shall|may|might|am)\b/;
-const MEMBER_REQUEST = /\b(?:tell|show|give|remind|confirm)\s+(?:me|us)\b|\blet me know\b|\bi (?:want|need) to know\b/;
+/* BUILD 549. A CORRECTION IS AN ASK FOR THE FIELD IT NAMES.
+   Boss, 6 Dec 2026 23:50: "I lost perception and understanding, but did get back my country and currency... but only
+   first time and then things spiralled." THE SPIRAL, from his own run on 548: at 21:48:21 the record answered the
+   currency correctly ("Your money is ZAR, from South Africa"). Then at 21:48:35 he corrected it - "Yes, I wasn't
+   asking about the currency. I was asking about the country, um, I am currently in." - and the door sent that to
+   GOOGLE, which returned "I cannot find information about your current location or what happened there this week."
+   The same thing at 21:49:03, and at 21:49:28 Google answered a question about his own country with a news item
+   about two South Africans abducted in an attack. He asked the door where he was four times and was told four times
+   that it could not find out.
+   WHY 548 STANDING DOWN WAS RIGHT AND NOT ENOUGH: his correction names no question mark and opens with "I", so no
+   clause read as an ask, the member answer stood down, and NOTHING else claimed it as a member question - so it fell
+   through to answer_world. Standing down correctly is only half a rule; the other half is that a correction must
+   still be READ.
+   THE DOCTRINE THIS IS: a return to thinking is a legal transition, never an error. "I wasn't asking about X, I was
+   asking about Y" is the member taking the journey back a step and naming what he meant. The door must bind to Y.
+   THE READING, and it stays structural: "I was asking about Y" and "I meant Y" are request frames in the same family
+   as "tell me Y", so they join the list. The NEGATED clause must never claim, and it cannot, because the frame
+   requires the positive form - "i was asking" matches, "i wasn t asking" and "i am not asking" do not.
+   Also: a breath is now split at sentence ends as well as at commas, because "I wasn't asking about the currency. I
+   was asking about the country" is two clauses and only the second one is his ask. The split needs a space after the
+   mark, so an abbreviation like U.S. is never cut in half. */
+const MEMBER_BACK_POINTER = /\b(?:that|this|it|those|these|the same)\b/;
+const MEMBER_REQUEST = /\b(?:tell|show|give|remind|confirm)\s+(?:me|us)\b|\blet me know\b|\bi (?:want|need) to know\b|\bi\s+(?:m|am|was|were)\s+(?:just\s+|only\s+)?asking\s+(?:about|for)\b|\bi\s+(?:just\s+)?(?:asked|meant|mean)\s+(?:about\s+)?\b/;
 function memberClauses(t) {
-  return String(t || '').split(/[,;:]+|\s+(?:and|but|so|then)\s+/).map(function (x) { return x.trim(); }).filter(Boolean);
+  return String(t || '')
+    .split(/[,;:]+|[.!?]+\s+|\s+(?:and|but|so|then)\s+/)
+    .map(function (x) { return x.trim(); }).filter(Boolean);
 }
-function memberIsAsk(c) { return MEMBER_ASK_LEAD.test(c) || MEMBER_REQUEST.test(c); }
+/* Read the clause exactly as the search will read it: an apostrophe becomes a space, so "I'm asking about my
+   currency" is "i m asking about my currency" and the request frame can see it. */
+function memberAskClean(c) {
+  return ' ' + String(c || '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim() + ' ';
+}
+function memberIsAsk(c) { const t = memberAskClean(c); return MEMBER_ASK_LEAD.test(t) || MEMBER_REQUEST.test(t); }
 function memberAskClause(t) {
   const raw = String(t || '');
   const cs = memberClauses(raw);
@@ -3818,32 +3847,51 @@ function memberAnswers(q) {
     /* Apostrophes become spaces, so "I'm" is read as the first person it is. */
     const t = ' ' + String(q || '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim() + ' ';
     if (!/\b(i|my|mine|myself)\b/.test(t)) return '';
-    /* ONLY THE ASK MAY BE ABOUT HIM. The breath is read into clauses and the ask is the last one that asks
-       anything; a clause before it is a premise, and a premise that names his country is not a question about it. */
-    const ask = ' ' + memberAskClause(String(q || '').toLowerCase())
-      .replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim() + ' ';
-    if (ask.trim().length < 2) return '';
-    if (!/\b(i|my|mine|myself)\b/.test(ask)) return '';
+    /* ONLY THE ASK MAY BE ABOUT HIM, AND THE ASK IS READ FROM THE END OF THE BREATH BACKWARDS.
+       A clause qualifies only if it ASKS something (interrogative in the asking position, or a request frame) AND it
+       names one of his own fields. The last such clause wins, because that is the one he finished on and it is the
+       one a correction names. Anything earlier is context or premise and can never claim the turn.
+       WHY THE CLAUSE AND NOT THE WHOLE BREATH: 548 tested the whole breath and a premise stole the turn; but taking
+       only the very last ask was too strict in the other direction, because a continuation is not a new question.
+       His 21:49:03 breath ends "..., where I'm talking from." - a continuation that names no field - while the ask
+       that does name one sits one clause earlier. Reading backwards and stopping at the last clause that asks AND
+       names a field finds the country in both shapes and still refuses the premise. */
+    const clauses = memberClauses(String(q || '').toLowerCase());
     /* "MY" AND "I", NEVER A BARE "ME": "tell me about the currency of Japan" carries an indirect object and is not a
        question about him, and the first cut answered it with his own rands. */
     const mine = memberPlaceName(memberAttr('country')).toLowerCase().split(' ');
-    for (const k of ['name', 'country', 'timezone', 'language', 'currency', 'units']) {
-      const words = MEMBER_ASKS[k];
-      let named = false;
-      for (const w of words) {
-        const at = ask.indexOf(' ' + w + ' ');
-        if (at < 0) continue;
-        /* A HELD WORD QUALIFIED BY ANOTHER PLACE IS NOT ABOUT HIM: "the currency of Japan", "the time in London". */
-        const after = ask.slice(at + w.length + 2).trim().split(' ').slice(0, 2);
-        if ((after[0] === 'of' || after[0] === 'in') && mine.indexOf(after[1] || '') < 0) continue;
-        named = true; break;
+    for (let i = clauses.length - 1; i >= 0; i--) {
+      if (!memberIsAsk(clauses[i])) continue;
+      /* THE READING WINDOW. A clause that points backwards - "That you can tell me", "what about it" - is asking
+         about what he just said, so the clauses it points at are read with it, newest first. Boss's own rule: bind
+         each to its antecedent. Bounded to three, so an old subject cannot be dragged into a new question. */
+      const window = [memberAskClean(clauses[i])];
+      if (MEMBER_BACK_POINTER.test(window[0])) {
+        for (let j = i - 1; j >= 0 && window.length < 3; j--) window.push(memberAskClean(clauses[j]));
       }
-      if (!named) continue;
-      const value = k === 'units' ? (memberAttr('units_temperature') + memberAttr('units_distance'))
-        : (k === 'name' ? memberAttr('name_full') : memberAttr(k));
-      if (!value) continue;                       // the record does not hold it, so the record does not answer
-      const line = memberAnswerLine(k);
-      if (line) return line;
+      if (!/\b(i|my|mine|myself)\b/.test(' ' + window.join('  ') + ' ')) continue;
+      for (const ask of window) {
+      if (ask.trim().length < 2) continue;
+      for (const k of ['name', 'country', 'timezone', 'language', 'currency', 'units']) {
+        const words = MEMBER_ASKS[k];
+        /* He may name the country instead of the field: "I'm from South Africa" IS the country question answered. */
+        let named = (k === 'country' && mine.length && ask.indexOf(' ' + mine.join(' ') + ' ') >= 0);
+        for (const w of words) {
+          const at = ask.indexOf(' ' + w + ' ');
+          if (at < 0) continue;
+          /* A HELD WORD QUALIFIED BY ANOTHER PLACE IS NOT ABOUT HIM: "the currency of Japan", "the time in London". */
+          const after = ask.slice(at + w.length + 2).trim().split(' ').slice(0, 2);
+          if ((after[0] === 'of' || after[0] === 'in') && mine.indexOf(after[1] || '') < 0) continue;
+          named = true; break;
+        }
+        if (!named) continue;
+        const value = k === 'units' ? (memberAttr('units_temperature') + memberAttr('units_distance'))
+          : (k === 'name' ? memberAttr('name_full') : memberAttr(k));
+        if (!value) continue;                     // the record does not hold it, so the record does not answer
+        const line = memberAnswerLine(k);
+        if (line) return line;
+      }
+      }
     }
     return '';
   } catch (e) { return ''; }

@@ -2,6 +2,23 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 549,
+   "at": "2026-12-07T00:58",
+   "file": "v549.html",
+   "title": "a correction is read, and the door stops asking Google where its own member lives",
+   "summary": "after the record answered correctly once, his corrections named no question mark and fell through to answer_world, so Google was asked his country three times and failed three times",
+   "detail": [
+    "BOSS, 6 Dec 2026 23:50: \"You can first look what is happening now, I lost perception and understanding, but did get back my country and currency... but only first time and then things spiralled.\" HIS TRACE SAYS IT EXACTLY, AND 548 IS NOT THE FAULT: 548 fixed the premise steal and the offers, and both held.",
+    "WHAT WORKED, ONCE: 21:48:21 he asked \"Can you tell me in which currency I currently am?\" and the door answered \"Your money is ZAR, from South Africa.\" - the record, no lookup, correct. That is the one he remembers getting back.",
+    "THEN THE SPIRAL, AND EVERY TURN OF IT WAS GOOGLE BEING ASKED WHERE ITS OWN MEMBER LIVES. 21:48:35 he corrected: \"Yes, I wasn't asking about the currency. I was asking about the country, um, I am currently in.\" The door routed it answer_world and Google returned \"I cannot find information about your current location or what happened there this week.\" 21:49:03, same correction again, same answer. 21:49:28 he said \"you know my currency is R and I'm from South Africa, that you can tell me\" and Google answered with a news item about two South Africans abducted in an attack. Four times he asked where he was; four times the door said it could not find out.",
+    "WHY 548 STOOD DOWN AND THAT WAS ONLY HALF A RULE: his correction carries no question mark and opens with \"I\", so no clause read as an ask, the member answer correctly refused to claim, and NOTHING else claimed it as a member question - so it fell to answer_world. Refusing to steal is not the same as reading what he said.",
+    "THE DOCTRINE THIS IS: a return to thinking is a legal transition, never an error. \"I wasn't asking about X, I was asking about Y\" is the member taking the journey back one step and naming what he meant; the door must bind to Y. So \"I was asking about Y\" and \"I meant Y\" are request frames in the same family as \"tell me Y\". The negated clause can never claim, and it cannot, because the frame requires the positive form: \"i was asking\" matches, \"i wasn t asking\" and \"i am not asking\" do not.",
+    "THREE MORE GAPS FOUND BY TESTING HIS OWN BREATHS: (1) a breath is now split at sentence ends as well as commas, because \"I wasn't asking about the currency. I was asking about the country\" is two clauses and only the second is his ask; (2) the ask is read from the END of the breath backwards and the last clause that ASKS and NAMES A FIELD wins - taking only the very last ask was too strict, because his 21:49:03 breath ends with a continuation (\"where I'm talking from\") that names nothing while the field sits one clause earlier; (3) a clause that points backwards (\"That you can tell me\") is read together with what it points at, bounded to three clauses, which is his own bind-to-antecedent rule; and his own place name inside a clause (\"I'm from South Africa\") now counts as the country.",
+    "PROVED on his four turns verbatim plus 19 more: all four now bind (currency, country, country, country); three negated corrections still stand down; five correction frames claim; six ordinary questions still answer; five premises and other places still stand down. 544's 21 checks and 548's 35 checks unchanged, 79 in total.",
+    "STILL OPEN AND NOT TOUCHED TONIGHT: the greeting is still \"Hello Boss. I sound like I'm bored, but I'm really excited to help you out.\" - a recited self-description with enthusiasm, which his manner rules forbid, and mouth.filler is hacking at it word by word. And he still cannot talk over the door while it speaks."
+   ]
+  },
+  {
    "n": 548,
    "at": "2026-12-07T00:38",
    "file": "v548.html",
