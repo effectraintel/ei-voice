@@ -979,8 +979,8 @@ function reciteActs(list) {
    20 assertions in test-mouth-502.mjs executing the real cut test and the real clause; 73 in test-whitelist-500.mjs still
    green. ROLLBACK: 501. */
 
-const BUILD = '2026-12-06T15:35';
-const BUILD_NO = 537;
+const BUILD = '2026-12-06T15:48';
+const BUILD_NO = 538;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -9527,10 +9527,10 @@ function negatedHere(t, re) {
    or spoken, and nothing is said about a shelf afterwards. */
 function stripShelfClaim(text) {
   try {
-    const shelfWriteClaim = /\b(?:is|are|it'?s|its|that'?s|those are|these are|they'?re) (?:now )?on (?:the|your|his) shelf\b|\b(?:has|have) been (?:put|added|placed|kept|saved) (?:on|to|in) (?:the|your|his) shelf\b|\b(?:put|puts|putting|added|add|adds|place|placed|placing|keep|kept|save|saved|saving|stuck)\b[^.!?]{0,48}\b(?:on|to|in|onto)\b[^.!?]{0,14}\b(?:the|your|his) shelf\b|\bshelf\b[^.!?]{0,40}\b(?:with|and)\b[^.!?]{0,20}\b(?:links?|sources?)\b|\bsitting (?:on|in) (?:the|your|his) shelf\b/i;
-    const shelfAsk = /\?|\b(?:would you like|do you want|shall (?:i|we)|want me to|let me know)\b/i;
-    const shelfNegative = /\b(?:nothing|none|not|no one|nobody|isn'?t|wasn'?t|never|couldn'?t|could not|can'?t|cannot)\b/i;
-    const shelfCapability = /\b(?:i|we|you|it|the house|the engine|they)\s+(?:can|could|may|might|am able to|are able to)\b|\b(?:all of it|all of them|everything|anything|whatever)\b|\bfor you to\b/i;
+    const shelfWriteClaim = SHELF_WRITE_CLAIM;
+    const shelfAsk = SHELF_ASK;
+    const shelfNegative = SHELF_NEGATIVE;
+    const shelfCapability = SHELF_CAPABILITY;
     const src = String(text || '');
     if (!/shelf/i.test(src)) return src;
     const parts = src.match(/[^.!?]+[.!?]*/g) || [src];
@@ -9875,22 +9875,22 @@ function judgeClaim() {
        not his ("those results") walked straight through, and the untrue sentence went out unchallenged until
        his next question exposed it. The verb and the shelf may now have words between them, and a claim about
        links and sources is a claim about the shelf, because that is exactly what he asked for. */
-    const shelfWriteClaim = /\b(?:is|are|it'?s|its|that'?s|those are|these are|they'?re) (?:now )?on (?:the|your|his) shelf\b|\b(?:has|have) been (?:put|added|placed|kept|saved) (?:on|to|in) (?:the|your|his) shelf\b|\b(?:put|puts|putting|added|add|adds|place|placed|placing|keep|kept|save|saved|saving|stuck)\b[^.!?]{0,48}\b(?:on|to|in|onto)\b[^.!?]{0,14}\b(?:the|your|his) shelf\b|\bshelf\b[^.!?]{0,40}\b(?:with|and)\b[^.!?]{0,20}\b(?:links?|sources?)\b|\bsitting (?:on|in) (?:the|your|his) shelf\b/i;
+    const shelfWriteClaim = SHELF_WRITE_CLAIM;
     // "What amount would you like to put on your shelf?" is an offer, not a claim: the same words
     // appear in both, so the asking shape is excluded rather than the whole rule weakened.
-    const shelfAsk = /\?|\b(?:would you like|do you want|shall (?:i|we)|want me to|let me know)\b/i;
+    const shelfAsk = SHELF_ASK;
     // One turn can hold a claim and a question ("...is on the shelf now waiting for you. Is that all?"),
     // so each sentence is judged on its own instead of the whole turn being excused by its question mark.
     // "Nothing is on your shelf for it" is the opposite of a claim, and on 10 Nov this branch caught it,
     // held a true sentence, told the mouth something false was being said, and returned before the rail
     // guard below could see that the failure itself had no rail call behind it. One negation fix, and the
     // existing guard does its job.
-    const shelfNegative = /\b(?:nothing|none|not|no one|nobody|isn'?t|wasn'?t|never|couldn'?t|could not|can'?t|cannot)\b/i;
+    const shelfNegative = SHELF_NEGATIVE;
     /* BUILD 333. A LIST OF WHAT THE HOUSE CAN DO IS NOT A CLAIM THAT IT WAS DONE.
        18 Nov 2026, 19:26, live on 332: the capability list said "or put a payment request on your shelf for you to
        pay yourself", the guard read it as a claim, and the correction it then sent was spoken to him. Ability is
        not an act, and a general statement about the shelf is not a card. */
-    const shelfCapability = /\b(?:i|we|you|it|the house|the engine|they)\s+(?:can|could|may|might|am able to|are able to)\b|\b(?:all of it|all of them|everything|anything|whatever)\b|\bfor you to\b/i;
+    const shelfCapability = SHELF_CAPABILITY;
     const shelfClaimSentence = (String(t).match(/[^.!?]+[.!?]*/g) || [String(t)])
       .find(x => shelfWriteClaim.test(x) && !shelfAsk.test(x) && !shelfNegative.test(x)
         && !shelfCapability.test(x));
@@ -13236,6 +13236,37 @@ function mouthTextChunk(t) {
   mouthTextTimer = setTimeout(() => { mouthTextTimer = 0; try { mouthTextFlush(false); } catch (e) {} }, 150);
 }
 
+/* BUILD 538. ONE DEFINITION OF A SHELF CLAIM, READ BY THREE GUARDS.
+   Boss, 6 Dec 2026 15:19: "after asking for Taylor swift's latest song it came back with Patient Zero, which is
+   correct. I was in thinking step still but then the mind decided to act told me it is on my shelf. I never asked for
+   it... So there is leaks in the logic and it concerns me we need to clean up the code."
+   THE TRACE, 13:17:15.183 on 537: he asked "I was just looking for the latest releases of Taylor Swift. Tell me
+   them." The mouth answered correctly - "The Life of a Showgirl: The Encore and singles like Patient Zero" - and then
+   added "They are on your shelf now." NOTHING WAS SHELVED: shelfCards read 0 cards at 13:16:05, no act.record
+   followed, and no shelf write sits anywhere near that minute.
+   WHY THE EXISTING GUARD DID NOT SAVE HIM: the pattern already matched and the guard already existed twice, at the
+   transcript scrubber and at the turn-close judge, but both run AFTER the mouth has streamed and been spoken, so the
+   audio could not be taken back. Build 388 wrote that lesson into its own comment: "the cure is that the mouth never
+   generates it... not that the line is edited afterwards." The cure was never moved to where the words are spoken.
+   SO THE PATTERN NOW HAS ONE DEFINITION and three readers: the two transcript backstops keep their behaviour, and
+   mouthTextFlush asks the same question BEFORE a sentence is spoken. A claim about what the door did belongs to the
+   party that knows, which is 537's rule applied to the shelf. */
+const SHELF_WRITE_CLAIM = /\b(?:is|are|it'?s|its|that'?s|those are|these are|they'?re) (?:now )?on (?:the|your|his) shelf\b|\b(?:has|have) been (?:put|added|placed|kept|saved) (?:on|to|in) (?:the|your|his) shelf\b|\b(?:put|puts|putting|added|add|adds|place|placed|placing|keep|kept|save|saved|saving|stuck)\b[^.!?]{0,48}\b(?:on|to|in|onto)\b[^.!?]{0,14}\b(?:the|your|his) shelf\b|\bshelf\b[^.!?]{0,40}\b(?:with|and)\b[^.!?]{0,20}\b(?:links?|sources?)\b|\bsitting (?:on|in) (?:the|your|his) shelf\b/i;
+const SHELF_ASK = /\?|\b(?:would you like|do you want|shall (?:i|we)|want me to|let me know)\b/i;
+const SHELF_NEGATIVE = /\b(?:nothing|none|not|no one|nobody|isn'?t|wasn'?t|never|couldn'?t|could not|can'?t|cannot)\b/i;
+const SHELF_CAPABILITY = /\b(?:i|we|you|it|the house|the engine|they)\s+(?:can|could|may|might|am able to|are able to)\b|\b(?:all of it|all of them|everything|anything|whatever)\b|\bfor you to\b/i;
+function shelfClaimIn(text) {
+  const src = String(text || '');
+  if (!/shelf/i.test(src)) return null;
+  const parts = src.match(/[^.!?]+[.!?]*/g) || [src];
+  const hit = parts.find((x) => SHELF_WRITE_CLAIM.test(x) && !SHELF_ASK.test(x)
+    && !SHELF_NEGATIVE.test(x) && !SHELF_CAPABILITY.test(x));
+  return hit ? String(hit).trim() : null;
+}
+function shelfClaimExcused() {
+  try { return !!(shelfWriteAt && Date.now() - shelfWriteAt < 60000); } catch (e) { return false; }
+}
+
 function mouthTextFlush(all) {
   let out = '';
   if (all) { out = mouthTextBuf; mouthTextBuf = ''; }
@@ -13281,6 +13312,16 @@ function mouthTextFlush(all) {
      is the door declining to repeat a claim it can check against its own record. Narrow on purpose: only source-fence
      claims, so "I looked for that song and found nothing" on a song turn is untouched. One sentence is dropped, never
      the answer, because mouthTextFlush hands the door one sentence at a time. */
+  /* BUILD 538. A SHELF CLAIM IS NOT SPOKEN WHEN NOTHING WAS SHELVED. Same shape as 537's lookup fence: the door
+     checks the claim against its own record before a word of it reaches his ear, rather than editing it afterwards. */
+  const shelfClaim = shelfClaimIn(out);
+  if (shelfClaim && !shelfClaimExcused()) {
+    try {
+      logLine('mouth.shelf.stripped', 'nothing was shelved this turn, so a shelf claim is not spoken · '
+        + shelfClaim.slice(0, 140), { level: 'notice', target: 'no-shelf-write' });
+    } catch (e) {}
+    return;
+  }
   const lookedForSources = (() => {
     try { return (Date.now() - worldLookedAt < 30000) || !!worldGrounding; } catch (e) { return false; }
   })();
