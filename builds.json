@@ -2,6 +2,23 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 547,
+   "at": "2026-12-07T00:20",
+   "file": "v547.html",
+   "title": "the microphone race, and a line that stopped blaming the voice",
+   "summary": "two microphone opens racing each other threw on a null audio context, which put the door in typing mode and made the greeting silent; and a model refusal no longer tells the member the voice is unavailable",
+   "detail": [
+    "BOSS, 6 Dec 2026 23:36: \"Something broke, it opened in type mode not speak, then one sentence and then the message under that the voice is unavailable.\" THREE THINGS, AND THE FIRST CAUSED THE SECOND. The third is separate and is a label.",
+    "SENSING WORKED, AND IT IS THE FIRST LINE OF THE RUN: 23:35:58.219 sense.threshold - sensed at the door before anything was asked, 8 things from the device itself, ZA - Africa/Johannesburg - en-GB - voice en-GB - C/km/kg - ZAR, nothing on this path went to the network. It fired again at 23:36:07.824 and 23:36:54.515. The doctrine is holding.",
+    "(1) THE MICROPHONE THREW. 23:35:58.173 door.stage warming the microphone, then 23:35:59.205 mic.fail - \"null is not an object (evaluating 'micCtx.createMediaStreamSource')\" - then door.warn \"the microphone did not start. the door is open for typing\". So the door went to TYPING MODE. WHY: openMic had three awaits before it touched the context, and the rebuild branch closes the context and sets micCtx = null. An open already past its resume() then called createMediaStreamSource on nothing. A race between two opens, not a permission problem and not the sensing build.",
+    "(2) THAT IS WHY HE SAW ONE SENTENCE AND HEARD NOTHING. In typing mode mouthMaySound() is false, so mouthTextFlush draws the line instead of speaking it, by design. The greeting at 23:36:11 was drawn twice and spoken zero times, then the mouth closed at 23:36:23 \"the line was never said inside the door's patience\". One cause, not two: the typing mode was the silence.",
+    "(3) THE LABEL BLAMED THE VOICE FOR A MODEL REFUSAL. 23:37:31.221 door.refused quota - \"Resource has been exhausted (e.g. check quota)\" - and the member was told \"the voice is unavailable\". Every entry in REFUSALS is a MODEL refusal (cap, quota, balance, key, model), so doorRefused only ever fires when the thing that composes the words was refused; the relay was healthy and ElevenLabs would have spoken anything given to it. He has now hit this twice in one day. The supplier still stays off the screen, but the door now says what actually happened to it: \"I cannot speak just now.\"",
+    "THE QUOTA ITSELF WAS TRANSIENT, NOT EXHAUSTED: a live BidiGenerateContent setup against gemini-3.1-flash-live-preview was accepted minutes later (setupComplete, no refusal), so the project is not capped. The refusals cluster on rapid reopening, which pins a new live session each time.",
+    "PROVED BY REPRODUCING HIS EXACT ERROR, not by assertion: the openMic lifted from build 546 was driven through the real interleaving (an open parked on await resume, then a competing rebuild nulling the context) and threw \"Cannot read properties of null (reading 'createMediaStreamSource')\" - the same null deref as his trace. The same test against 547 returns ok. Plus 6 further checks: four concurrent opens throw nothing and coalesce into ONE context, a context and processor exist afterwards, and a second open reuses a warm context rather than rebuilding it.",
+    "THE FIX IS TWO NARROW GUARDS: concurrent opens are coalesced into one so a second caller awaits the first instead of racing it, and the context a call created is held in a LOCAL, so a later call nulling the global cannot take the context out from under a line already using it."
+   ]
+  },
+  {
    "n": 546,
    "at": "2026-12-07T00:05",
    "file": "v546.html",

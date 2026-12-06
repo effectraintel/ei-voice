@@ -980,7 +980,7 @@ function reciteActs(list) {
    green. ROLLBACK: 501. */
 
 const BUILD = '2026-12-06T16:20';
-const BUILD_NO = 546;
+const BUILD_NO = 547;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -17827,9 +17827,17 @@ const REFUSALS = [
 ];
 // The two lines a member may read. No supplier, no billing words, no link, nothing to be alarmed by and
 // nothing untrue: it does not say the fault is fixed, and it does not ask them to wait for a time.
-const VOICE_WAITING = 'the voice is unavailable just now. Nothing you did caused it, and nothing you said or made '
+/* BUILD 547. THE LINE NAMED THE VOICE AND THE VOICE WAS NEVER THE PROBLEM.
+   Every entry in REFUSALS below is a MODEL refusal - cap, quota, balance, key, model - so doorRefused is only ever
+   called when the thing that composes the words was refused. The member was told "the voice is unavailable" when
+   the relay was healthy and ElevenLabs would have spoken anything it was given. Boss has now hit it twice in one
+   day (14:04:39 and 23:37:31) and a label that names the wrong cause is a lie, which is his own standard.
+   The supplier still stays off the screen - that is the branding rule and it has not moved. What changes is that
+   the door describes what actually happened to IT: it cannot speak. Whether waiting helps is still the only
+   difference the member needs, so there are still exactly two shapes. */
+const VOICE_WAITING = 'I cannot speak just now. Nothing you did caused it, and nothing you said or made '
   + 'was lost. It comes back on its own; your shelf keeps working.';
-const VOICE_OURS = 'the voice is unavailable just now. Nothing you did caused it, and nothing you said or made was '
+const VOICE_OURS = 'I cannot speak just now. Nothing you did caused it, and nothing you said or made was '
   + 'lost. This one is ours to fix, and your shelf keeps working.';
 function refusalOf(text) {
   const t = String(text || '');
@@ -17859,7 +17867,7 @@ function doorRefused(raw) {
   try { stopClock(); } catch (e) {}
   try { closeMic(); } catch (e) {}
   try { foldForDoor(false); } catch (e) {}
-  setState('the voice is unavailable');
+  setState('cannot speak just now');
   warn(line);
   // Build 151: the door tells us itself, this second. Google's own email about the cap arrived an hour after
   // the door already knew (10 Nov: refused 19:13:45, email 20:16:46), and Edwin read that as what it is:
@@ -19034,24 +19042,55 @@ function vpRecord(seconds) {
 
 /* ---------- microphone ---------- */
 
+/* BUILD 547. TWO OPENS OF THE MICROPHONE AT ONCE, AND THE SECOND NULLS THE FIRST ONE'S CONTEXT.
+   Boss, 6 Dec 2026 23:36: "Something broke, it opened in type mode not speak, then one sentence and then the message
+   under that the voice is unavailable." THREE THINGS, AND THE FIRST ONE CAUSED THE SECOND.
+   (1) THE MICROPHONE THREW. The trace: door.stage "warming the microphone" at 23:35:58.173, then at 23:35:59.205
+       mic.fail - "null is not an object (evaluating 'micCtx.createMediaStreamSource')" - then door.warn "the
+       microphone did not start. the door is open for typing". So the door went to TYPING MODE.
+   (2) THAT IS WHY HE SAW A SENTENCE AND HEARD NOTHING. In typing mode mouthMaySound() is false, so mouthTextFlush
+       draws the line instead of speaking it - by design - and the greeting at 23:36:11 was drawn twice and spoken
+       zero times, then the mouth closed at 23:36:23 "the line was never said inside the door's patience". One
+       cause, not two: the typing mode was the silence.
+   (3) WHY micCtx WAS NULL AT THE LINE THAT USES IT. This function has three awaits before it touches the context,
+       and the rebuild branch below closes the context and sets micCtx = null. An open already past
+       `await ctx.resume()` then calls createMediaStreamSource on nothing. A race between two opens - not a
+       permission problem, and not the build.
+   TWO GUARDS, BOTH NARROW: concurrent opens are COALESCED into one, so a second caller awaits the first instead of
+   racing it; and the context this call created is held in a LOCAL, so a later call nulling the global cannot take
+   the context out from under a line that is already using it. */
+let micOpening = null;
 async function openMic() {
-  if (micCtx) {
+  if (micOpening) return micOpening;
+  micOpening = openMicOnce().finally(function () { micOpening = null; });
+  return micOpening;
+}
+async function openMicOnce() {
+  const prev = micCtx;
+  if (prev) {
     // A context that already exists may have been suspended while the phone was
     // locked or the tab was in the background. Resuming is the whole difference
     // between a door that listens and a door that only looks open.
-    try { await micCtx.resume(); } catch (e) {}
+    try { await prev.resume(); } catch (e) {}
     const live = micStream && micStream.getAudioTracks().some((t) => t.readyState === 'live');
-    if (live && micCtx.state === 'running') return;
-    try { micCtx.close(); } catch (e) {}
-    micCtx = null; proc = null;
+    if (live && prev.state === 'running') return;
+    try { prev.close(); } catch (e) {}
+    /* Only drop the global if it is still the one this call was looking at: a newer open may already have replaced it. */
+    if (micCtx === prev) { micCtx = null; proc = null; }
   }
   micStream = await navigator.mediaDevices.getUserMedia({
     audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
   });
-  if (!micCtx) micCtx = keepAlive(new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 48000 }));
-  await micCtx.resume();
-  const src = micCtx.createMediaStreamSource(micStream);
-  proc = micCtx.createScriptProcessor(4096, 1, 1);
+  let ctx = micCtx;
+  if (!ctx) {
+    ctx = keepAlive(new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 48000 }));
+    micCtx = ctx;
+  }
+  await ctx.resume();
+  /* THE LOCAL IS THE POINT: a concurrent call may have nulled micCtx while this line waited, and a context this
+     call created is still a context this call may use. */
+  const src = ctx.createMediaStreamSource(micStream);
+  proc = ctx.createScriptProcessor(4096, 1, 1);
 
   proc.onaudioprocess = (e) => {
     const data = e.inputBuffer.getChannelData(0);
