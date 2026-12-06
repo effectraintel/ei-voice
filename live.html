@@ -979,8 +979,8 @@ function reciteActs(list) {
    20 assertions in test-mouth-502.mjs executing the real cut test and the real clause; 73 in test-whitelist-500.mjs still
    green. ROLLBACK: 501. */
 
-const BUILD = '2026-12-06T15:48';
-const BUILD_NO = 538;
+const BUILD = '2026-12-06T16:20';
+const BUILD_NO = 539;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -7048,29 +7048,51 @@ const ACT_NEEDS = {
   pay: ['amount', 'currency', 'item'],
 };
 
+/* BUILD 539. THE BOUNDARY BETWEEN CONCENTRATION AND ACTION, IN ONE TEST.
+   Boss's doctrine, 6 Dec 2026: understanding accumulates in the conversation, and an act may only follow when the
+   hands can reach it AND the knowledge the act needs is already held. Two questions, so two answers, and they are
+   different answers: REACH is whether a real capability stands behind the name at all, READY is whether the
+   knowledge its contract asks for is held. Everything else in the door reads this one verdict, so a refusal can say
+   which of the two is short instead of blaming his words. It is logged on every act the door considers, because the
+   boundary is the thing being built and a boundary nobody records cannot be audited. */
+function actReach(act, extra) {
+  const name = String(act || '');
+  const needs = ACT_NEEDS[name];
+  const reach = !!needs;
+  const missing = reach ? needs.filter(function (n) { return !knowSupplies(n) && !(extra && extra[n]); }) : ['capability'];
+  const ready = reach && missing.length === 0;
+  const standing = !reach ? 'out of reach' : (ready ? 'ready' : 'in reach, short of knowledge');
+  try {
+    logLine('act.reach', name + ' · ' + standing + (missing.length ? ' · short of ' + missing.join(', ') : ''),
+      { level: reach ? 'info' : 'warn', target: 'act' });
+  } catch (e) {}
+  return { act: name, reach: reach, ready: ready, missing: missing, standing: standing };
+}
+
 function actGate(act, extra) {
   const name = String(act || '');
+  const verdict = actReach(act, extra);
   const needs = ACT_NEEDS[name];
   if (!needs) {
     try {
       logLine('act.no.contract', name + ' declares no required inputs, so it cannot be judged and is not allowed',
         { level: 'warn', target: 'act' });
     } catch (e) {}
-    return { allowed: false, missing: ['contract'] };
+    return { allowed: false, missing: ['contract'], verdict: verdict };
   }
-  const missing = needs.filter(function (n) { return !knowSupplies(n) && !(extra && extra[n]); });
+  const missing = verdict.missing;
   if (missing.length) {
     try {
       logLine('phase.act', 'refused \u00b7 ' + name + ' \u00b7 the knowledge is short of ' + missing.join(', ')
         + ' \u00b7 thinking runs again for them', { level: 'warn', target: 'act' });
     } catch (e) {}
-    return { allowed: false, missing: missing };
+    return { allowed: false, missing: missing, verdict: verdict };
   }
   try {
     logLine('act.allowed', name + ' \u00b7 the knowledge meets its contract (' + needs.join(', ') + ')',
       { level: 'info', target: 'act' });
   } catch (e) {}
-  return { allowed: true, missing: [] };
+  return { allowed: true, missing: [], verdict: verdict };
 }
 
 /* RECALL then CONTEXTUALISE. "That one", "that part", "what about that" are resolved against what this session
@@ -10119,10 +10141,15 @@ function refuseCall(call) {
   const name = String((call && call.name) || '?').slice(0, 40);
   logLine('tool.refused', 'no such act: ' + name, { level: 'warn', target: 'model',
     args: JSON.stringify((call && call.args) || {}).slice(0, 200) });
-  const result = 'There is no act called "' + name + '". Nothing was done, and this is a fault in the '
-    + 'door rather than in anything he said. Do not claim it happened, do not say the thing he asked for '
-    + 'cannot be made, and never ask him to try again with different words: his words were not the problem. '
-    + 'Say in one short line that the door is missing a step, and answer with what you actually have.';
+  /* BUILD 539. AN ACT OUT OF REACH IS NOT A FAULT, AND IT IS NOT SILENCE EITHER.
+     This used to dictate "the door is missing a step", so the mouth reported the door's own gap as a broken step in
+     front of him - the sentence he has been reading back to me for a week. His doctrine has the right voice: an act
+     we cannot reach is reported plainly and the conversation continues. The knowledge he just gave is not wasted,
+     because it stays in the concentration and the next question can build on it. */
+  const result = 'There is no act called "' + name + '", so nothing was done. Do not claim it happened and do not '
+    + 'say the thing he asked for cannot exist. Say in one short line that this is not something the door can do yet, '
+    + 'then keep what he just told you as part of the conversation: answer from it, or go deeper on it, rather than '
+    + 'stopping the turn on the gap.';
   try {
     ws.send(JSON.stringify({
       toolResponse: { functionResponses: [{ id: call.id, name: call.name, response: { result } }] },
@@ -13267,6 +13294,52 @@ function shelfClaimExcused() {
   try { return !!(shelfWriteAt && Date.now() - shelfWriteAt < 60000); } catch (e) { return false; }
 }
 
+/* BUILD 539. ONE TABLE OF WHAT THE DOOR SAYS IT DID.
+   Boss, 6 Dec 2026 15:59: "We should do it now and be true to our doctrine while doing it... the real trick is to
+   know when to act and when it still has to be kept in the conversation concentration session... Acting is
+   determined on real actions available to us through the hands and their reach... So anything that cannot be acted
+   upon is not available to us and must be reported to the user and still be seen as conversation concentration."
+   THE SHAPE HE NAMED, made mechanical: a sentence about what the door DID is a claim, and a claim may only be spoken
+   when the record stands behind it. 537 and 538 each grew their own guard for one claim; that is how a fifth and a
+   sixth fence appear. So the claims now live in one table, each with the same three parts: the sentence it is about,
+   the record that would make it true, and the name it logs under. mouthTextFlush asks the table once, before a word
+   of the sentence reaches his ear.
+   NOT THE WHOLE LANGUAGE, AND THAT IS DELIBERATE. Only claims that name the door's own machinery are in here: his
+   shelf, a source lookup, a rail. A bare "I could not find that" is left to the turn-close guard, because in ordinary
+   talk it may be about his keys and the mouth must not be silenced over it. A table that grows a row per phrase is
+   the fault it exists to cure. */
+const SOURCE_FENCE_CLAIM = /\b(?:allowed to read|permitted to read|nothing (?:that )?i (?:can|could|may) read|outside (?:that|the) list of places|not on the list of places)\b/i;
+const RAIL_FAIL_CLAIM = /\bnothing was found\b|\bnot on (?:the |your )?(?:sharing |music )?rail\b|\bno answer from (?:the |your )?(?:sharing |music )?rail\b|\b(?:the |your )?(?:sharing |music )?rail (?:is |was |seems |must be |has been )?(?:down|not answering|not responding|unreachable|unavailable|playing up|broken)\b|\bcouldn'?t reach (?:the |your )?(?:sharing |music )?rail\b|\bhit an error\b/i;
+const DOOR_CLAIMS = [
+  /* his shelf: true only when the door actually wrote a card */
+  { name: 'shelf', log: 'mouth.shelf.stripped', target: 'no-shelf-write',
+    test: (x) => !!shelfClaimIn(x),
+    stands: () => shelfClaimExcused() },
+  /* a source lookup: true only when the world was actually asked */
+  { name: 'lookup', log: 'mouth.lookup.stripped', target: 'mouth',
+    test: (x) => SOURCE_FENCE_CLAIM.test(x),
+    stands: () => { try { return (Date.now() - worldLookedAt < 30000) || !!worldGrounding; } catch (e) { return false; } } },
+  /* a rail: true only when a rail was actually called this turn */
+  { name: 'rail', log: 'mouth.rail.stripped', target: 'claim',
+    test: (x) => RAIL_FAIL_CLAIM.test(x),
+    stands: () => { try {
+      return railCallsThisTurn > 0 || (Date.now() - railAnsweredAt < 20000) || (Date.now() - railToldAt < 20000);
+    } catch (e) { return false; } } }
+];
+function doorClaimIn(sentence) {
+  const x = String(sentence || '');
+  if (!x) return null;
+  for (let i = 0; i < DOOR_CLAIMS.length; i++) {
+    const c = DOOR_CLAIMS[i];
+    let hit = false, ok = false;
+    try { hit = !!c.test(x); } catch (e) { hit = false; }
+    if (!hit) continue;
+    try { ok = !!c.stands(); } catch (e) { ok = false; }
+    return { claim: c, supported: ok };
+  }
+  return null;
+}
+
 function mouthTextFlush(all) {
   let out = '';
   if (all) { out = mouthTextBuf; mouthTextBuf = ''; }
@@ -13312,24 +13385,12 @@ function mouthTextFlush(all) {
      is the door declining to repeat a claim it can check against its own record. Narrow on purpose: only source-fence
      claims, so "I looked for that song and found nothing" on a song turn is untouched. One sentence is dropped, never
      the answer, because mouthTextFlush hands the door one sentence at a time. */
-  /* BUILD 538. A SHELF CLAIM IS NOT SPOKEN WHEN NOTHING WAS SHELVED. Same shape as 537's lookup fence: the door
-     checks the claim against its own record before a word of it reaches his ear, rather than editing it afterwards. */
-  const shelfClaim = shelfClaimIn(out);
-  if (shelfClaim && !shelfClaimExcused()) {
+  /* BUILD 539. THE DOOR'S OWN CLAIMS, ASKED ONCE. 537 and 538 were the same question twice; this is the table. */
+  const claimSaid = doorClaimIn(out);
+  if (claimSaid && !claimSaid.supported) {
     try {
-      logLine('mouth.shelf.stripped', 'nothing was shelved this turn, so a shelf claim is not spoken · '
-        + shelfClaim.slice(0, 140), { level: 'notice', target: 'no-shelf-write' });
-    } catch (e) {}
-    return;
-  }
-  const lookedForSources = (() => {
-    try { return (Date.now() - worldLookedAt < 30000) || !!worldGrounding; } catch (e) { return false; }
-  })();
-  const SOURCE_FENCE_CLAIM = /\b(?:allowed to read|permitted to read|nothing (?:that )?i (?:can|could|may) read|outside (?:that|the) list of places|not on the list of places)\b/i;
-  if (!lookedForSources && SOURCE_FENCE_CLAIM.test(out)) {
-    try {
-      logLine('mouth.lookup.stripped', 'a claim about a source fence on a turn that made no lookup, so it is not '
-        + 'spoken · ' + out.slice(0, 140), { level: 'notice', target: 'mouth' });
+      logLine(claimSaid.claim.log, 'nothing in the record stands behind this claim, so it is not spoken · '
+        + claimSaid.claim.name + ' · ' + out.slice(0, 140), { level: 'notice', target: claimSaid.claim.target });
     } catch (e) {}
     return;
   }
