@@ -980,7 +980,7 @@ function reciteActs(list) {
    green. ROLLBACK: 501. */
 
 const BUILD = '2026-12-06T16:20';
-const BUILD_NO = 550;
+const BUILD_NO = 551;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -1292,6 +1292,19 @@ function turnBegin(heard) {
      Boss." - an answer about something else entirely. `looked` and the held card outlive their turn unless the next
      turn takes them with it. */
   try { looked = null; heldLookup = null; } catch (e) {}
+  /* BUILD 551. THE SUPPRESSION WINDOW BELONGS TO THE TURN THAT SPOKE THE FACT, exactly as the lookup chip does.
+     Boss, 7 Dec 2026 00:03: "I pushed to where I know nothing will happen and ask for the Taylor Swift song and to
+     put it on my shelf... then it went quiet for a while." THE TRACE, 22:01:17.945 on 550: he asked "Can you put
+     that song on my shelf?"; turn 8 began; the model answered "I cannot send that song to your shelf. The door holds
+     the sharing tool."; and EVERY WORD of it was eaten by mouth.fact.silenced because the Taylor Swift fact had been
+     spoken on turn 7 at 22:01:04.812 and the window set at 2519/2531 lasts FORTY-FIVE SECONDS. The turn closed
+     with no words in it (turn.engine.empty) and he heard nothing at all. He reported this same shape at 08:33 this
+     morning and 533 fixed the turn it was looking at; the 45-second paths were never touched, so it came back.
+     THE RULE, and it is already written three lines above for a different record: a line about a lookup belongs to
+     the answer that produced it. A window that suppresses the model's words belongs to the turn that spoke the
+     fact, and a new turn ends it. A window measured in seconds cannot know when the next turn starts, so it always
+     outlives the right moment and the only question is by how much. */
+  try { factSpokenUntil = 0; } catch (e) {}
   TURN.id++;
   TURN.epoch = sessionEpoch;
   TURN.heard = String(heard || '');
@@ -1958,6 +1971,19 @@ function askingAboutIt(t) {
   return /^(what|how|who|when|where|why|which|do|does|did|am|is|are|can|could|will|would|have|has|tell me)\b/i
     .test(String(t || '').trim());
 }
+/* IS THIS TURN DIRECTED AT THE DOOR AT ALL? A question, the second person, a request frame, or a question mark.
+   Structural, so it needs no vocabulary of money words and cannot go stale when the lake grows a new intent. */
+const ASK_LEAD = /^\s*(?:(?:and|but|so|okay|ok|now|well|then|hey|boss|please|also|um+|uh+|right|alright|yes|yeah|no)\s+)*(?:what|which|where|when|who|whose|how|why|is|are|was|were|do|does|did|can|could|will|would|should|shall|may|might|am|tell|show|give|list|read|check|find|remind|let)\b/;
+const ASK_FRAME = /\b(?:tell|show|give|list|read|check|remind|send)\s+(?:me|us)\b|\blet me know\b|\bi (?:want|need|would like) to know\b|\byou (?:know|have|hold|see|can|could)\b|\byour\b/;
+function lakeAsksTheDoor(text) {
+  const raw = String(text || '').trim();
+  if (!raw) return false;
+  const t = ' ' + raw.toLowerCase().replace(/[^a-z0-9? ]+/g, ' ').replace(/\s+/g, ' ').trim() + ' ';
+  if (/\?\s*$/.test(raw)) return true;
+  if (ASK_FRAME.test(t)) return true;
+  return ASK_LEAD.test(t);
+}
+
 async function lakeAsk(sentence) {
   const r = await fetchT(FNBASE + 'moneyAsk', {
     method: 'POST',
@@ -2189,7 +2215,26 @@ async function heardFlush(why) {
          to Peter" resolves to none and still belongs to the door's own journey. So the lake claims a resolved
          question and hands the mouth its exact line, which is the whole point: the mouth may speak the gap the
          record names, and may never widen it. */
-      const claims = !!(m && (lakeAsks || lakeResolved));
+      /* BUILD 551. A RESOLVED MONEY READ IS AN ANSWER, SO THERE MUST BE A QUESTION FOR IT TO ANSWER.
+         Boss, 7 Dec 2026 00:03: "then it came back with my bank details again." THE TRACE, 22:02:58 on 550: he said
+         "It's still there." - three words about the door being stuck - and the lake resolved it to
+         position.cash.now, claimed the turn, and the door re-spoke his entire cash position (445 spoken characters)
+         over a remark that had nothing to do with money. It had done the same at 22:00:17 for a real question, which
+         was right, and the standing declaration left from that turn is what made the second one look plausible.
+         THE READING, and it is the same one 549 put on the member record: bind to the ask. A remark about the world
+         ("It's still there", "That's correct", "Okay") asks the door nothing, so there is nothing for a resolved
+         read to answer, and the turn belongs to talk or to the world. What makes a turn directed at the door is
+         structural, never a list of money words: it is a question, it is addressed to the door in the second
+         person, it carries a request frame, or it ends in a question mark. "show me my balance" and "how much do I
+         have" all pass; "It's still there" does not. */
+      const lakeDirected = lakeAsksTheDoor(acted);
+      const lakeUnasked = !!(m && lakeResolved && !lakeDirected);
+      if (lakeUnasked) {
+        logLine('lake.unasked', 'the lake resolved ' + String(m.intent || 'an intent') + ' but this turn asks the '
+          + 'door nothing, so the read is not claimed and the turn goes to the door · '
+          + String(acted).slice(0, 80), { level: 'warn', target: 'lake' });
+      }
+      const claims = !!(m && (lakeAsks || (lakeResolved && lakeDirected)));
       if (m && (lakeResolved || lakeAsks)) {
         logLine('lake.answer', (m.intent || '') + ' · ' + (lakeAsks ? 'ask' : (m.verdict || '')) + ' · ' + (m.ms || 0) + 'ms'
           + ' · v' + m.vocabulary + '/' + m.register + (claims ? ' · claimed' : ' · left to the door'),
@@ -14515,6 +14560,28 @@ function drawSpoken(text) {
   } catch (e) {}
 }
 
+/* BUILD 551. A LINE IS MEASURED IN SPOKEN CHARACTERS, BECAUSE THAT IS WHAT KEEPS HIM DEAF.
+   Boss, 7 Dec 2026 00:03, the run above: the cash answer was 207 characters of text and the number speller turned it
+   into 445 SPOKEN characters - "R73,158.35" alone becomes "seventy-three thousand one hundred and fifty-eight rand
+   and thirty-five cents" - so the door spoke for about thirty seconds and the ear was shut for fifty-six
+   (mouth.owed.expired: "a line nobody said for 56s"). Nothing was wrong with the sentence; the expansion was.
+   THE RULE HE GAVE ME FOR 550, applied to the form that is actually spoken: the voice gives one short breath, and a
+   character count is a guard rail rather than the unit. So when spelling the numbers out costs more than the breath,
+   the figure is spoken instead - the voice reads digits correctly, he reads the figure on screen either way, and the
+   shorter form is the one that gives him his ears back. Nothing is lost and no sentence is cut. */
+const BREATH_SPOKEN = 220;
+function speakForm(line) {
+  const text = String(line || '');
+  let spoken = '';
+  try { spoken = spokenForm(text) || ''; } catch (e) { return { say: text, why: 'plain' }; }
+  if (!spoken || spoken === text) return { say: text, why: 'plain' };
+  if (spoken.length > TTS_MAX_SPOKEN) return { say: text, why: 'refused', spoken_len: spoken.length };
+  if (spoken.length > BREATH_SPOKEN && spoken.length > text.length + 40) {
+    return { say: text, why: 'shortened', spoken_len: spoken.length };
+  }
+  return { say: spoken, why: 'spelled', spoken_len: spoken.length };
+}
+
 async function sayWithVoice(line, opts) {
   /* BUILD 489. THE RELAY'S OWN TIME IS NOT THE PAGE'S TIME, AND ONLY THEIR DIFFERENCE CAN NAME THE 870ms.
      5 Dec 2026, 01:52: on Boss's turn 2 a HANDED line - no model, no pump - did not ask the voice until 870ms after
@@ -14528,17 +14595,20 @@ async function sayWithVoice(line, opts) {
   /* BUILD 507. WHAT HE READS IS THE FIGURE; WHAT HE HEARS IS THE SENTENCE. */
   let say = line;
   try {
-    const spoken = spokenForm(line);
-    if (spoken && spoken !== line) {
-      if (spoken.length > TTS_MAX_SPOKEN) {
-        logLine('mouth.numbers.refused', 'the spoken form is ' + spoken.length + ' chars, over the '
-          + TTS_MAX_SPOKEN + ' the relay will take, so this line keeps its digits · ' + String(line).slice(0, 70),
-          { level: 'warn', target: 'mouth' });
-      } else {
-        say = spoken;
-        logLine('mouth.numbers', line.length + ' chars of text become ' + spoken.length + ' spoken · '
-          + String(spoken).slice(0, 90), { level: 'info', target: 'mouth' });
-      }
+    const pick = speakForm(line);
+    say = pick.say;
+    if (pick.why === 'shortened') {
+      logLine('mouth.numbers.shortened', 'the spoken form was ' + pick.spoken_len + ' chars against '
+        + String(line).length + ' of text, and a line is measured by how long it stops him being heard, so the '
+        + 'figure is spoken instead of spelled · ' + String(line).slice(0, 70),
+        { level: 'warn', target: 'mouth' });
+    } else if (pick.why === 'refused') {
+      logLine('mouth.numbers.refused', 'the spoken form is ' + pick.spoken_len + ' chars, over the '
+        + TTS_MAX_SPOKEN + ' the relay will take, so this line keeps its digits · ' + String(line).slice(0, 70),
+        { level: 'warn', target: 'mouth' });
+    } else if (pick.why === 'spelled') {
+      logLine('mouth.numbers', String(line).length + ' chars of text become ' + pick.spoken_len + ' spoken · '
+        + String(pick.say).slice(0, 90), { level: 'info', target: 'mouth' });
     }
   } catch (e) {}
   const r = await fetchT(TTS_ENDPOINT, {
