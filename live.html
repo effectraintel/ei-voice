@@ -980,7 +980,7 @@ function reciteActs(list) {
    green. ROLLBACK: 501. */
 
 const BUILD = '2026-12-06T16:20';
-const BUILD_NO = 553;
+const BUILD_NO = 554;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -3763,6 +3763,29 @@ async function memberRefine() {
    6 Dec 2026, 22:51: Google Search answered "a high of 79 degrees Fahrenheit" and the door said it to a man in
    Ballito, who then had to explain where he lives. The unit is the door's to decide, because the door is the
    party asserting the fact. The conversion happens on the way out, once, where every world line passes. */
+/* BUILD 554. THE WORLD IS TOLD WHERE THE QUESTION IS BEING ASKED FROM.
+   His 22:19-22:25 run on 553, all four from the same cause: Google was asked with no idea who was asking, so it
+   answered "You are located in the United States", "Your local currency in the United States is the US dollar",
+   a report on tornadoes in Arkansas to a man asking what country he is in, and flights "around 170 to 266 dollars"
+   between Ballito and Cape Town. The record held ZA and ZAR the whole time (sense.threshold read both at 22:18:36).
+   A person asking that question says where they are, so the door says it too. This is not a conversion and it
+   invents no rate: it only tells the ground the two facts the door already holds, so the answer comes back in his
+   money and his units instead of a stranger's default. */
+function worldAskedFrom(ask) {
+  try {
+    const place = memberPlaceName(memberAttr('country'));
+    const cur = memberAttr('currency');
+    const temp = memberAttr('units_temperature');
+    if (!place && !cur) return ask;
+    const bits = [];
+    if (place) bits.push('I am in ' + place);
+    if (cur) bits.push('give any money in ' + cur);
+    if (temp) bits.push('temperature in ' + (temp === 'F' ? 'Fahrenheit' : 'Celsius'));
+    const bare = String(ask || '').replace(/\s*[?.!]+\s*$/, '').trim();
+    return bare + ' (' + bits.join('; ') + ').';
+  } catch (e) { return ask; }
+}
+
 function memberInUnits(text) {
   let t = String(text || '');
   if (!t) return t;
@@ -3815,7 +3838,12 @@ function memberInUnits(text) {
    be asked in the first person, because "what is the weather in the US" names the same word and is not about him. */
 const MEMBER_ASKS = {
   name:     ['name', 'who i am', 'call me'],
-  country:  ['country', 'where i am', 'where am i', 'where i live', 'where do i live', 'where i stay', 'located', 'based'],
+  /* BUILD 554. THE WORD HE USES IS 'LOCATION'. At 22:19:08 he asked "Can you tell me my current location?", the
+     vocabulary held only 'located', so nothing claimed it and Google answered "You are located in the United
+     States." The record is asked before the world, so the record's own vocabulary has to reach the word a person
+     actually says for it, or the door asks a stranger where its own member is standing. */
+  country:  ['country', 'where i am', 'where am i', 'where i live', 'where do i live', 'where i stay', 'located',
+             'location', 'based', 'reside', 'live'],
   timezone: ['time zone', 'timezone'],
   /* BUILD 553. THE CLOCK IS AN INSTRUMENT, NOT A SEARCH. He asked "Can you tell me the current time and date?" at
      22:13:10 and the door sent it to Google, which answered "It is currently 10:13 PM UTC on Sunday, December 6,
@@ -3912,7 +3940,14 @@ const MEMBER_ASK_LEAD = /^\s*(?:(?:and|but|so|okay|ok|now|well|then|hey|boss|ple
 const MEMBER_BACK_POINTER = /\b(?:that|this|it|those|these|the same)\b/;
 const MEMBER_REQUEST = /\b(?:tell|show|give|remind|confirm)\s+(?:me|us)\b|\blet me know\b|\bi (?:want|need) to know\b|\bi\s+(?:m|am|was|were)\s+(?:just\s+|only\s+)?asking\s+(?:about|for)\b|\bi\s+(?:just\s+)?(?:asked|meant|mean)\s+(?:about\s+)?\b/;
 function memberClauses(t) {
-  return String(t || '')
+  /* BUILD 554. A HESITATION IS NOT THE END OF A CLAUSE. At 22:23:29 he asked "What is my, um, local currency?" and
+     the commas around "um" cut the breath into "what is my" / "um" / "local currency", so the clause carrying MY was
+     separated from the clause carrying CURRENCY, nothing claimed the turn, and Google answered "Your local currency
+     in the United States is the US dollar." The same words without the hesitation had answered correctly at 22:19:34.
+     A filled pause is noise in the mouth, never a boundary in the sentence, so it goes with its commas before the
+     breath is split. */
+  const cleaned = String(t || '').replace(/\s*,?\s*\b(?:um+|uh+|er|erm|hmm+|ah)\b\s*,?\s*/gi, ' ');
+  return cleaned
     .split(/[,;:]+|[.!?]+\s+|\s+(?:and|but|so|then)\s+/)
     .map(function (x) { return x.trim(); }).filter(Boolean);
 }
@@ -3929,6 +3964,30 @@ function memberAskClause(t) {
   for (const c of cs) { if (memberIsAsk(c)) last = c; }
   if (!last && /\?\s*$/.test(raw)) last = cs[cs.length - 1] || '';
   return last;
+}
+
+/* BUILD 554. A BREATH THAT ONLY NAMES ONE OF HIS OWN FIELDS IS A REQUEST FOR THAT FIELD.
+   At 22:24:06 he said "My current location." and at 22:24:28 "The country I am in at the moment." Neither carries a
+   question mark or an ask verb, so nothing claimed them, and Google answered the second one with a report on tornadoes
+   in the southern United States. But there is nothing else those words could be: he named the thing he wants.
+   THE TEST IS GRAMMATICAL, NOT A VOCABULARY: take the field word out and what is left must be closed-class function
+   words only. "my current" and "the I am in at the moment" pass. "the country I am in at the moment is lovely" does
+   not, because "lovely" is a predicate and that sentence asserts something rather than asking. */
+const MEMBER_FUNCTION_WORDS = ['the', 'a', 'an', 'my', 'our', 'your', 'his', 'her', 'its', 'their', 'i', 'we',
+  'is', 'are', 'am', 'was', 'were', 'be', 'being', 'been', 'in', 'at', 'of', 'to', 'for', 'on', 'from', 'by', 'with',
+  'right', 'now', 'currently', 'current', 'moment', 'present', 'today', 'then', 'just', 'so', 'and', 'but', 'please',
+  'boss', 'here', 'there', 'it', 'this', 'that', 'exactly', 'again'];
+function memberOnlyNames(clause, word) {
+  try {
+    const esc = String(word).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const rest = (' ' + String(clause || '') + ' ')
+      .replace(new RegExp('\\s' + esc + '\\s', 'g'), ' ')
+      .replace(/[^a-z0-9 ]+/gi, ' ').replace(/\s+/g, ' ').trim();
+    if (!rest) return true;
+    const toks = rest.split(' ').filter(Boolean);
+    if (toks.length > 8) return false;
+    return toks.every(function (x) { return MEMBER_FUNCTION_WORDS.indexOf(x) >= 0; });
+  } catch (e) { return false; }
 }
 
 function memberAnswers(q) {
@@ -3954,7 +4013,9 @@ function memberAnswers(q) {
        question about him, and the first cut answered it with his own rands. */
     const mine = memberPlaceName(memberAttr('country')).toLowerCase().split(' ');
     for (let i = clauses.length - 1; i >= 0; i--) {
-      if (!memberIsAsk(clauses[i])) continue;
+      /* BUILD 554. NOT ONLY AN ASK. A clause that merely NAMES one of his fields is a request for it, so the
+         question test cannot be the door into this loop: it is applied per field below, together with the bare
+         naming test. "My current location." never reaches here otherwise. */
       /* THE READING WINDOW. A clause that points backwards - "That you can tell me", "what about it" - is asking
          about what he just said, so the clauses it points at are read with it, newest first. Boss's own rule: bind
          each to its antecedent. Bounded to three, so an old subject cannot be dragged into a new question. */
@@ -3965,6 +4026,7 @@ function memberAnswers(q) {
       /* BUILD 553. THE CLOCK IS HIS OWN INSTRUMENT, so a question about the time needs no pronoun: "what time is
          it" is about here, and it is the place test below that refuses "the time in London". Every other field
          still needs MY or I, because "tell me about the currency of Japan" is not a question about him. */
+      const isAsk = memberIsAsk(clauses[i]);
       const winText = ' ' + window.join('  ') + ' ';
       const aboutTime = MEMBER_ASKS.time.some(function (w) { return winText.indexOf(' ' + w + ' ') >= 0; });
       if (!/\b(i|my|mine|myself)\b/.test(winText) && !aboutTime) continue;
@@ -3986,6 +4048,8 @@ function memberAnswers(q) {
             const other = ask.match(/\b(?:in|at)\s+([a-z]{3,})/);
             if (other && mine.indexOf(other[1]) < 0) continue;
           }
+          /* A bare naming of the field is a request for it; a sentence with a predicate is not. */
+          if (!isAsk && !memberOnlyNames(ask, w)) continue;
           named = true; break;
         }
         if (!named) continue;
@@ -9993,7 +10057,7 @@ async function handleWorldCall(call) {
       r = await fetch(FNBASE + 'eiWorldLookup', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ q: ask, kind }),
+        body: JSON.stringify({ q: worldAskedFrom(ask), kind }),
       }).then((x) => x.json());
     } finally {
       worldInFlight = false;

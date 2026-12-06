@@ -2,6 +2,16 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 554,
+   "at": "2026-12-06T16:20",
+   "file": "v554.html",
+   "title": "the record was never asked, so Google kept answering for America",
+   "summary": "Four of the five faults came from one cause: his words named his own location and currency in shapes the record did not recognise, so the door sent them to Google, which had no idea who was asking and answered United States, US dollar, dollars for a Ballito flight, and a tornado report for 'the country I am in'. The record now reads 'location', survives a hesitation mid-sentence, and treats a breath that only names one of his fields as a request for it; and when the world is asked, it is told where the question is being asked from.",
+   "detail": [
+    "BUILD 554. THE WORLD IS TOLD WHERE THE QUESTION IS BEING ASKED FROM.\n   His 22:19-22:25 run on 553, all four from the same cause: Google was asked with no idea who was asking, so it\n   answered \"You are located in the United States\", \"Your local currency in the United States is the US dollar\",\n   a report on tornadoes in Arkansas to a man asking what country he is in, and flights \"around 170 to 266 dollars\"\n   between Ballito and Cape Town. The record held ZA and ZAR the whole time (sense.threshold read both at 22:18:36).\n   A person asking that question says where they are, so the door says it too. This is not a conversion and it\n   invents no rate: it only tells the ground the two facts the door already holds, so the answer comes back in his\n   money and his units instead of a stranger's default."
+   ]
+  },
+  {
    "n": 553,
    "at": "2026-12-06T16:20",
    "file": "v553.html",
