@@ -3816,7 +3816,12 @@ function memberInUnits(text) {
 const MEMBER_ASKS = {
   name:     ['name', 'who i am', 'call me'],
   country:  ['country', 'where i am', 'where am i', 'where i live', 'where do i live', 'where i stay', 'located', 'based'],
-  timezone: ['time zone', 'timezone', 'clock', 'what time', 'local time'],
+  timezone: ['time zone', 'timezone'],
+  /* BUILD 553. THE CLOCK IS AN INSTRUMENT, NOT A SEARCH. He asked "Can you tell me the current time and date?" at
+     22:13:10 and the door sent it to Google, which answered "It is currently 10:13 PM UTC on Sunday, December 6,
+     2026" - a UTC clock read to a man in Ballito at 00:13 on Monday 7 December. The device sensed both at the
+     threshold; asking the world what time it is where he is standing is the same fault as asking it where he lives. */
+  time:     ['time', 'date', 'what day', 'today'],
   language: ['language', 'speak'],
   currency: ['currency', 'money', 'rand', 'dollar'],
   units:    ['units', 'measurement', 'measurements', 'celsius', 'fahrenheit', 'metric', 'imperial', 'kilometres', 'kilometers', 'miles', 'kilograms', 'pounds'],
@@ -3841,6 +3846,18 @@ function memberAnswerLine(what) {
       + ', so I did not have to ask anyone.';
   }
   if (what === 'timezone') return 'Your timezone is ' + tz + ', from this device, read when the door opened.';
+  if (what === 'time') {
+    /* Read NOW, not when the door opened: sensing is present-tense, and a clock is the one thing that is only ever
+       true at the instant it is read. */
+    try {
+      const now = new Date();
+      const lang = memberAttr('language') || 'en-GB';
+      const tzNow = memberAttr('timezone') || undefined;
+      const tm = new Intl.DateTimeFormat(lang, { timeZone: tzNow, hour: '2-digit', minute: '2-digit', hour12: false }).format(now);
+      const dt = new Intl.DateTimeFormat(lang, { timeZone: tzNow, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(now);
+      return 'It is ' + tm + ' on ' + dt + ' where you are, read from this device and not asked of anyone.';
+    } catch (e) { return ''; }
+  }
   if (what === 'language') return 'You speak ' + memberAttr('language') + ', which is what this browser reports.';
   if (what === 'currency') return 'Your money is ' + memberAttr('currency') + ', from ' + place + '.';
   if (what === 'units') {
@@ -3919,7 +3936,10 @@ function memberAnswers(q) {
     if (!MEMBER) return '';
     /* Apostrophes become spaces, so "I'm" is read as the first person it is. */
     const t = ' ' + String(q || '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim() + ' ';
-    if (!/\b(i|my|mine|myself)\b/.test(t)) return '';
+    /* THE CHEAP GATE, and it carries the clock's exemption too, because "what time is it" has no pronoun in it
+       and is still a question about where he is standing. */
+    const clockHere = MEMBER_ASKS.time.some(function (w) { return t.indexOf(' ' + w + ' ') >= 0; });
+    if (!/\b(i|my|mine|myself)\b/.test(t) && !clockHere) return '';
     /* ONLY THE ASK MAY BE ABOUT HIM, AND THE ASK IS READ FROM THE END OF THE BREATH BACKWARDS.
        A clause qualifies only if it ASKS something (interrogative in the asking position, or a request frame) AND it
        names one of his own fields. The last such clause wins, because that is the one he finished on and it is the
@@ -3942,10 +3962,15 @@ function memberAnswers(q) {
       if (MEMBER_BACK_POINTER.test(window[0])) {
         for (let j = i - 1; j >= 0 && window.length < 3; j--) window.push(memberAskClean(clauses[j]));
       }
-      if (!/\b(i|my|mine|myself)\b/.test(' ' + window.join('  ') + ' ')) continue;
+      /* BUILD 553. THE CLOCK IS HIS OWN INSTRUMENT, so a question about the time needs no pronoun: "what time is
+         it" is about here, and it is the place test below that refuses "the time in London". Every other field
+         still needs MY or I, because "tell me about the currency of Japan" is not a question about him. */
+      const winText = ' ' + window.join('  ') + ' ';
+      const aboutTime = MEMBER_ASKS.time.some(function (w) { return winText.indexOf(' ' + w + ' ') >= 0; });
+      if (!/\b(i|my|mine|myself)\b/.test(winText) && !aboutTime) continue;
       for (const ask of window) {
       if (ask.trim().length < 2) continue;
-      for (const k of ['name', 'country', 'timezone', 'language', 'currency', 'units']) {
+      for (const k of ['name', 'country', 'timezone', 'language', 'currency', 'units', 'time']) {
         const words = MEMBER_ASKS[k];
         /* He may name the country instead of the field: "I'm from South Africa" IS the country question answered. */
         let named = (k === 'country' && mine.length && ask.indexOf(' ' + mine.join(' ') + ' ') >= 0);
@@ -3955,11 +3980,17 @@ function memberAnswers(q) {
           /* A HELD WORD QUALIFIED BY ANOTHER PLACE IS NOT ABOUT HIM: "the currency of Japan", "the time in London". */
           const after = ask.slice(at + w.length + 2).trim().split(' ').slice(0, 2);
           if ((after[0] === 'of' || after[0] === 'in') && mine.indexOf(after[1] || '') < 0) continue;
+          /* THE CLOCK ANSWERS FOR HERE, AND ONLY FOR HERE. "what time is it in London" is not a question the device
+             can answer from its own instruments, so a place named after in/at that is not his own stands it down. */
+          if (k === 'time') {
+            const other = ask.match(/\b(?:in|at)\s+([a-z]{3,})/);
+            if (other && mine.indexOf(other[1]) < 0) continue;
+          }
           named = true; break;
         }
         if (!named) continue;
         const value = k === 'units' ? (memberAttr('units_temperature') + memberAttr('units_distance'))
-          : (k === 'name' ? memberAttr('name_full') : memberAttr(k));
+          : (k === 'name' ? memberAttr('name_full') : (k === 'time' ? 'the device clock' : memberAttr(k)));
         if (!value) continue;                     // the record does not hold it, so the record does not answer
         const line = memberAnswerLine(k);
         if (line) return line;
@@ -20917,8 +20948,23 @@ function toRate(samples, from, to) {
 }
 
 function playing() {
-  if (playCtx && (playAt === 0 || playCtx.currentTime >= playAt - 0.06)) playRunStart = 0;
-  return !!playCtx && playAt > 0 && playCtx.currentTime < playAt - 0.06;
+  if (!playCtx) return false;
+  /* BUILD 553. A FROZEN AUDIO CLOCK IS NOT A SOUND IN THE AIR.
+     Boss, 7 Dec 2026 00:15: "Frozen after one answer to a question to the world about a song from taylor swift,
+     patient zero came back." THE TRACE: the Patient Zero fact was spoken at 22:13:54.139 and from 22:13:57 to
+     22:15:32 the ear was fed nothing (hear.gate, own sound in the air at 3s and 9s) and four hearings came back
+     empty and were held (ear.empty.held) - 95 seconds in which the door could not hear a word, while route.early
+     proves it HAD his words: "Who is the current president of the United States?". playing() read
+     playCtx.currentTime, and on this iPhone the context suspends (lock, route change, interruption), so
+     currentTime STOPS while playAt stays ahead of it. The door then believed its own voice was in the air for
+     ever, the echo gate kept the ear shut for ever, and every word he said was discarded.
+     TWO GUARDS, both about the instrument rather than the line. A suspended context is not playing anything, so
+     its state settles it. And ourSoundEndsAt is on the PAGE clock, which always advances: when the wall clock has
+     passed the expected end of the buffer the audio clock cannot be telling the truth, so the sound is over. */
+  try { if (playCtx.state !== 'running') return false; } catch (e) {}
+  if (ourSoundEndsAt && performance.now() > ourSoundEndsAt + 600) return false;
+  if (playAt === 0 || playCtx.currentTime >= playAt - 0.06) playRunStart = 0;
+  return playAt > 0 && playCtx.currentTime < playAt - 0.06;
 }
 
 let audioRateSeen = 0;

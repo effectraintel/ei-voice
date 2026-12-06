@@ -2,13 +2,24 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 553,
+   "at": "2026-12-07T01:30",
+   "file": "v553.html",
+   "title": "the frozen audio clock, and the clock that was searched instead of sensed",
+   "what": [
+    "playing() no longer trusts a frozen audio clock: a suspended context is not playing, and the page clock overrides an audio clock that stopped",
+    "the time and date are answered from the device clock, not sent to the world",
+    "timezone no longer claims 'what time'"
+   ]
+  },
+  {
    "n": 552,
    "at": "2026-12-07T00:55",
    "file": "v552.html",
    "title": "his weather question is no longer bolted onto the greeting, and a ground that cannot find has not answered",
    "summary": "two faults: a nine-second extend window swallowed his weather question into the greeting turn, and the engine's own 'I cannot find' was held as a knowing and spoken as the weather",
    "detail": [
-    "BOSS, 7 Dec 2026 00:08: \"broken... not even the weather works now...\" TWO FAULTS, BOTH IN HIS 22:07-22:08 RUN ON 551, AND NEITHER IS 551's REGRESSION. The greeting was spoken, the ear heard him cleanly (vp.score 0.954), and the route read act · answer_world correctly when it was finally given the question.",
+    "BOSS, 7 Dec 2026 00:08: \"broken... not even the weather works now...\" TWO FAULTS, BOTH IN HIS 22:07-22:08 RUN ON 551, AND NEITHER IS 551's REGRESSION. The greeting was spoken, the ear heard him cleanly (vp.score 0.954), and the route read act \u00b7 answer_world correctly when it was finally given the question.",
     "FAULT ONE, THE SWALLOWED QUESTION: 22:08:02.715 he asked \"Alright, can you tell me the weather in Ballito?\" The ear finished that turn at 22:08:02.578 and stamped it at 22:08:02.715. At 22:08:03.045 the verdict came back 'extend' - \"more words for turn 1, which is still being answered\" - because the window was NINE SECONDS measured from the TURN's start, and turn 1 had opened at 22:07:54.057. So a complete new question was bolted onto the greeting, the greeting answered \"I am doing well, thank you, Boss.\", and the weather was never looked up at all. He asked again sixteen seconds later and THAT one did reach the lookup, which is why it read as the door being broken rather than deaf.",
     "WHY NINE SECONDS WAS WRONG in the code's own terms: extend exists for one reason - the reader's first final can be joined by the rest of the same breath. The settle window that joins a breath is 400ms and a remainder arrives inside a second or two. Nine seconds is not a remainder, it is the next question, and by then the door has usually begun answering the first one. The window is now 2500ms and it also refuses once the door's own voice is in the air, because after the answer has started his words are a new turn and never more of the old one.",
     "FAULT TWO, THE FALSE WEATHER: 22:08:28.604, the lookup came back \"I cannot find the current weather information for Ballito for this week.\" The door held it as a knowing (knowing.held), spoke it as the fact (mouth.fact.spoken) and told him that is the weather. It is not the weather; it is the engine reporting on its own search. THE READING, structural and not a list of engines: a fact about the world has the world as its subject, and when the subject is the ground itself - a first person with a negation, \"I cannot find\", \"we couldn't retrieve\", \"I am unable to\" - the sentence is about the searching, so it may not stand as a knowing and may never be spoken as an answer. A negative report now routes into the miss path that already exists: the door says its own honest line and world.negative records why. Apostrophes are dropped before the test so \"couldn't\" and \"didn't\" read as the single words they are.",
@@ -133,7 +144,7 @@
    "title": "the record answers before the world is asked",
    "summary": "a question about the member is answered from the member record instead of being sent to Google, which guessed the United States; and the new audio gate stops shouting once per second",
    "detail": [
-    "BOSS, 6 Dec 2026 23:17: \"I'm in and the ear and voice thinks I'm in the US.\" THE RECORD WAS RIGHT. His 23:16 run on 543 read member.record ZA · Africa/Johannesburg · en-GB · voice en-GB · C/km/kg · ZAR · derived from timezone Africa/Johannesburg (the locale en-GB says GB, and the device is in ZA). The ear heard him cleanly (ear.final at 0.817, vp.score 0.953 band his), and the voice was en-GB. So the US came from somewhere else entirely.",
+    "BOSS, 6 Dec 2026 23:17: \"I'm in and the ear and voice thinks I'm in the US.\" THE RECORD WAS RIGHT. His 23:16 run on 543 read member.record ZA \u00b7 Africa/Johannesburg \u00b7 en-GB \u00b7 voice en-GB \u00b7 C/km/kg \u00b7 ZAR \u00b7 derived from timezone Africa/Johannesburg (the locale en-GB says GB, and the device is in ZA). The ear heard him cleanly (ear.final at 0.817, vp.score 0.953 band his), and the voice was en-GB. So the US came from somewhere else entirely.",
     "WHERE IT CAME FROM, exactly: at 23:16:18 he asked \"Cool, man. Can you tell me the country that I'm in?\" The route read answer_world, so the door sent that question to Google Search, and at 23:16:23.187 world.look returned \"You are in the United States, but I cannot find information about what happened right now on December 6, 2026.\" The door spoke it. So the door asked a stranger where its own member lives, one minute after correctly recording that he was in South Africa.",
     "THE ANCHOR RULE APPLIED. A fact about the member, authored by his own device at door open, is ground. A stranger's guess about which country \"you\" are in is not, and it does not outrank the device. The record is now asked BEFORE the world, and when the record answers the world is never reached: member.answered is logged, the turn is claimed, and the door says its own line with the ground attached - \"You are in South Africa. I know that from the timezone this device reports, Africa/Johannesburg, read when the door opened, so I did not have to ask anyone.\"",
     "NOT A PHRASE RULE. The vocabulary is the record's own field names (name, country, timezone, language, currency, units), so it grows only when the record grows and it can never claim a question the record cannot answer; an empty record answers nothing. The other half of the test is grammatical: the question must use MY or I as subject or possessive, never a bare ME, because \"tell me about the currency of Japan\" carries an indirect object and the first cut answered it with his own rands. And a held word qualified by another place is not about him - \"the currency of Japan\", \"the time in London\" are left to the world.",
@@ -149,7 +160,7 @@
    "summary": "the member's country comes from the timezone rather than the locale, so a South African whose browser spells British is not recorded as British; and the audio gate now names the condition that drops his voice instead of returning in silence",
    "detail": [
     "BOSS, 6 Dec 2026 23:11: \"I can see it in the logs, but the ear went deaf.\" Two faults in one run, and the second was invisible because nothing recorded it.",
-    "FAULT ONE, HIS RECORD READ BRITISH. member.record at 23:10:40.974: GB · Africa/Johannesburg · en-GB · voice en-GB · C/mi/kg · GBP · derived from locale en-GB. His iPhone reports the locale en-GB while its timezone is Africa/Johannesburg, and 542 asked the locale first. So a South African was recorded as British, told his money was pounds and his distances miles. THE RULE 543 ENFORCES: the two answers are not the same kind of evidence. The timezone is where the device is; the locale is how he likes his words spelled. So the locale keeps the language and the voice (a man in Ballito may perfectly well prefer British English) and the country, which decides units and currency, comes from the timezone. When they disagree the disagreement is written into the source rather than resolved in silence.",
+    "FAULT ONE, HIS RECORD READ BRITISH. member.record at 23:10:40.974: GB \u00b7 Africa/Johannesburg \u00b7 en-GB \u00b7 voice en-GB \u00b7 C/mi/kg \u00b7 GBP \u00b7 derived from locale en-GB. His iPhone reports the locale en-GB while its timezone is Africa/Johannesburg, and 542 asked the locale first. So a South African was recorded as British, told his money was pounds and his distances miles. THE RULE 543 ENFORCES: the two answers are not the same kind of evidence. The timezone is where the device is; the locale is how he likes his words spelled. So the locale keeps the language and the voice (a man in Ballito may perfectly well prefer British English) and the country, which decides units and currency, comes from the timezone. When they disagree the disagreement is written into the source rather than resolved in silence.",
     "FAULT TWO, THE DEAF EAR, AND WHAT IS PROVEN ABOUT IT. Between 23:10:46 and 23:11:15 there is not one reading: no ear.turn, no ear.final, no hear.probe, not even ear.noise. And the whole trace is silent about why, because every condition on the audio path returned without a word, and build 421's microphone watchdog excuses itself on its first line when the door is not listening. SO THE DEAFNESS WAS UNRECORDABLE, which is the doctrine's own rule broken: a boundary nobody records cannot be audited.",
     "WHAT 543 DOES ABOUT IT, without guessing at a root cause it has not proved. (1) hearGate names the condition that is dropping his audio - the door is not listening, no session is up, the model socket is not open - rate limited so a quiet room cannot flood the record. (2) earFeed records the door's own sound when it has been in the air for more than three seconds, because a stuck playing() flag is exactly what a permanent deafness looks like from that side. (3) the microphone watchdog now treats a door that is up, greeting done, not typed, not recording his voiceprint and still not listening as the loudest case rather than the quietest: after six seconds it logs ear.shut and opens the ear itself.",
     "STATED PLAINLY: the root cause of the deaf ear is NOT proved. The trace cannot carry it, because the page did not record the gate. 543 makes the next run name it, and heals the one case it can see. If the next run is deaf again it will say hear.gate or ear.shut and the fault will be a line rather than a silence.",
@@ -367,7 +378,7 @@
    "title": "Two hearings must agree, or neither is his",
    "summary": "510's hand-over accepted a relay reading with no test that both readers heard the same breath, so a Dutch hallucination with a masked swear became his words. The relay now carries only when it shares a word with the ear.",
    "detail": [
-    "BUILD 513. TWO HEARINGS OF ONE BREATH MUST AGREE ON SOMETHING, OR NEITHER IS HIS.\n   Boss, 5 Dec 2026 18:33: \"there was suddenly Netherland language with what seems to be redacted swearing appearing\n   on the screen\". He was on 511, and the trace names it in one line: at 16:32:52 the ear returned \"Just have this\n   time.\" at 0.48, the gate refused it, and the RELAY beside it returned `Dus jij zegt: \"Hou de f* het allemaal in.\"`\n   — Dutch, with a masked swear — and 510's hand-over, written this morning to stop an apology loop, put it in his\n   bubble as HIS OWN WORDS. The door then answered \"The door speaks English, Boss, so I can only carry on in that\n   language\", which is a model inventing a reason for a mishearing it cannot see.\n   510 ASKED ONLY \"IS THE RELAY READING NEWER THAN THE DOUBT\". It never asked whether the two readers were hearing the\n   SAME BREATH. So this is the missing half: two independent recognisers listening to one utterance must land on at\n   least one common word. If they share nothing, one of them is not hearing him at all, and the door may act on\n   neither. It is a comparison of two readings, not a wordlist and not a language test — the rule against hardcoded\n   pattern rules stands.\n   PROVED AGAINST BOTH REAL CASES IN THE SAME DAY: tonight's ear \"Just have this time\" and relay \"Dus jij zegt: Hou de\n   f het allemaal in\" share no word and are refused; this morning's three good carries (\"and, The know who my sister.\n   I'm gonna leave these\" against \"And do you know who my sister Annalize is?\") share know, who, my, sister and are\n   allowed. So the loop fix survives and the junk channel closes."
+    "BUILD 513. TWO HEARINGS OF ONE BREATH MUST AGREE ON SOMETHING, OR NEITHER IS HIS.\n   Boss, 5 Dec 2026 18:33: \"there was suddenly Netherland language with what seems to be redacted swearing appearing\n   on the screen\". He was on 511, and the trace names it in one line: at 16:32:52 the ear returned \"Just have this\n   time.\" at 0.48, the gate refused it, and the RELAY beside it returned `Dus jij zegt: \"Hou de f* het allemaal in.\"`\n   \u2014 Dutch, with a masked swear \u2014 and 510's hand-over, written this morning to stop an apology loop, put it in his\n   bubble as HIS OWN WORDS. The door then answered \"The door speaks English, Boss, so I can only carry on in that\n   language\", which is a model inventing a reason for a mishearing it cannot see.\n   510 ASKED ONLY \"IS THE RELAY READING NEWER THAN THE DOUBT\". It never asked whether the two readers were hearing the\n   SAME BREATH. So this is the missing half: two independent recognisers listening to one utterance must land on at\n   least one common word. If they share nothing, one of them is not hearing him at all, and the door may act on\n   neither. It is a comparison of two readings, not a wordlist and not a language test \u2014 the rule against hardcoded\n   pattern rules stands.\n   PROVED AGAINST BOTH REAL CASES IN THE SAME DAY: tonight's ear \"Just have this time\" and relay \"Dus jij zegt: Hou de\n   f het allemaal in\" share no word and are refused; this morning's three good carries (\"and, The know who my sister.\n   I'm gonna leave these\" against \"And do you know who my sister Annalize is?\") share know, who, my, sister and are\n   allowed. So the loop fix survives and the junk channel closes."
    ]
   },
   {
@@ -1543,7 +1554,7 @@
    "title": "a line about a lookup belongs to the answer that produced it",
    "summary": "the landing line was never spoken and the chip with its Shelve button was drawn into the wrong turn.",
    "detail": [
-    "19 Nov 2026, 12:23: he asked for Back in Black, the rail landed it, the landing line was never spoken, and the \"looked up: sharing · naming\" chip with its SHELVE button was drawn 12 seconds later under \"Glad you think so, Boss.\" - an answer about something else entirely. `looked` and the held card outlive their turn unless the next turn takes them with it."
+    "19 Nov 2026, 12:23: he asked for Back in Black, the rail landed it, the landing line was never spoken, and the \"looked up: sharing \u00b7 naming\" chip with its SHELVE button was drawn 12 seconds later under \"Glad you think so, Boss.\" - an answer about something else entirely. `looked` and the held card outlive their turn unless the next turn takes them with it."
    ]
   },
   {
@@ -1758,10 +1769,10 @@
    "at": "2026-11-19T04:15",
    "file": "v366.html",
    "title": "an open question belongs to whoever asked it",
-   "summary": "19 Nov 2026, 00:01: the cover question was open (\"journey · picture · still open\"), he said \"I didn't say anything.\", and the sharing branch claimed the turn and asked \"Which song, Boss?",
+   "summary": "19 Nov 2026, 00:01: the cover question was open (\"journey \u00b7 picture \u00b7 still open\"), he said \"I didn't say anything.\", and the sharing branch claimed the turn and asked \"Which song, Boss?",
    "detail": [
     "AN OPEN QUESTION BELONGS TO WHOEVER ASKED IT.",
-    "19 Nov 2026, 00:01: the cover question was open (\"journey · picture · still open\"), he said \"I didn't say anything.\", and the sharing branch claimed the turn and asked \"Which song, Boss? The title and who sings it.\" - while the making was still waiting on its own question. The making has an open beat, so the sharing branch may not answer at all until that beat is settled or the journey is closed."
+    "19 Nov 2026, 00:01: the cover question was open (\"journey \u00b7 picture \u00b7 still open\"), he said \"I didn't say anything.\", and the sharing branch claimed the turn and asked \"Which song, Boss? The title and who sings it.\" - while the making was still waiting on its own question. The making has an open beat, so the sharing branch may not answer at all until that beat is settled or the journey is closed."
    ]
   },
   {
@@ -1861,7 +1872,7 @@
    "summary": "19 Nov 2026, 00:41:55: the rail answered \"store\" for Home (feat.",
    "detail": [
     "A SONG IS ON THE SHELF WHEN THE RECORD SAYS SO, NOT WHEN THE PAGE DRAWS IT.",
-    "19 Nov 2026, 00:41:55: the rail answered \"store\" for Home (feat. Michael Bublé), the page drew the card and the door said it was on his shelf - and no row was ever written, so it was gone at the next read. Voulez-Vous survived because \"wrapped\" writes its own row on the rail.",
+    "19 Nov 2026, 00:41:55: the rail answered \"store\" for Home (feat. Michael Bubl\u00e9), the page drew the card and the door said it was on his shelf - and no row was ever written, so it was gone at the next read. Voulez-Vous survived because \"wrapped\" writes its own row on the rail.",
     "A store landing writes one here, and if it cannot, the door says so instead of claiming it."
    ]
   },
@@ -1978,10 +1989,10 @@
    "at": "2026-11-18T22:26",
    "file": "v346.html",
    "title": "a word the recogniser could not spell in english is not a name",
-   "summary": "18 Nov 2026, 20:16:32, live: he said \"da capo from Ace of Base\" and the transcript came back \"カップ from Ace of Base\" - katakana, because the recogniser decided that word was Japanese.",
+   "summary": "18 Nov 2026, 20:16:32, live: he said \"da capo from Ace of Base\" and the transcript came back \"\u30ab\u30c3\u30d7 from Ace of Base\" - katakana, because the recogniser decided that word was Japanese.",
    "detail": [
     "A WORD THE RECOGNISER COULD NOT SPELL IN ENGLISH IS NOT A NAME.",
-    "18 Nov 2026, 20:16:32, live: he said \"da capo from Ace of Base\" and the transcript came back \"カップ from Ace of Base\" - katakana, because the recogniser decided that word was Japanese. The session pins en-US and still did it, so the door has to defend its own side of the line: a token that has letters but no Latin letter is not a word of his. The hearing is logged exactly as it arrived, and what is left of the sentence is still read."
+    "18 Nov 2026, 20:16:32, live: he said \"da capo from Ace of Base\" and the transcript came back \"\u30ab\u30c3\u30d7 from Ace of Base\" - katakana, because the recogniser decided that word was Japanese. The session pins en-US and still did it, so the door has to defend its own side of the line: a token that has letters but no Latin letter is not a word of his. The hearing is logged exactly as it arrived, and what is left of the sentence is still read."
    ]
   },
   {
@@ -2225,7 +2236,7 @@
    "summary": "18 Nov 2026, 13:44:01, live on 322: the mouth said 'I have \"Don't Fear The Reaper\" by Blue Oyster Cult.",
    "detail": [
     "THE SONG IS NEVER CUT AWAY BY THE QUESTION AROUND IT.",
-    "18 Nov 2026, 13:44:01, live on 322: the mouth said 'I have \"Don't Fear The Reaper\" by Blue Oyster Cult. Is that the one you mean, Boss, or another one?' and the reader returned NOTHING, because the strip below removes everything up to \"you mean\" - and that sentence puts the song before it. He answered \"That's the one.\" and the door had no name in hand (\"share · he settled it, but no name is in hand\"), asked the rail anyway, and took a second prompt to land a song he had already named.",
+    "18 Nov 2026, 13:44:01, live on 322: the mouth said 'I have \"Don't Fear The Reaper\" by Blue Oyster Cult. Is that the one you mean, Boss, or another one?' and the reader returned NOTHING, because the strip below removes everything up to \"you mean\" - and that sentence puts the song before it. He answered \"That's the one.\" and the door had no name in hand (\"share \u00b7 he settled it, but no name is in hand\"), asked the rail anyway, and took a second prompt to land a song he had already named.",
     "A piece that already carries a quote or a \"by\" is a song, and the sentence around it is not allowed to eat it."
    ]
   },
@@ -2237,7 +2248,7 @@
    "summary": "18 Nov 2026, 13:34:55, live on 321: he said \"anyone by Justin Bieber\" straight after \"I want to share a song\", the door had offered nothing yet, so `answering` was false and his answer was f",
    "detail": [
     "A TITLE AND AN ARTIST IS HIS ANSWER EVEN BEFORE THERE IS A LIST.",
-    "18 Nov 2026, 13:34:55, live on 321: he said \"anyone by Justin Bieber\" straight after \"I want to share a song\", the door had offered nothing yet, so `answering` was false and his answer was filed as more narrowing - \"share · narrowing it with the mouth · anyone by Justin Bieber\" - and it took a second prompt (\"anyone\") to make the same song land. The 01:10 rule it tripped over is about a BARE title offered into an open question, and that rule stands. An artist is not a topic: a title plus an artist is a name, and a name settles."
+    "18 Nov 2026, 13:34:55, live on 321: he said \"anyone by Justin Bieber\" straight after \"I want to share a song\", the door had offered nothing yet, so `answering` was false and his answer was filed as more narrowing - \"share \u00b7 narrowing it with the mouth \u00b7 anyone by Justin Bieber\" - and it took a second prompt (\"anyone\") to make the same song land. The 01:10 rule it tripped over is about a BARE title offered into an open question, and that rule stands. An artist is not a topic: a title plus an artist is a name, and a name settles."
    ]
   },
   {
@@ -2298,7 +2309,7 @@
    "summary": "18 Nov 2026, 10:37, live on 315: he was asked \"Carry on where we left off, or start fresh?\", the microphone heard \"Stout fish\", and the door wrote it down as him carrying on AND fed it to th",
    "detail": [
     "A MICROPHONE MISHEARING IS NOT A SONG TITLE.",
-    "18 Nov 2026, 10:37, live on 315: he was asked \"Carry on where we left off, or start fresh?\", the microphone heard \"Stout fish\", and the door wrote it down as him carrying on AND fed it to the song hunt as a clue (\"share · narrowing it with the mouth · Stout fish\") while the mouth answered \"Fresh it is, Boss\". Two readings of one turn. A hearing this close to one of the two answers is that answer, so the choice is settled by how it sounds, not only by how it is spelled."
+    "18 Nov 2026, 10:37, live on 315: he was asked \"Carry on where we left off, or start fresh?\", the microphone heard \"Stout fish\", and the door wrote it down as him carrying on AND fed it to the song hunt as a clue (\"share \u00b7 narrowing it with the mouth \u00b7 Stout fish\") while the mouth answered \"Fresh it is, Boss\". Two readings of one turn. A hearing this close to one of the two answers is that answer, so the choice is settled by how it sounds, not only by how it is spelled."
    ]
   },
   {
@@ -2309,7 +2320,7 @@
    "summary": "18 Nov 2026, 08:32:55, live: he said \"Women by Dave Lippman\" (the artist is Def Leppard); the door settled on the song it had offered and asked the rail once for \"Women by Def Leppard\", and",
    "detail": [
     "THE SCREEN SHOWED HIS WRONG ARTIST WHILE THE RIGHT SONG PLAYED.",
-    "18 Nov 2026, 08:32:55, live: he said \"Women by Dave Lippman\" (the artist is Def Leppard); the door settled on the song it had offered and asked the rail once for \"Women by Def Leppard\", and the SAME turn also wrote \"share · narrowing it with the mouth · Women by Dave Lippman\" and told the mouth nothing had been asked of the stores. So the card played Def Leppard while the line above it said Dave Lippman. One turn, two descriptions."
+    "18 Nov 2026, 08:32:55, live: he said \"Women by Dave Lippman\" (the artist is Def Leppard); the door settled on the song it had offered and asked the rail once for \"Women by Def Leppard\", and the SAME turn also wrote \"share \u00b7 narrowing it with the mouth \u00b7 Women by Dave Lippman\" and told the mouth nothing had been asked of the stores. So the card played Def Leppard while the line above it said Dave Lippman. One turn, two descriptions."
    ]
   },
   {
@@ -2331,7 +2342,7 @@
    "summary": "18 Nov 2026, 10:13, live: he was settling \"My Way by Calvin Harris\" and the mouth asked the world for Britney Spears songs, so a list card (\"from Wikipedia and Apple Music\") landed on his sh",
    "detail": [
     "THE SCREEN SAID BRITNEY WHILE THE VOICE SAID CALVIN HARRIS.",
-    "18 Nov 2026, 10:13, live: he was settling \"My Way by Calvin Harris\" and the mouth asked the world for Britney Spears songs, so a list card (\"from Wikipedia and Apple Music\") landed on his shelf and the door's own line underneath it read \"share · narrowing · nothing was searched\". Two screens, two answers, one of them invented. A song never comes from the web while he is settling one: the ask is refused before it is searched, and no lookup of his is ever shelved while a hunt is open."
+    "18 Nov 2026, 10:13, live: he was settling \"My Way by Calvin Harris\" and the mouth asked the world for Britney Spears songs, so a list card (\"from Wikipedia and Apple Music\") landed on his shelf and the door's own line underneath it read \"share \u00b7 narrowing \u00b7 nothing was searched\". Two screens, two answers, one of them invented. A song never comes from the web while he is settling one: the ask is refused before it is searched, and no lookup of his is ever shelved while a hunt is open."
    ]
   },
   {
@@ -2351,10 +2362,10 @@
    "at": "2026-11-18T10:03",
    "file": "v311.html",
    "title": "\"my way\" is a song, not a feeling",
-   "summary": "18 Nov 2026, 08:01: he said \"My Way by Calvin Harris\" and the door answered \"share · held · that was a wish, not a title\", because the person-shape rule matched the bare word \"my\".",
+   "summary": "18 Nov 2026, 08:01: he said \"My Way by Calvin Harris\" and the door answered \"share \u00b7 held \u00b7 that was a wish, not a title\", because the person-shape rule matched the bare word \"my\".",
    "detail": [
     "\"MY WAY\" IS A SONG, NOT A FEELING.",
-    "18 Nov 2026, 08:01: he said \"My Way by Calvin Harris\" and the door answered \"share · held · that was a wish, not a title\", because the person-shape rule matched the bare word \"my\". A possessive belongs to a feeling only when it carries a feeling (my heart, my head, my life is...), so the guard now needs the noun and not just the pronoun."
+    "18 Nov 2026, 08:01: he said \"My Way by Calvin Harris\" and the door answered \"share \u00b7 held \u00b7 that was a wish, not a title\", because the person-shape rule matched the bare word \"my\". A possessive belongs to a feeling only when it carries a feeling (my heart, my head, my life is...), so the guard now needs the noun and not just the pronoun."
    ]
   },
   {
@@ -2624,7 +2635,7 @@
    "summary": "17 Nov 2026, 20:17. He said \"Let's find a song\" and then \"Bryan Adams\", and the rail answered with four of his songs.",
    "detail": [
     "17 Nov 2026, 20:17. He said \"Let's find a song\" and then \"Bryan Adams\", and the rail answered with four of his songs. He then asked \"Isn't there a song like Please Forgive Me?\" and said \"Please forgive me.\" - and the door searched that title with no artist, so the rail returned \"Forgive me\" by DJ UNIVXRSEL and \"forgive me...\" by nohssiwi.",
-    "Searching the same words WITH the artist he had already given returns \"Please Forgive Me (Classic Version) · Bryan Adams\" first try, which is the whole fault: the hunt forgot who he had named one turn earlier. It is remembered now, and every search inside the hunt carries it."
+    "Searching the same words WITH the artist he had already given returns \"Please Forgive Me (Classic Version) \u00b7 Bryan Adams\" first try, which is the whole fault: the hunt forgot who he had named one turn earlier. It is remembered now, and every search inside the hunt carries it."
    ]
   },
   {
