@@ -2,6 +2,16 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 566,
+   "at": "2026-12-06T16:20",
+   "file": "v566.html",
+   "title": "his words outrank the session, and the engine is chosen by his words",
+   "summary": "Boss: Broken and broken badly. 2 weather questions, I wanted to go deeper and it didn't, and the last one told me there is a sandstorm in Zabin. THE SANDSTORM IS REPRODUCED AND DEAD. He asked what is the largest population type in Ballito and the door answered 'It is 24 degrees Celsius and severe sandstorm in Zabin Zaria, according to wttr.in' - a sandstorm in Kaduna, Nigeria, to a demographics question. Cause: the door appends its own context to every ask (I am in South Africa; give any money in ZAR; temperature in Celsius), and that sentence contains 'temperature', which is a weather word, so EVERY ask looked like a weather question and the weather engine ran first; and 'ZAR' is inside 'ZARia', so the place guard that exists to catch wttr.in resolving any string to any place was satisfied by a currency code. The engine is now chosen on HIS words with the context stripped, the place guard needs a real name word, and a place in another country is refused when he named no country. THE MELITO LOOP, which is worse. The probe heard Ballito correctly, the acted-on reading said Melito, so the door looked up Melito di Napoli and told a man in Ballito it was 10 degrees. He corrected it three times and each time the door answered 'Boss, the only match I have is Melito, not Ballito. Did you mean Melito?' It defended a mishearing against the man who lives there. His words now outrank the session: a correction is never rewritten, a known place is never corrected, and where the two readers disagree the door's own place index settles it - Ballito resolves at distance 0, Melito is not in it at all.",
+   "detail": [
+    "BUILD 566. WHEN THE TWO READERS DISAGREE ON A PLACE, THE DOOR'S OWN INDEX SETTLES IT.\n     Boss, 7 Dec 2026 11:30, and the trace is unambiguous. At 09:28:43.931 the probe heard \"Hello man, can you tell me\n     what the weather is in Ballito?\" \u2014 correct. At 09:28:44.524 the Scribe final read \"the weather is in ballito\",\n     confidence 0.951 \u2014 correct. The reading the door ACTED ON was \"the weather is in Melito\", so it looked up Melito\n     di Napoli and told a man in Ballito it was mostly clear and 10 degrees.\n     THE INDEX ALREADY KNOWS THE DIFFERENCE and nobody asked it. names.json holds 6,626 South African places keyed by\n     sound: \"Ballito\" resolves to Ballito at distance 0, an exact hit, while \"Melito\" resolves to nothing nearer than\n     Maluti at 247. One reader said a place this door knows by name; the other said a place it does not. That is not a\n     tie to be broken by which transcriber is master \u2014 it is evidence, and it points one way.\n     SO: when the readings differ, and exactly one of them contains a place the index knows, the known place wins and\n     hear.reconciled says so. The overlap test keeps it honest: a place is never grafted from an utterance that is not\n     the same utterance. Everything else about the master reader stands untouched."
+   ]
+  },
+  {
    "n": 565,
    "at": "2026-12-06T16:20",
    "file": "v565.html",

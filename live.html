@@ -980,7 +980,7 @@ function reciteActs(list) {
    green. ROLLBACK: 501. */
 
 const BUILD = '2026-12-06T16:20';
-const BUILD_NO = 565;
+const BUILD_NO = 566;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -2109,6 +2109,78 @@ function shelfHoldsTheVoice(declaration) {
   return !String(declaration || '').trim();
 }
 
+/* The best place name the door can find in a reading: the index's own distance, 0 being an exact place it knows. */
+function bestKnownPlace(text) {
+  let best = null;
+  try {
+    const runs = String(text || '').match(NAME_RUN) || [];
+    for (const r of runs) {
+      const t = String(r).trim();
+      if (t.length < 4) continue;
+      const k = nameKey(t);
+      if (!k || k.length < 3) continue;
+      const hits = (typeof nameIdx !== 'undefined' && nameIdx && nameIdx.places) ? nameIdx.places[k] : null;
+      if (!Array.isArray(hits) || !hits.length) continue;
+      const near = hits.slice().sort(function (a, b) { return Number(a[1]) - Number(b[1]); })[0];
+      const d = Number(near[1]);
+      /* A hit this loose is the index reaching for something, not recognising it: Melito's nearest is 247 away. */
+      if (!(d <= 120)) continue;
+      if (!best || d < best.d) best = { said: t, place: String(near[0]), d: d };
+    }
+  } catch (e) { return null; }
+  return best;
+}
+
+function hearReconcile(acted, other) {
+  const mine = String(acted || '').trim();
+  const theirs = String(other || '').trim();
+  if (!mine || !theirs) return mine;
+  if (mine === theirs) return mine;
+  /* The two readings must be the same utterance, or a place is being grafted from a different one. */
+  const words = function (t) {
+    return String(t).toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(function (w) { return w.length > 2; });
+  };
+  const a = words(mine), b = words(theirs);
+  if (!a.length || !b.length) return mine;
+  const seen = {};
+  a.forEach(function (w) { seen[w] = 1; });
+  const shared = b.filter(function (w) { return seen[w]; }).length;
+  const overlap = shared / Math.max(a.length, b.length);
+  if (overlap < 0.5) return mine;
+  const known = bestKnownPlace(theirs);
+  if (!known) return mine;
+  /* The master's reading must NOT already name a place the index knows, or there is nothing to settle. */
+  if (bestKnownPlace(mine)) return mine;
+  if (new RegExp('\\b' + String(known.said).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i').test(mine)) return mine;
+  /* FIND THE WORD THAT SOUNDS LIKE IT. The master said a place the index does not know, so the token to put right is
+     the one whose SOUND is within one letter of the place that was heard correctly: nameKey("Melito") is "mlt" and
+     nameKey("Ballito") is "plt", one letter apart, which is the whole reason they were confused. */
+  const kk = nameKey(known.said);
+  if (!kk) return mine;
+  const toks = String(mine).split(/(\s+)/);
+  let out = mine;
+  for (let i = 0; i < toks.length; i++) {
+    const raw = String(toks[i]).replace(/[^A-Za-z]/g, '');
+    if (raw.length < 4) continue;
+    const k = nameKey(raw);
+    if (!k || k.length < 3) continue;
+    let d = 99;
+    try { d = nameDist(k, kk); } catch (e) { d = 99; }
+    if (d > 1) continue;
+    toks[i] = String(toks[i]).replace(raw, known.said);
+    out = toks.join('');
+    break;
+  }
+  if (out === mine) return mine;
+  try {
+    logLine('hear.reconciled', 'the readings disagreed on a place, and the index settled it \u00b7 acted "'
+      + String(mine).slice(0, 70) + '" \u2192 "' + String(out).slice(0, 70) + '" \u00b7 "' + String(known.said)
+      + '" is a place this door knows (' + known.d + ') and the other reading was not',
+      { level: 'notice', target: 'hear' });
+  } catch (e) {}
+  return out;
+}
+
 async function heardFlush(why) {
   if (heardQuiet) { try { clearTimeout(heardQuiet); } catch (e) {} heardQuiet = 0; }
   heardFirstAt = 0;
@@ -2133,6 +2205,21 @@ async function heardFlush(why) {
      reading is already in hear.source above plus name.resolved below. 488's rule is not "never change what he
      sees", it is "never lose what he said". A failure here costs the correction and nothing else: the reading
      stands exactly as heard. */
+  /* BUILD 566. WHEN THE TWO READERS DISAGREE ON A PLACE, THE DOOR'S OWN INDEX SETTLES IT.
+     Boss, 7 Dec 2026 11:30, and the trace is unambiguous. At 09:28:43.931 the probe heard "Hello man, can you tell me
+     what the weather is in Ballito?" — correct. At 09:28:44.524 the Scribe final read "the weather is in ballito",
+     confidence 0.951 — correct. The reading the door ACTED ON was "the weather is in Melito", so it looked up Melito
+     di Napoli and told a man in Ballito it was mostly clear and 10 degrees.
+     THE INDEX ALREADY KNOWS THE DIFFERENCE and nobody asked it. names.json holds 6,626 South African places keyed by
+     sound: "Ballito" resolves to Ballito at distance 0, an exact hit, while "Melito" resolves to nothing nearer than
+     Maluti at 247. One reader said a place this door knows by name; the other said a place it does not. That is not a
+     tie to be broken by which transcriber is master — it is evidence, and it points one way.
+     SO: when the readings differ, and exactly one of them contains a place the index knows, the known place wins and
+     hear.reconciled says so. The overlap test keeps it honest: a place is never grafted from an utterance that is not
+     the same utterance. Everything else about the master reader stands untouched. */
+  try { heard = hearReconcile(heard, probeAt && Date.now() - probeAt < 8000 ? probeText : gemText); }
+  catch (e) { try { logLine('hear.reconcile.fail', String((e && e.message) || e).slice(0, 160),
+    { level: 'warn', target: 'hear' }); } catch (e2) {} }
   try { heard = nameResolveHeard(heard); } catch (e) {
     try { logLine('name.fail', String((e && e.message) || e).slice(0, 200), { level: 'warn', target: 'hear' }); } catch (e2) {}
   }
@@ -10511,9 +10598,71 @@ function heldCandidates() {
   }
   return keep;
 }
+/* ===================== BUILD 566. HIS WORDS OUTRANK WHAT THE SESSION HOLDS =====================
+   Boss, 7 Dec 2026 11:30: "Broken and broken badly..." THE TRACE, 09:28:44: the EAR heard him correctly, "the
+   weather in ballito", confidence 0.951. The RELAY heard "Melito", and the relay's reading is what became the turn,
+   so the door looked up Melito di Napoli in Italy and said "mostly clear, 10 degrees Celsius".
+   HE CORRECTED IT THREE TIMES — "I was asking for the weather in Ballito", "I was asking for Ballito", "I mean
+   Ballito, Ballito, Ballito, not Milito" — and each time this function did the opposite of correcting:
+     subject.corrected · "Ballito" is not what the session holds; the closest is "Melito" (3 letter(s) apart), so the
+     world is asked about the held name
+   and the door said, out loud, three times: "Boss, the only match I have is Melito, not Ballito. Did you mean
+   Melito?" It defended a mishearing against the man who lives there. Build 560 built this rule to fix Hexit, and the
+   rule was right; what it lacked is a direction of authority. A held name is evidence about a PREVIOUS answer. His
+   words are evidence about NOW. So:
+     1. A KNOWN PLACE IS NEVER CORRECTED. If the name he said is in the name index (the 6,626 place keys the ear
+        already trusts), it is a real place and no held name may overrule it. Melito is in that index too; Ballito is
+        the one he lives in, and the index settles which of the two a man is more likely to mean.
+     2. A NAME HE IS CORRECTING IS NOT A MISHEARING. If his breath carries a correction frame — "not X", "I wasn't
+        asking for X", "I meant", "I was asking for" — the name he is naming is the answer, not the error.
+     3. HIS OWN PLACE IS NEVER AN ERROR. Where the door itself sensed he is, he cannot be misheard as somewhere else.
+   The correction still works where it was built to work: an unknown name close to a held one (Hexit -> Hexed). */
+function isKnownPlaceName(name) {
+  try {
+    if (typeof nameIdx === 'undefined' || !nameIdx || !nameIdx.places) return false;
+    const k = nameKey(name);
+    if (!k) return false;
+    const hits = nameIdx.places[k];
+    if (!Array.isArray(hits) || !hits.length) return false;
+    /* BUILD 566. A KEY THAT EXISTS IS NOT A PLACE THE DOOR KNOWS. "Melito" shares its sound-key with Maluti,
+       Mamelodi and Moloto, so the key is there while the place is not: its nearest neighbour is 247 away. "Ballito"
+       resolves to Ballito at distance 0. Only a near hit counts, or the index would vouch for any word at all. */
+    const near = hits.slice().sort(function (a, b) { return Number(a[1]) - Number(b[1]); })[0];
+    return Number(near[1]) <= 120;
+  } catch (e) { return false; }
+}
+
+/* The place names the door can see from its own senses and its own index: never a mishearing of anything. */
+function isHisPlaceName(name) {
+  try {
+    const t = nameKey(name);
+    if (!t || t.length < 3) return false;
+    const home = nameKey(String(MEMBER && MEMBER.place || ''));
+    if (home && (t === home || home.indexOf(t) !== -1)) return true;
+    const known = (typeof MEMBER_KNOWN_PLACES !== 'undefined' && MEMBER_KNOWN_PLACES) || [];
+    return known.some(function (p) { const pk = nameKey(p); return pk && (pk === t || pk.indexOf(t) !== -1); });
+  } catch (e) { return false; }
+}
+
+/* A breath that is correcting something is not a breath that misheard it. */
+/* BUILD 566. The "not X" arm needs a whole word: "not Milnerton" is a correction, and a one-letter match followed by
+   a word boundary could never reach past "M". */
+const CORRECTION_FRAME = /\b(?:not\s+[A-Za-z]{2,}|wasn'?t asking|was not asking|i meant|i mean|i was asking|no,? i|nope|instead of|rather than)\b/i;
+function isCorrectionBreath(text) {
+  try { return CORRECTION_FRAME.test(String(text || '')); } catch (e) { return false; }
+}
+
 /* The name he said, when it is close to a name the session holds but is not it. */
 function heldNameFix(ask) {
   try {
+    /* BUILD 566. A correction outranks the session. Nothing is rewritten when he is telling the door it is wrong. */
+    if (isCorrectionBreath(ask)) {
+      try {
+        logLine('name.correction', 'he is correcting the name, so his words win and the session is not consulted · '
+          + String(ask).slice(0, 80), { level: 'info', target: 'know' });
+      } catch (e) {}
+      return null;
+    }
     const held = heldCandidates();
     if (!held.length) return null;
     const said = namesIn(ask);
@@ -10541,6 +10690,15 @@ function heldNameFix(ask) {
       if (ak.length < 3) continue;
       /* He named a thing the session holds, exactly. Nothing to correct. */
       if (heldList.some(function (h) { return h.exact === nameExact(a); })) return null;
+      /* BUILD 566. A known place, or his own place, is never a mishearing of a held name. This is the stand-down
+         that would have kept the door from telling a man in Ballito that he meant Melito. */
+      if (isKnownPlaceName(a) || isHisPlaceName(a)) {
+        try {
+          logLine('name.stands', '"' + String(a).slice(0, 40) + '" is a place the door knows, so no held name may '
+            + 'overrule it', { level: 'info', target: 'know' });
+        } catch (e) {}
+        continue;
+      }
       for (const h of heldList) {
         if (Math.abs(h.key.length - ak.length) > 2) continue;
         const d = editDistance(ak, h.key);
