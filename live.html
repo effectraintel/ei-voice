@@ -600,7 +600,7 @@
    threw before it was sent and this page has never once reached the trace. Boss, 7 Dec 2026
    16:09: "load but the button does nothing" - the button was never wired because nothing after
    line 1,537 ever ran. */
-if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '599'; }
+if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '600'; }
 /* THE FOOTER SAID "BUILD 582 · 2026 SAST" INSTEAD OF A TIME.
    The thin page never carried a build stamp, so the fallback `new Date().toString()` was used and
    the footer's slice(11,16) cut 'Mon Dec 07 2026 ...' at the year. The stamp is written like every
@@ -6635,6 +6635,8 @@ function leasePreMintSocket() {
    become a second turn. turn_index is the order, because created_date collides inside a second.
    route and fact are the two things their transcript will never know. */
 function leaseHold(role, text, eventId) {
+  /* a turn in either direction is the opposite of silence */
+  try { doorTurnStamp(); } catch (e) {}
   try {
     const line = String(text || '').trim();
     if (!line) return;
@@ -6770,7 +6772,9 @@ async function leaseOpenSocket(signedUrl, mode) {
     /* THE SESSION OBJECT, CAUGHT THE MOMENT IT EXISTS. Their SDK fires onConnect from inside
        startSession, before startSession has returned, so inside onConnect `leaseSession` is still
        null. This callback fires one line earlier with the conversation in hand. */
-    onConversationCreated: function (c) { try { leaseSession = c; leaseClosed = false; } catch (e) {} },
+    onConversationCreated: function (c) {
+      try { leaseSession = c; leaseClosed = false; doorAway = false; doorLastTurnAt = Date.now(); doorArmIdle(); } catch (e) {}
+    },
     signedUrl: signedUrl,
     connectionType: 'websocket',
     useWakeLock: true,
@@ -7129,60 +7133,88 @@ async function startChannel(mode) {
    THE TRADE, stated plainly: coming back after leaving no longer resumes that conversation, because it is over. The
    turn record carries the last exchanges into the next open, which is why turn.write exists at all. */
 var leaseClosed = false;
-/* BUILD 599. A GLANCE IS NOT LEAVING, AND NINETY SECONDS IS THE DIFFERENCE.
-   Boss, 7 Dec 2026 21:55: "The door suddenly closed on me", then "Yes I switched tabs". The trace at 19:55:53.521 shows
-   it plainly: a clean session, "You are in Ballito, South Africa, Boss", both distances answered from his own town, and
-   then the page reported hidden and 596's rule ended the conversation five seconds into an answer. That rule was built
-   this afternoon to stop sessions running to the ten-minute ceiling, and it does that - but it treats a switched tab
-   exactly like a closed door, and on a phone the background signal also fires for a notification, the screen dimming or
-   Control Centre. He never left.
-   THE HOLD IS THE FIX, AND ITS BOUNDS ARE THE WHOLE DESIGN. Going hidden mutes the microphone and holds the session for
-   ninety seconds; coming back inside that unmutes it and the same conversation is still there, with no fingerprint and
-   no new open. A real navigation still ends it at once (pagehide and beforeunload are unchanged), and a hold that runs
-   out ends it too, so the ceiling fault 596 fixed stays fixed. The cost is stated and small: up to ninety seconds of
-   leased minutes if he leaves for good. Silence costs nothing here because their agent is configured never to end on
-   silence (silence_end_call_timeout -1), so a held socket stays alive without being spoken to. */
-var LEASE_HOLD_MS = 90000;
-var leaseHoldTimer = null;
-var leaseAway = false;
+/* BUILD 600. A TAB SWITCH IS NOT AN EXIT, AND SILENCE IS THE ONLY OTHER ENDING.
+   Boss, 7 Dec 2026 22:05: "Sometimes I have to switch tabs or windows while I talk to it, so i don't want the door to
+   close when I do that. It should only close on my exit or after the session timeout due to inactivity..."
+   THAT REPLACES BUILD 596'S RULE, WHICH WAS MINE AND WAS WRONG FOR HIM. 596 listened for the page going hidden and
+   ended the session at once, because sessions were running to the ten-minute ceiling and nothing was telling them they
+   were over. The fault it fixed was real; the signal it chose was not. Going hidden fires on a switched tab, a
+   notification, a dimmed screen and Control Centre, so the door closed under him at 21:55:53 five seconds into an
+   answer while he had only switched tabs to read something.
+   THE TWO ENDINGS NOW ARE THE TWO HE NAMED.
+   1. HIS EXIT: pagehide and beforeunload are a real navigation or a closed page, and they still end the session at once.
+   2. SILENCE: three minutes with no turn in either direction ends it, whether the page is in front or away. Their agent
+      is configured never to end on silence (silence_end_call_timeout -1), so this is the estate's own clock, not theirs.
+   A TAB SWITCH NOW ONLY MUTES THE MICROPHONE and keeps everything: same socket, same conversation, same transcript, no
+   fingerprint on return. Muting is not cosmetic - it stops a background tab feeding a room's noise to the ear - and the
+   session is kept, so the minutes keep running while he is away. That is the cost of the rule he asked for, and the
+   silence clock is what bounds it.
+   iOS FREEZES TIMERS IN A BACKGROUNDED TAB (the lesson of 553 and 565), so the silence is judged TWICE: by the timer
+   while the page is in front, and by the clock itself on the way back, because a frozen timer would otherwise return
+   him to a session that had already outlived its silence.
+   A NAME IS A PROMISE, AND THIS PAGE ALREADY KEEPS `leaseHold`. The first cut of this rule defined its own leaseHold,
+   which silently replaced the turn holder at line 6637 - every turn would have muted the mic and announced a hold
+   instead of being noted. The two functions here are doorPark and doorUnpark, names nothing else in this page uses. */
+var DOOR_IDLE_MS = 180000;
+var doorIdleTimer = null;
+var doorLastTurnAt = Date.now();
+var doorAway = false;
 
-function leaseHold() {
-  if (!sessionUp || leaseClosed || leaseHoldTimer) return;
-  leaseAway = true;
-  try { if (leaseSession && typeof leaseSession.setMicMuted === 'function') leaseSession.setMicMuted(true); } catch (e) {}
-  try { setState('the door is holding · come back within ninety seconds'); } catch (e) {}
-  try { logLine('lease.hold', 'the page went to the background · the session is held, not closed', { level: 'info' }); } catch (e) {}
+function doorArmIdle() {
+  try { clearTimeout(doorIdleTimer); } catch (e) {}
+  doorIdleTimer = null;
+  if (!sessionUp || leaseClosed) return;
   try {
-    leaseHoldTimer = setTimeout(function () {
-      leaseHoldTimer = null;
-      if (leaseAway) leaseClose('left for more than ninety seconds');
-    }, LEASE_HOLD_MS);
+    doorIdleTimer = setTimeout(function () {
+      doorIdleTimer = null;
+      if (!sessionUp || leaseClosed) return;
+      var quiet = Math.round((Date.now() - doorLastTurnAt) / 1000);
+      if (quiet >= Math.round(DOOR_IDLE_MS / 1000) - 2) leaseClose('nothing said for ' + quiet + ' seconds');
+      else doorArmIdle();
+    }, DOOR_IDLE_MS);
   } catch (e) {}
 }
 
-function leaseBack() {
-  if (!leaseAway) return;
-  leaseAway = false;
-  try { clearTimeout(leaseHoldTimer); } catch (e) {}
-  leaseHoldTimer = null;
+function doorTurnStamp() {
+  doorLastTurnAt = Date.now();
+  doorArmIdle();
+}
+
+function doorPark() {
+  if (!sessionUp || leaseClosed) return;
+  doorAway = true;
+  try { if (leaseSession && typeof leaseSession.setMicMuted === 'function') leaseSession.setMicMuted(true); } catch (e) {}
+  try { setState('the door is open · away while you are elsewhere'); } catch (e) {}
+  try { logLine('door.away', 'the page went to the background · the session is kept, only silence ends it', { level: 'info' }); } catch (e) {}
+  doorArmIdle();
+}
+
+function doorUnpark() {
+  if (!doorAway) return;
+  doorAway = false;
   if (leaseClosed || !sessionUp) {
-    /* their socket closed while the page was away, so the hold could not save it: say so plainly rather than
-       pretending the conversation is still there */
     try { setState('the door is closed'); } catch (e) {}
-    try { logLine('lease.back', 'the page came back after their session had closed', { level: 'notice' }); } catch (e) {}
+    try { logLine('door.back', 'the page came back after the session had ended', { level: 'notice' }); } catch (e) {}
+    return;
+  }
+  var quiet = Date.now() - doorLastTurnAt;
+  if (quiet > DOOR_IDLE_MS) {
+    try { logLine('door.back', 'the page came back after ' + Math.round(quiet / 1000) + ' seconds of silence', { level: 'notice' }); } catch (e) {}
+    leaseClose('nothing said for ' + Math.round(quiet / 1000) + ' seconds while the page was away');
     return;
   }
   try { if (leaseSession && typeof leaseSession.setMicMuted === 'function') leaseSession.setMicMuted(leaseMode === 'type'); } catch (e) {}
   try { setState('the door is open again · speak whenever you like'); } catch (e) {}
-  try { logLine('lease.back', 'the page came back inside the hold · same conversation', { level: 'info' }); } catch (e) {}
+  try { logLine('door.back', 'the page came back · same conversation, ' + Math.round(quiet / 1000) + 's of silence', { level: 'info' }); } catch (e) {}
+  doorArmIdle();
 }
 
 function leaseClose(why) {
   if (leaseClosed) return;
   leaseClosed = true;
-  leaseAway = false;
-  try { clearTimeout(leaseHoldTimer); } catch (e) {}
-  leaseHoldTimer = null;
+  doorAway = false;
+  try { clearTimeout(doorIdleTimer); } catch (e) {}
+  doorIdleTimer = null;
   try {
     if (leaseSession && typeof leaseSession.endSession === 'function') leaseSession.endSession();
   } catch (e) {}
@@ -7193,8 +7225,8 @@ try {
   window.addEventListener('pagehide', function () { leaseClose('pagehide'); });
   window.addEventListener('beforeunload', function () { leaseClose('beforeunload'); });
   document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'hidden') leaseHold();
-    else leaseBack();
+    if (document.visibilityState === 'hidden') doorPark();
+    else doorUnpark();
   });
 } catch (e) {}
 
