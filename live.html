@@ -600,7 +600,7 @@
    threw before it was sent and this page has never once reached the trace. Boss, 7 Dec 2026
    16:09: "load but the button does nothing" - the button was never wired because nothing after
    line 1,537 ever ran. */
-if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '598'; }
+if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '599'; }
 /* THE FOOTER SAID "BUILD 582 · 2026 SAST" INSTEAD OF A TIME.
    The thin page never carried a build stamp, so the fallback `new Date().toString()` was used and
    the footer's slice(11,16) cut 'Mon Dec 07 2026 ...' at the year. The stamp is written like every
@@ -7129,9 +7129,60 @@ async function startChannel(mode) {
    THE TRADE, stated plainly: coming back after leaving no longer resumes that conversation, because it is over. The
    turn record carries the last exchanges into the next open, which is why turn.write exists at all. */
 var leaseClosed = false;
+/* BUILD 599. A GLANCE IS NOT LEAVING, AND NINETY SECONDS IS THE DIFFERENCE.
+   Boss, 7 Dec 2026 21:55: "The door suddenly closed on me", then "Yes I switched tabs". The trace at 19:55:53.521 shows
+   it plainly: a clean session, "You are in Ballito, South Africa, Boss", both distances answered from his own town, and
+   then the page reported hidden and 596's rule ended the conversation five seconds into an answer. That rule was built
+   this afternoon to stop sessions running to the ten-minute ceiling, and it does that - but it treats a switched tab
+   exactly like a closed door, and on a phone the background signal also fires for a notification, the screen dimming or
+   Control Centre. He never left.
+   THE HOLD IS THE FIX, AND ITS BOUNDS ARE THE WHOLE DESIGN. Going hidden mutes the microphone and holds the session for
+   ninety seconds; coming back inside that unmutes it and the same conversation is still there, with no fingerprint and
+   no new open. A real navigation still ends it at once (pagehide and beforeunload are unchanged), and a hold that runs
+   out ends it too, so the ceiling fault 596 fixed stays fixed. The cost is stated and small: up to ninety seconds of
+   leased minutes if he leaves for good. Silence costs nothing here because their agent is configured never to end on
+   silence (silence_end_call_timeout -1), so a held socket stays alive without being spoken to. */
+var LEASE_HOLD_MS = 90000;
+var leaseHoldTimer = null;
+var leaseAway = false;
+
+function leaseHold() {
+  if (!sessionUp || leaseClosed || leaseHoldTimer) return;
+  leaseAway = true;
+  try { if (leaseSession && typeof leaseSession.setMicMuted === 'function') leaseSession.setMicMuted(true); } catch (e) {}
+  try { setState('the door is holding · come back within ninety seconds'); } catch (e) {}
+  try { logLine('lease.hold', 'the page went to the background · the session is held, not closed', { level: 'info' }); } catch (e) {}
+  try {
+    leaseHoldTimer = setTimeout(function () {
+      leaseHoldTimer = null;
+      if (leaseAway) leaseClose('left for more than ninety seconds');
+    }, LEASE_HOLD_MS);
+  } catch (e) {}
+}
+
+function leaseBack() {
+  if (!leaseAway) return;
+  leaseAway = false;
+  try { clearTimeout(leaseHoldTimer); } catch (e) {}
+  leaseHoldTimer = null;
+  if (leaseClosed || !sessionUp) {
+    /* their socket closed while the page was away, so the hold could not save it: say so plainly rather than
+       pretending the conversation is still there */
+    try { setState('the door is closed'); } catch (e) {}
+    try { logLine('lease.back', 'the page came back after their session had closed', { level: 'notice' }); } catch (e) {}
+    return;
+  }
+  try { if (leaseSession && typeof leaseSession.setMicMuted === 'function') leaseSession.setMicMuted(leaseMode === 'type'); } catch (e) {}
+  try { setState('the door is open again · speak whenever you like'); } catch (e) {}
+  try { logLine('lease.back', 'the page came back inside the hold · same conversation', { level: 'info' }); } catch (e) {}
+}
+
 function leaseClose(why) {
   if (leaseClosed) return;
   leaseClosed = true;
+  leaseAway = false;
+  try { clearTimeout(leaseHoldTimer); } catch (e) {}
+  leaseHoldTimer = null;
   try {
     if (leaseSession && typeof leaseSession.endSession === 'function') leaseSession.endSession();
   } catch (e) {}
@@ -7142,7 +7193,8 @@ try {
   window.addEventListener('pagehide', function () { leaseClose('pagehide'); });
   window.addEventListener('beforeunload', function () { leaseClose('beforeunload'); });
   document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'hidden') leaseClose('the page went to the background');
+    if (document.visibilityState === 'hidden') leaseHold();
+    else leaseBack();
   });
 } catch (e) {}
 
