@@ -8,11 +8,9 @@
    "title": "the old door's hands on the new voice",
    "summary": "speak and type are back, with a working composer over the lease, and the row of three chips returns as the old door's",
    "detail": [
-    "BUILD 589. THE OLD DOOR'S TWO MODES, CARRIED ONTO THE LEASED ONE.",
-    "Boss, 7 Dec 2026 19:12: \"I wanted the old look and feel to run over the new voice etc... carry over the functionality to the new one.\" I had read his earlier \"old first\" as fix the old page, and it was not what he meant. The old page stays as it is; its hands move to the new one.",
-    "SPEAK | TYPE is back above the circle, in the old door's own layout, and it WORKS over the lease: SPEAK is the microphone open, TYPE mutes it and shows the composer, and a switch never closes the session (build 183's lesson, learned when selecting text killed the room).",
-    "The send is their own sendUserMessage(text), read from their bundle rather than guessed, with setMicMuted(isMuted) on the voice conversation; both are guarded because their text conversation class throws on setMicMuted.",
-    "The row of chips is three again. The voice chip returns as a STATE and not a picker - it names the voice that actually answers, the lease's Chris - so it tells the truth and the row keeps the old door's rhythm."
+    "BUILD 590. THE CHIP MUST NAME THE VOICE THAT ACTUALLY ANSWERS.",
+    "589 brought the old door's third chip back, and a line left over from the Google rail wrote KORE into it at load - the first thing the new chip did was tell Boss a lie about the door's own voice.",
+    "The voice on the leased page is the agent's, Chris, and there is no picker to change it, so the label is the lease's voice and nothing else. A lease that changes voice later changes one word."
    ]
   },
   {

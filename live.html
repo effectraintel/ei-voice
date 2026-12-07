@@ -2068,7 +2068,12 @@ function stage(label) {
 /* THE VOICE PICKER WENT, AND ITS LABEL WITH IT. This line ran at the top level of the script, so a
    null element here killed the page before the gate was ever wired - which is the whole of "the
    button does nothing". Boss, 7 Dec 2026 16:09. */
-try { var voiceNameEl = el('voicename'); if (voiceNameEl) voiceNameEl.textContent = voice; } catch (e) {}
+/* BUILD 589. THE CHIP MUST NAME THE VOICE THAT ACTUALLY ANSWERS.
+   This line still wrote the old rail's default - Kore, the Google voice - into a chip that has just come back onto
+   a page where the lease speaks, so the first thing it did was tell him a lie about its own voice. The voice on this
+   page is the agent's, Chris, and the page has no picker to change it, so the label is the lease's voice and nothing
+   else. A lease that changes voice later changes this one word. */
+try { var voiceNameEl = el('voicename'); if (voiceNameEl) voiceNameEl.textContent = 'Chris'; } catch (e) {}
 
 /* ---------- small screen helpers ---------- */
 
