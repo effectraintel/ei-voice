@@ -583,7 +583,7 @@
    threw before it was sent and this page has never once reached the trace. Boss, 7 Dec 2026
    16:09: "load but the button does nothing" - the button was never wired because nothing after
    line 1,537 ever ran. */
-if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '575'; }
+if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '576'; }
 if (typeof BUILD === 'undefined') { var BUILD = new Date().toString(); }
 
 /* THE NAMES THAT WENT WITH THE DELETED BLOCKS. Twenty of them were still referenced by code that
@@ -6648,6 +6648,7 @@ function leaseSendCarry() {
    A WATCHDOG, because a stuck microphone is the worst fault this estate has ever had: if
    "listening" never arrives, the ear is opened anyway after 25 seconds and the trace says so. */
 var leaseMuteTimer = 0;
+var leaseParts = '', leasePartsLogged = 0, leaseEvents = 0, leaseEventSeen = {};
 function leaseEarShut(shut) {
   try { clearTimeout(leaseMuteTimer); } catch (e) {}
   try { if (leaseSession && leaseSession.setMicMuted) leaseSession.setMicMuted(!!shut); } catch (e) {
@@ -6732,6 +6733,42 @@ async function leaseOpenSocket(signedUrl, mode) {
       try { setState('the door did not open'); } catch (_e) {}
       try { logLine('lease.fail', String((e && (e.message || e.reason)) || e).slice(0, 180), { level: 'error' }); } catch (_e) {}
     },
+    /* THE DOOR'S OWN WORDS NEVER REACHED THE SCREEN, SO THE PAGE ONLY EVER PRINTED HIS.
+       Boss, 7 Dec 2026 16:43: "it only prints my spoken words". His trace of the same session
+       shows it plainly: ONE agent turn in the whole run - the greeting - and then every turn
+       logged as his, while lease.mode shows the door speaking for one to three seconds at a
+       time. So the door answered every question and the page drew none of the answers.
+       Their client sends the reply TWICE IN DIFFERENT SHAPES: `agent_response` (the whole line,
+       which onMessage carries) and `agent_chat_response_part` (the same words streamed in
+       pieces). On this agent only the greeting ever arrived as the first shape, so the page was
+       listening to the wrong half. The parts are now collected and drawn as the door's line,
+       and a part-buffer is cleared by the whole line if that arrives too, so a reply can never
+       be drawn twice. */
+    onAgentChatResponsePart: function (part) {
+      try {
+        const t = String((part && (part.text || part.text_response_part)) || '');
+        if (!t) return;
+        leaseParts += t;
+        if (!leasePartsLogged) {
+          leasePartsLogged = 1;
+          logLine('lease.part.first', t.slice(0, 60), { level: 'info' });
+        }
+      } catch (e) {}
+    },
+    /* EVERY EVENT, NAMED ONCE. The trace could not say which shape the door's replies arrive in,
+       which is the blind spot that cost this session its transcript. This writes the type of the
+       first forty events of a session and nothing else: no payload, no words, no cost after the
+       fortieth. It is a diagnosis that switches itself off. */
+    onIncomingEvent: function (ev) {
+      try {
+        leaseEvents += 1;
+        if (leaseEvents > 40) return;
+        const t = String((ev && ev.type) || 'unnamed');
+        if (leaseEventSeen[t]) return;
+        leaseEventSeen[t] = 1;
+        logLine('lease.event', t, { level: 'info' });
+      } catch (e) {}
+    },
     onMessage: function (m) {
       try {
         /* A TURN IS DRAWN ONCE, BY ITS OWN ID. Their socket can deliver the same event twice (a
@@ -6762,6 +6799,7 @@ async function leaseOpenSocket(signedUrl, mode) {
         const srcRaw = String((m && (m.source || m.type || m.role)) || '').toLowerCase();
         const isDoor = /(^|[^a-z])(ai|agent|assistant|engine|bot|door)([^a-z]|$)/.test(srcRaw);
         const who = isDoor ? 'agent' : 'user';
+        if (who === 'agent') leaseParts = '';
         leaseNote(who, m && m.message);
         leaseTurnNo += 1;
         try {
@@ -6778,8 +6816,18 @@ async function leaseOpenSocket(signedUrl, mode) {
     onModeChange: function (mode) {
       try {
         const m = String((mode && mode.mode) || mode || '').toLowerCase();
-        if (m === 'speaking') leaseEarShut(true);
-        else if (m === 'listening') leaseEarShut(false);
+        if (m === 'speaking') { leaseEarShut(true); leaseParts = ''; leasePartsLogged = 0; }
+        else if (m === 'listening') {
+          leaseEarShut(false);
+          /* THE DOOR HAS FINISHED, SO ITS WORDS GO ON THE SCREEN. If the whole line arrived on
+             onMessage this buffer was already cleared and there is nothing to draw. */
+          const said = String(leaseParts || '').trim();
+          if (said) {
+            leaseParts = '';
+            leaseNote('agent', said);
+            try { logLine('lease.turn', 'agent \u00b7 [parts] \u00b7 ' + said.slice(0, 80), { level: 'info' }); } catch (e) {}
+          }
+        }
         logLine('lease.mode', m || 'unnamed', { level: 'info' });
       } catch (e) {}
     },
