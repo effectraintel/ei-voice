@@ -980,7 +980,7 @@ function reciteActs(list) {
    green. ROLLBACK: 501. */
 
 const BUILD = '2026-12-06T16:20';
-const BUILD_NO = 568;
+const BUILD_NO = 569;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -10471,7 +10471,14 @@ function worldSpoken(r, facts) {
        commas in "On December 5, 2026, the U.S. Army executed..." do not read as a list. */
     const short = listSpoken(clean);
     if (short) {
-      const spokenList = memberInUnits(short);
+      /* BUILD 569. THE DOOR WAS SPEAKING "[object Object]".
+         Boss, 7 Dec 2026 12:25: "I heard strange language, the voice gets cut off, issues all over." THE TRACE:
+         mouth.fact.spoken logged literally "[object Object]" three times today - 10:08:25.885 on the nine films,
+         10:09:07.579 on the eight cast members, 10:15:08.486 on the fishing answer - and each one was handed to the
+         voice. listSpoken() returns { line, count }; this passed the WHOLE OBJECT to memberInUnits(), which opens with
+         String(text || ''), so the object became the string "[object Object]" and Chris read it out. Every list answer
+         since 562 has said that instead of the count. ONE FIELD NAME: short.line. */
+      const spokenList = memberInUnits(short.line);
       try {
         logLine('mouth.fact.list', 'the answer is a list of ' + short.count + ', so the ear gets the count and the '
           + 'first three and the whole list is drawn \u00b7 ' + short.count + ' items, ' + clean.length + ' chars',
@@ -11045,7 +11052,20 @@ async function handleWorldCall(call) {
       let factSaid = false;
       try {
         const spokenLine = worldSpoken(r, facts);
-        if (spokenLine) {
+        /* BUILD 569. THE FENCE: NOTHING THAT IS NOT WORDS MAY REACH THE VOICE.
+           The "[object Object]" above is one instance of a whole class - a value that is not a string, or a
+           stringified placeholder, arriving at the mouth. The voice cannot tell the difference between a sentence
+           and a placeholder, so it reads the placeholder out and he hears a language that is not any language. The
+           guard is mechanical and sits on the way out, so no future path can put one in front of him: if what the
+           mouth was handed is not a non-empty string, or is the shape String() leaves behind when it meets an
+           object, it is not spoken, and the trace says which. */
+        if (typeof spokenLine !== 'string' || !spokenLine.trim() || /^\[object [A-Za-z]+\]$/.test(spokenLine.trim())) {
+          try {
+            logLine('mouth.fact.refused', 'what reached the mouth was not words, so it is not spoken \u00b7 '
+              + (typeof spokenLine) + ' ' + String(spokenLine).slice(0, 60),
+              { level: 'warn', target: 'mouth' });
+          } catch (e) {}
+        } else if (spokenLine) {
           factSpokenUntil = Date.now() + 20000;
           factSaid = true;
           worldSaidAt = Date.now();
@@ -19659,6 +19679,17 @@ function handleFrame(text) {
     /* BUILD 285: the moment the door opens is the start of "nothing has been asked yet". */
     try { sessionOpenedAt = Date.now(); heardThisSession = false; } catch (e) {}
     logLine('door.open', 'door opened', { voice: sessionVoice, model: sessionModel, level: 'notice' });
+    /* BUILD 569. A NEW OPEN IS A NEW CLOCK, AND THE MOUTH WAS STILL READING THE OLD ONE.
+       Boss, 7 Dec 2026 12:25: "issues all over i think it might be session management related." He was right, and
+       the trace measures it to the millisecond: the door re-opened at 10:22:30.347 after he had taken the app to
+       the background (session.hidden 10:12:31) and come back, and the greeting the mouth then produced was logged
+       as arriving "526108ms after the note" - 8 minutes 46 seconds, the note from the PREVIOUS open at 10:13:42.
+       lastNoteAt is stamped when a note is sent, and a greeting is not sent as a note, so the whole mouth bookkeeping
+       that measures against it - the patience that closes a directive, the owed line, the expiry - was measuring from
+       a note belonging to a session that had already ended. That is why mouth.not.owed, mouth.owed.expired and
+       mouth.directive.closed kept firing on lines Chris had already spoken: the clock said they were nine minutes
+       stale. The open is the boundary, so the open resets it. */
+    try { lastNoteAt = Date.now(); mouthChunks = 0; mouthFirstChunkAt = 0; } catch (e) {}
     /* BUILD 565. The door reached open, so the stall watch is stood down and the time is kept. */
     try { doorOpenedAt = Date.now(); openWatchEnd(); } catch (e) {}
     /* BUILD 377: ask the record whether his voice is kept yet, while the door settles. */

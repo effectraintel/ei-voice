@@ -2,6 +2,16 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 569,
+   "at": "2026-12-06T16:20",
+   "file": "v569.html",
+   "title": "the door spoke [object Object], and the mouth clock was 8m46s stale",
+   "summary": "Boss: 'I'm still in session and there is confusion, I heard strange language, the voice gets cut off, issues all over i think it might be session management related.' HE WAS RIGHT ON BOTH COUNTS AND THE TRACE NAMES BOTH TO THE MILLISECOND. (1) THE STRANGE LANGUAGE WAS LITERALLY '[object Object]'. mouth.fact.spoken logged it three times today - 10:08:25.885 on the nine films, 10:09:07.579 on the eight cast members, 10:15:08.486 on the fishing answer - and each one was handed to Chris. listSpoken() returns {line,count}; the list branch passed the WHOLE OBJECT to memberInUnits(), which opens with String(text||''), so the object became the string '[object Object]' and was read aloud. One field name: short.line. (2) THE SESSION CLOCK WAS 8m46s STALE. He took the app to the background (session.hidden 10:12:31) and came back; the door re-opened at 10:22:30.347, and the greeting it then produced was logged as arriving 526108ms after the note - the note from the PREVIOUS open at 10:13:42. A greeting is not sent as a note, so lastNoteAt was never stamped, and every mouth rule that measures against it (patience, owed, expiry) was judging lines Chris had already spoken as nine minutes stale. That is why mouth.not.owed, mouth.owed.expired and mouth.directive.closed kept firing on lines that had been said. The open is the boundary, so the open now stamps the clock. (3) A FENCE: nothing that is not words may reach the voice - a non-string, an empty string or a String() placeholder is refused and logged as mouth.fact.refused. STILL CHASING, named not hidden: turn.engine.empty fired 10 times in that session (the model speaks AUDIO, the door discards it by design, and the words come only from the output transcription, which came back empty) - that is the voice cutting off; and the film answer at 10:08:27 was still recited in full (321 chars) rather than split to the count, so the list branch is not the path that spoke it. 249 checks green across nineteen suites.",
+   "detail": [
+    "BUILD 569. THE DOOR WAS SPEAKING \"[object Object]\".\n         Boss, 7 Dec 2026 12:25: \"I heard strange language, the voice gets cut off, issues all over.\" THE TRACE:\n         mouth.fact.spoken logged literally \"[object Object]\" three times today - 10:08:25.885 on the nine films,\n         10:09:07.579 on the eight cast members, 10:15:08.486 on the fishing answer - and each one was handed to the\n         voice. listSpoken() returns { line, count }; this passed the WHOLE OBJECT to memberInUnits(), which opens with\n         String(text || ''), so the object became the string \"[object Object]\" and Chris read it out. Every list answer\n         since 562 has said that instead of the count. ONE FIELD NAME: short.line."
+   ]
+  },
+  {
    "n": 568,
    "at": "2026-12-06T16:20",
    "file": "v568.html",
