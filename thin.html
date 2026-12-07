@@ -596,7 +596,7 @@
    threw before it was sent and this page has never once reached the trace. Boss, 7 Dec 2026
    16:09: "load but the button does nothing" - the button was never wired because nothing after
    line 1,537 ever ran. */
-if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '581'; }
+if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '582'; }
 if (typeof BUILD === 'undefined') { var BUILD = new Date().toString(); }
 
 /* THE NAMES THAT WENT WITH THE DELETED BLOCKS. Twenty of them were still referenced by code that
@@ -6531,6 +6531,22 @@ const GATEWAY_URL = 'https://solene-7ba0f3a1.base44.app/functions/eiGateway';
 /* sessionUp, busy, connecting and passRotated are declared by the screen and passkey blocks. */
 var leaseSession = null;
 var leaseSessionId = '';
+/* A GREETING IS NOT SAID TWICE, AND A PROMPT CANNOT STOP A BREATH.
+   Boss, 7 Dec 2026 17:26: "it cut itself off but to late, i heard the beginning of what was going to be
+   another good afternoon". The brief was given the rule at 17:22 and the model still began the greeting:
+   a prompt shapes what a model is likely to say, it cannot intercept a sentence already being spoken. So
+   the rule is enforced where the words leave, not where they are chosen. The door's opening line is the
+   first agent message of a session and is kept whole; after that a greeting at the head of its line is cut
+   away before anything is drawn or spoken, and a line that was nothing but a greeting is not said at all.
+   The vocabulary is closed on purpose - the hours, hello, hi, hey, howzit - because that is the whole set
+   a model reaches for, and a fence over a closed set is not a pattern guess. */
+var leaseGreetDone = false;
+function afterGreeting(t) {
+  var s = String(t == null ? '' : t);
+  if (!leaseGreetDone) { leaseGreetDone = true; return s; }
+  var head = /^\s*(?:(?:good\s+(?:morning|afternoon|evening|day)|hello|hi|hey|howzit|greetings)\b[^.!?]{0,24}[.!?,]\s*)+/i;
+  return s.replace(head, '').trim();
+}
 var leaseTurnNo = 0;
 var leaseOpening = false;
 var leaseOpeningAt = 0;
@@ -6816,7 +6832,7 @@ async function leaseOpenSocket(signedUrl, mode) {
       try {
         if (c) leaseSession = c;
         const cid = (c && c.getId && c.getId()) || '';
-        if (cid) leaseSessionId = cid;
+        if (cid) { leaseSessionId = cid; leaseGreetDone = false; }
         try { logLine('lease.conv', 'their conversation is ' + (cid || 'unnamed'), { level: 'info' }); } catch (e) {}
       } catch (e) {}
     },
@@ -6934,8 +6950,16 @@ async function leaseOpenSocket(signedUrl, mode) {
           leaseSeen[seenKey] = 1;
         }
         if (who === 'agent') leaseParts = '';
-        leaseNote(who, m && m.message);
-        leaseHold(who === 'agent' ? 'door' : 'member', m && m.message, m && m.event_id);
+        var said = m && m.message;
+        if (who === 'agent') {
+          said = afterGreeting(said);
+          if (!said) {
+            try { logLine('lease.greeting.dropped', 'the door began a greeting after its opening; it was not drawn and not spoken', { level: 'info' }); } catch (e) {}
+            return;
+          }
+        }
+        leaseNote(who, said);
+        leaseHold(who === 'agent' ? 'door' : 'member', said, m && m.event_id);
         try {
           logLine('lease.turn', who + ' \u00b7 [' + srcRaw.slice(0, 24) + '] \u00b7 '
             + String((m && m.message) || '').slice(0, 80), { level: 'info' });
@@ -6958,9 +6982,11 @@ async function leaseOpenSocket(signedUrl, mode) {
           leaseEarSettle('mode listening');
           /* THE DOOR HAS FINISHED, SO ITS WORDS GO ON THE SCREEN. If the whole line arrived on
              onMessage this buffer was already cleared and there is nothing to draw. */
-          const said = String(leaseParts || '').trim();
+          let said = String(leaseParts || '').trim();
           if (said) {
             leaseParts = '';
+            said = afterGreeting(said);
+            if (!said) { logLine('lease.greeting.dropped', 'a greeting alone, from the parts buffer; not drawn and not spoken', { level: 'info' }); return; }
             leaseNote('agent', said);
             leaseHold('door', said, 'parts-' + leaseTurnNo);
             try { logLine('lease.turn', 'agent \u00b7 [parts] \u00b7 ' + said.slice(0, 80), { level: 'info' }); } catch (e) {}
