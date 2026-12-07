@@ -600,7 +600,7 @@
    threw before it was sent and this page has never once reached the trace. Boss, 7 Dec 2026
    16:09: "load but the button does nothing" - the button was never wired because nothing after
    line 1,537 ever ran. */
-if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '596'; }
+if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '597'; }
 /* THE FOOTER SAID "BUILD 582 · 2026 SAST" INSTEAD OF A TIME.
    The thin page never carried a build stamp, so the fallback `new Date().toString()` was used and
    the footer's slice(11,16) cut 'Mon Dec 07 2026 ...' at the year. The stamp is written like every
@@ -810,6 +810,13 @@ function licenceDestinationAllows(url) {
 const MEMBER_FN = 'https://base44.app/api/apps/6a9992461f0a08877ba0f3a1/functions/memberResolve';
 const MEMBER_KEY_LOCAL = 'ei-member';
 var MEMBER = null;
+/* BUILD 597. THE PERSON AT THE DOOR, REMEMBERED BETWEEN OPENS.
+   Boss, 7 Dec 2026 21:34: "We need to go with my email edwinvanzyl@effectra.co.za". The credential id is public - it is
+   the half of a passkey that is meant to be seen, and the private half never leaves the device - so the page keeps it
+   and hands it to memberResolve, which resolves the person from the key that was just proved. The address itself is
+   never written into this page: it lives in the member record and on the key rows. */
+var DOOR_CRED = '';
+try { DOOR_CRED = String(localStorage.getItem('ei-door-cred') || ''); } catch (e) { DOOR_CRED = ''; }
 
 /* THE PLACES THAT DO NOT USE CELSIUS, MILES OR KILOGRAMS. Named rather than counted, because a list that is
    inferred is a list that is wrong quietly. */
@@ -1100,7 +1107,7 @@ async function memberRefine() {
     const sensed = MEMBER;
     const p = fetch(MEMBER_FN, {
       method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ record: sensed }),
+      body: JSON.stringify({ record: sensed, credential_id: DOOR_CRED }),
     }).then(function (r) { return r.json(); }).then(function (d) {
       if (d && d.ok && d.record) {
         MEMBER = memberSensedOver(d.record, sensed);
@@ -1784,6 +1791,13 @@ const BRIEF = NO_CLAIM + ONE_LINE +
 window.addEventListener('DOMContentLoaded', () => {
   fitHeight();
   foldForDoor(false);
+  /* BUILD 597. THE SENSING WAS WRITTEN IN 546 AND NEVER ONCE RAN.
+     Found while wiring the profile: senseAtThreshold and memberRefine are both defined in this page and neither was
+     called from anywhere, so MEMBER stayed null for the whole life of every session and every value the brief was told
+     came from the fallbacks in leaseVars - 'South Africa', 'metric', 'Celsius', 'rand', 'English'. The device was never
+     asked what it knew. Sensing is synchronous and asks nobody anything, so it goes first, before any click. */
+  try { senseAtThreshold(); } catch (e) {}
+  try { if (DOOR_CRED) memberRefine(); } catch (e) {}
   const foldBtn = document.getElementById('fold');
   if (foldBtn) foldBtn.onclick = () => {
     const next = !document.body.classList.contains('tight');
@@ -3158,6 +3172,13 @@ async function unlockFingerprint(mode, enrolCode) {
     throw new Error('the device refused: ' + why);
   }
   if (!cred) throw new Error('the device returned nothing');
+
+  /* THE KEY THAT WAS JUST PROVED NAMES THE PERSON. Captured here, before anything asks, so the profile that loads at
+     this open is his own and not a browser's. */
+  try {
+    DOOR_CRED = String(cred.id || '');
+    if (DOOR_CRED) localStorage.setItem('ei-door-cred', DOOR_CRED);
+  } catch (e) {}
 
   const res = cred.response;
   const payload = {
@@ -6972,6 +6993,11 @@ async function startChannel(mode) {
   connecting = true;
   try {
     try { setState('opening the voice'); } catch (e) {}
+    /* A SESSION IS BORN WITH WHAT THE RECORD HOLDS, OR IT IS BORN WITH DEFAULTS. leaseVars reads MEMBER, so the profile
+       has to be in hand before the socket opens; memberRefine is bounded at 2.5s and can never hold the door shut. */
+    if (DOOR_CRED && (!MEMBER || !memberAttr('town'))) {
+      try { await memberRefine(); } catch (e) {}
+    }
     const token = leaseToken();
     try { logLine('lease.open.begin', 'opening \u00b7 ' + (mode || 'unlock') + ' \u00b7 pass ' + (token ? 'in hand' : 'MISSING'), { level: 'info' }); } catch (e) {}
     if (!token) throw new Error('the pass is not in hand');
