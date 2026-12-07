@@ -10089,23 +10089,30 @@ function listSpoken(text) {
   try {
     const one = String(text || '').replace(/\s+/g, ' ').trim();
     if (one.length < 60) return null;
-    const raw = one.split(/\s*,\s*|\s*;\s*/);
-    if (raw.length < 5) return null;
-    const head = String(raw[0] || '');
-    let openAt = -1, openEnd = -1;
+    /* THE LIST OPENER IS FOUND IN THE WHOLE LINE, NOT IN A FIRST CHUNK. Cutting at commas first put a DATE inside the
+       lead: "The movies showing at Ballito Junction Mall today, 7 December 2026, are 8: ..." split at "today", so the
+       head held no list opener, the function stood down and 257 characters were recited. The opener is now chosen as
+       the last one whose tail actually carries the commas, which is the shape every real answer has. */
+    let best = null;
     LIST_OPENS.lastIndex = 0;
     let m;
-    while ((m = LIST_OPENS.exec(head)) !== null) { openAt = m.index; openEnd = m.index + m[0].length; }
-    if (openAt < 0) return null;
-    const lead = head.slice(0, openEnd).trim();
-    const firstItem = head.slice(openEnd).trim();
-    if (!lead || !firstItem) return null;
-    const items = [firstItem].concat(raw.slice(1).map(function (x) {
+    while ((m = LIST_OPENS.exec(one)) !== null) {
+      const at = m.index + m[0].length;
+      const tail = one.slice(at);
+      const commas = (tail.match(/,/g) || []).length;
+      if (commas < 4) continue;
+      if (!best || commas >= best.commas) best = { at: at, commas: commas };
+    }
+    if (!best) return null;
+    const lead = one.slice(0, best.at).trim();
+    const rest = one.slice(best.at).trim();
+    if (!lead || !rest) return null;
+    const items = rest.split(/\s*,\s*|\s*;\s*/).map(function (x) {
       return String(x).replace(/^and\s+/i, '').replace(/[.!?]+$/, '').trim();
-    })).filter(Boolean);
+    }).filter(Boolean);
     if (items.length < 5) return null;
     const listy = items.filter(function (x) {
-      return x.length >= 2 && x.length <= 42 && /^[A-Z0-9"'\u201c]/.test(x);
+      return x.length >= 2 && x.length <= 48 && /^[A-Z0-9"'\u201c]/.test(x);
     });
     if (listy.length < 4 || listy.length < Math.ceil(items.length * 0.6)) return null;
     const n = items.length;
