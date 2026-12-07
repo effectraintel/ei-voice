@@ -2,6 +2,21 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 592,
+   "at": "2026-12-07T19:52",
+   "file": "v592.html",
+   "title": "the legacy chrome comes off the leased door",
+   "summary": "the credits panel, the room button and their code leave the leased page; the open hint stops repeating the state line",
+   "detail": [
+    "BUILD 592. THE LEGACY CHROME COMES OFF THE LEASED DOOR.",
+    "Boss, 7 Dec 2026 19:32, with the page open in front of him: \"Working... but it is ugly and lots of legacy stuff there we need to remove.\"",
+    "THE CREDITS PANEL GOES: it reads our own CreditReading (Google cap, spend, as-at dates) and on a leased session the meter is ElevenLabs agent minutes, so it could only ever say \"reading the record\" - which is exactly the white box in his screenshot. The old door keeps its own.",
+    "THE ROOM BUTTON GOES: there is no room in a leased session. Its handler only closed the keyboard, and the fold arrow already gives him the space.",
+    "THE HINT WAS THE STATE LINE SAID TWICE: the header reads \"the door is open\" and the hint repeated it word for word. It now carries the pre-lease door's own line for that moment - \"live now \u00b7 tap the circle to be quiet\" - which is also the wording still owed from 591.",
+    "Removed with them: their stylesheet, the figures and loader (9,523 chars of script), the dead #minimise and #credits rules. Nothing else on the page referenced them."
+   ]
+  },
+  {
    "n": 591,
    "at": "2026-12-07T19:34",
    "file": "v591.html",
