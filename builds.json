@@ -2,6 +2,16 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 565,
+   "at": "2026-12-06T16:20",
+   "file": "v565.html",
+   "title": "the door that said nothing",
+   "summary": "Boss: Cannot open the door. The trace: at 11:27:17 his pass ran out and the page went back to the front door; at 11:27:18 he tapped and the page RELOADED UNDER HIS FINGER because the build check ran inside the tap and found 564, so his fetch died as 'Load failed'; he tapped again, gave his fingerprint, the pass was minted at 11:27:27 and then NOTHING for thirty-two seconds until he left. No stage, no error, no warning. Three faults: the build check eats the tap (it now never runs inside a tap, so an open finishes on the build it started on); the open was started from setTimeout(120) and iOS freezes timers in a backgrounded tab, which is exactly what happened because he switched to WhatsApp to tell me (the open is now a pending action that runs on the timer, on visibilitychange or on focus, once); and the open callback sat outside any catch, so a throw vanished (it is caught and named now). Every uncaught error and unhandled rejection is now written to the trace, and a pass that is minted but never opens says so in eight seconds and leaves the door tappable.",
+   "detail": [
+    "BUILD 565. The last stage reached is remembered outside the log, so a stall can name where it stopped even if\n     the log line itself was never written."
+   ]
+  },
+  {
    "n": 564,
    "at": "2026-12-06T16:20",
    "file": "v564.html",

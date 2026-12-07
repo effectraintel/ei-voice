@@ -980,7 +980,7 @@ function reciteActs(list) {
    green. ROLLBACK: 501. */
 
 const BUILD = '2026-12-06T16:20';
-const BUILD_NO = 564;
+const BUILD_NO = 565;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -4920,6 +4920,9 @@ let clockT = null, clockStart = 0;
 let clockLabel = 'opening the door';
 function stage(label) {
   clockLabel = label;
+  /* BUILD 565. The last stage reached is remembered outside the log, so a stall can name where it stopped even if
+     the log line itself was never written. */
+  try { openLastStage = String(label || ''); } catch (e) {}
   /* BUILD 304. THE STAGE IS THE ONE THING THE SCREEN SAYS, SO IT IS THE ONE THING THE LOG MUST ALSO SAY.
      18 Nov 2026, 02:15: the fingerprint returned at 00:15:22 and the record holds nothing after it, while the
      screen sat on "opening the voice". Nothing was wrong with the log; the door never said which step it had
@@ -6445,6 +6448,111 @@ function showGate(reason) {
 
 function gatePassed() { gateEl.classList.add('open'); }
 
+/* ===================== BUILD 565. NOTHING AT THIS DOOR MAY FAIL SILENTLY =====================
+   Boss, 7 Dec 2026 11:27: "Cannot open the door". THE TRACE: 11:27:17.353 his pass ran out and the page went back to
+   the front door; 11:27:18.525 he tapped; 11:27:18.550 "taking build 564 over 561" and the page RELOADED UNDER HIS
+   FINGER; 11:27:18.603 doorKeyBegin died with "Load failed", which was that reload killing its own fetch. The new
+   page loaded, he tapped again, gave his fingerprint, the pass was minted at 11:27:27.889 ... AND THEN NOTHING for
+   thirty-two seconds until he left. No door.stage, no door.fail, no door.warn. A door that says nothing at all.
+   TWO CERTAIN FAULTS AND ONE BLIND SPOT.
+   (1) THE BUILD CHECK EATS THE TAP. onUnlockTap() calls keepCurrent() FIRST, and keepCurrent() reloads the page when
+       a newer build exists. So a tap made while a build is published is always destroyed, and its failure is shown
+       to him as "the door did not open: Load failed" - a network error that was really the page navigating away
+       from itself. The check now runs on load and when idle, never in the middle of a tap: an open in progress is
+       finished on the build it started on, and the new build is taken at the next open.
+   (2) THE OPEN IS STARTED FROM A setTimeout OUTSIDE ANY CATCH. onUnlockTap's success path is
+       setTimeout(() => { gatePassed(); ... startChannel('unlock'); }, 120), and the five statements at the top of the
+       open function sit BEFORE its try. A throw anywhere in that stretch is an unhandled rejection: no line, no
+       banner, nothing to read. That is the shape of the thirty-two silent seconds.
+   (3) THE BLIND SPOT IS THE POINT. Boss's own standing rule is that a boundary nobody records cannot be audited, so
+       this build does not guess at the throw: it installs a reporter for every uncaught error and every unhandled
+       rejection, naming the message and the first stack frames in the trace. The next attempt names the fault
+       instead of hiding it. And a pass that is minted but never reaches the door says so in eight seconds and stays
+       tappable, so he is never left outside a door that looks alive.
+   --------------------------------------------------------------------------------------------------------------- */
+let openLastStage = '';
+let openWatchTimer = null;
+let doorOpenedAt = 0;
+
+function openWatchBegin(from) {
+  openWatchFrom = String(from || '');
+  openLastStage = '';
+  try { clearTimeout(openWatchTimer); } catch (e) {}
+  openWatchTimer = setTimeout(function () {
+    try {
+      if (doorOpenedAt && Date.now() - doorOpenedAt < 30000) return;
+      logLine('door.stall', 'the pass was minted but the door never opened \u00b7 last stage "'
+        + (openLastStage || 'none reached') + '" \u00b7 from ' + (openWatchFrom || '?'),
+        { level: 'error', target: 'door' });
+      warn('the door did not finish opening. one tap on the circle and it tries again.');
+      setState('the door did not finish opening');
+      busy = false; connecting = false;
+      try { micBtn.classList.remove('arming', 'hot', 'live', 'quiet'); } catch (e) {}
+    } catch (e) {}
+  }, 8000);
+}
+function openWatchEnd() {
+  try { clearTimeout(openWatchTimer); } catch (e) {}
+  openWatchTimer = null;
+}
+
+/* THE REPORTER. Installed before any tap can happen, so nothing after this line can fail in silence. */
+(function installDoorErrorReporter() {
+  const say = function (kind, msg, where) {
+    try {
+      logLine('door.error', kind + ' \u00b7 ' + String(msg || 'no message').slice(0, 220)
+        + (where ? ' \u00b7 ' + String(where).slice(0, 160) : ''), { level: 'error', target: 'door' });
+    } catch (e) {}
+    try { console.error('[door]', kind, msg, where); } catch (e) {}
+  };
+  try {
+    window.addEventListener('error', function (ev) {
+      if (!ev) return;
+      const where = ev.filename ? String(ev.filename).split('/').pop() + ':' + ev.lineno + ':' + ev.colno : '';
+      say('uncaught', (ev.error && (ev.error.message || ev.message)) || ev.message, where);
+    });
+    window.addEventListener('unhandledrejection', function (ev) {
+      const r = ev && ev.reason;
+      const msg = (r && (r.message || r.toString())) || 'a promise was rejected with nothing';
+      const st = (r && r.stack) ? String(r.stack).split('\n').slice(1, 3).join(' | ') : '';
+      say('unhandled rejection', msg, st);
+    });
+  } catch (e) {}
+})();
+
+/* BUILD 565. THE OPEN MUST NOT DEPEND ON A TIMER THAT A BACKGROUNDED TAB FREEZES.
+   This is the fault the trace actually shows. 11:27:25.959 he gave his fingerprint, 11:27:27.889 the pass was minted,
+   and then NOTHING for thirty-two seconds until he left at 11:28:00 - no stage, no error, no warning. The open was
+   started from setTimeout(..., 120) inside onUnlockTap, and he had switched to WhatsApp to tell me the door would not
+   open. iOS freezes timers in a backgrounded tab, so the one callback that opens the door was never run: the door was
+   unlocked and simply never walked through. Same family as 553, where a suspended audio context stopped the clock and
+   held the ear shut for ever.
+   So the open is a PENDING action, not a timer's side effect: it runs on the timer if the page is in front, and it
+   runs the moment the page becomes visible again if it is not. Whichever comes first wins, and it runs once. */
+let pendingOpen = null;
+function runPendingOpen(why) {
+  const f = pendingOpen;
+  if (!f) return;
+  pendingOpen = null;
+  try { logLine('door.open.run', 'the open is running \u00b7 ' + String(why || 'timer'), { level: 'info', target: 'door' }); } catch (e) {}
+  try { f(); } catch (e) {
+    try {
+      logLine('door.fail', 'the open threw \u00b7 ' + String((e && e.message) || e).slice(0, 180),
+        { level: 'error', target: 'door' });
+      warn('the door did not finish opening: ' + String((e && e.message) || e).slice(0, 120));
+      setState('the door did not finish opening');
+      busy = false; connecting = false;
+      openWatchEnd();
+    } catch (_e) {}
+  }
+}
+try {
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) runPendingOpen('the page came back to the front');
+  });
+  window.addEventListener('focus', function () { runPendingOpen('the window took focus'); });
+} catch (e) {}
+
 async function onUnlockTap() {
   /* BUILD 417. THE GATE ASKS BEFORE IT OPENS. keepCurrent runs once per page load, so a page loaded before a
      build was published will sit on the old one for as long as he keeps unlocking instead of reloading.
@@ -6452,12 +6560,22 @@ async function onUnlockTap() {
      10:53:58, all reporting build 415, while 416 had been published at 10:51. The check had asked once, before
      the new build existed, and never again. Clearing the once-a-load guard here makes the tap re-ask, so an
      already-open door pulls itself forward instead of quietly serving yesterday's page. */
-  try { sessionStorage.setItem('ei-build-check', '0'); await keepCurrent(); } catch (e) {}
+  /* BUILD 565. THE BUILD CHECK MUST NOT EAT THE TAP. It used to run here, and it reloads the page when a newer
+     build exists, so a tap made after a publish was always destroyed and surfaced as "Load failed". A tap is a
+     promise to open THIS door: it finishes on the build it started on, and the new build is taken at the next open
+     (the check still runs on load and when idle). */
   gateSay('waiting for the device');
   try {
     const done = await unlockWithFingerprint('unlock', null);
+    /* unlockWithFingerprint swallows its own error and returns nothing, so a missing pass is caught here rather
+       than surfacing as "cannot read property of undefined" three lines later. */
+    if (!done || !done.session_token) throw new Error('the door did not take the fingerprint; tap once more');
     gateSay('fingerprint verified · open for thirty minutes · ' + (done.device_label || 'this device'));
-    setTimeout(() => {
+    openWatchBegin('tap');
+    pendingOpen = () => {
+      /* BUILD 565. THIS CALLBACK IS OUTSIDE THE CATCH ABOVE, so anything it throws used to vanish. It is caught
+         and named now, because a silent open is the one failure he cannot report. */
+      try {
       gatePassed();
       /* Build 201: if the room never went away - the clock ran out while he sat in it - there is nothing to
          open. A second channel here would be two sessions from one phone, and the door only allows one. */
@@ -6466,7 +6584,19 @@ async function onUnlockTap() {
       if (sessionUp && ws && ws.readyState === 1 && !passRotated) { setState('the pass is back \u00b7 carrying on'); }
       else { setState('opening the voice'); startChannel('unlock'); }
       passRotated = false;
-    }, 120);
+      } catch (e) {
+        logLine('door.fail', 'the door was unlocked but the open threw \u00b7 ' + String((e && e.message) || e).slice(0, 180),
+          { level: 'error', target: 'door' });
+        try { warn('the door did not finish opening: ' + String((e && e.message) || e).slice(0, 120)); } catch (_e) {}
+        try { setState('the door did not finish opening'); } catch (_e) {}
+        try { busy = false; connecting = false; } catch (_e) {}
+        try { openWatchEnd(); } catch (_e) {}
+      }
+    };
+    setTimeout(() => runPendingOpen('the timer'), 120);
+    /* If the tab is already hidden - he switched apps the instant the fingerprint was accepted - the timer above
+       will never fire, so the open runs now rather than waiting for a foreground that may not come. */
+    try { if (document.hidden) runPendingOpen('the page was already in the background'); } catch (e) {}
   } catch (e) {
     gateSay(String(e.message || e), 'bad');
     if (/not a key/.test(String(e.message))) gAlt.click();
@@ -19338,6 +19468,8 @@ function handleFrame(text) {
     /* BUILD 285: the moment the door opens is the start of "nothing has been asked yet". */
     try { sessionOpenedAt = Date.now(); heardThisSession = false; } catch (e) {}
     logLine('door.open', 'door opened', { voice: sessionVoice, model: sessionModel, level: 'notice' });
+    /* BUILD 565. The door reached open, so the stall watch is stood down and the time is kept. */
+    try { doorOpenedAt = Date.now(); openWatchEnd(); } catch (e) {}
     /* BUILD 377: ask the record whether his voice is kept yet, while the door settles. */
     try { vpStatus(); } catch (e) {}
     stopClock();
