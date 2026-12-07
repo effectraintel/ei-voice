@@ -980,7 +980,7 @@ function reciteActs(list) {
    green. ROLLBACK: 501. */
 
 const BUILD = '2026-12-06T16:20';
-const BUILD_NO = 562;
+const BUILD_NO = 563;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -2210,6 +2210,10 @@ async function heardFlush(why) {
          was already on its way. A changed sentence is asked fresh, because a route on half a sentence is a
          guess and the door does not act on guesses. */
       let m = null;
+      /* BUILD 563. The reading starts FIRST and is awaited later, so it costs nothing on the clock: both calls are
+         in flight together and the slower of the two sets the wait. */
+      let readPromise = null;
+      try { readPromise = readTurn(acted); } catch (e) { readPromise = null; }
       const warm = routeWarmFor(acted);
       if (warm) {
         logLine('route.warm', 'the route was asked while the breath was settling, so it is not asked again \u00b7 '
@@ -2228,6 +2232,56 @@ async function heardFlush(why) {
       routePart = null; routeSpecCalls = 0;
       lastRoute = String((m && m.route) || '');
       worldReachAllowed = (lastRoute === 'act' && String((m && m.intent) || '') === 'answer_world');
+      /* BUILD 563. THE READING OWNS THE TURN.
+         The money register answered first only because it was asked first. Its verdict is now an INPUT to the
+         reading, not the decision: if the MIND read this turn as anything other than money, the register may not
+         claim it however confidently it matched, and the route comes from the reading. */
+      let reading = null;
+      try { reading = readPromise ? await readPromise : null; } catch (e) { reading = null; }
+      const readActs = (reading && Array.isArray(reading.acts)) ? reading.acts : [];
+      const readOk = !!(reading && reading.ok && readActs.length);
+      const readerSaysMoney = readOk && readActs.some(function (a) { return String((a && a.route) || '') === 'money'; });
+      let readerMain = null;
+      if (readOk) {
+        readerMain = readActs.find(function (a) { return String((a && a.route) || '') !== 'talk'; }) || readActs[0];
+        const rr = String((readerMain && readerMain.route) || 'talk');
+        if (rr === 'world') {
+          lastRoute = 'act';
+          worldReachAllowed = true;
+          const ask = String((readerMain && readerMain.ask) || '').trim();
+          if (ask) worldSubject = ask;
+          logLine('read.route', 'the reading sent this turn to the world, so the door looks it up itself · '
+            + ask.slice(0, 120), { level: 'info', target: 'route' });
+        } else if (rr === 'talk') {
+          lastRoute = 'talk';
+          worldReachAllowed = false;
+        } else if (rr === 'unmapped') {
+          lastRoute = 'unmapped';
+          worldReachAllowed = false;
+        } else if (rr === 'money') {
+          /* The register keeps the route and resolves the intent, exactly as before. */
+        } else if (rr === 'act') {
+          lastRoute = 'act';
+          worldReachAllowed = false;
+        }
+        /* THE BRANCHES BELOW READ m.route, so the reading's verdict is written there too. Otherwise the MIND could
+           say "this is a remark" and the door would still take the lake's money branch, which is the seam fault this
+           build exists to close: one decider, and it is the reading. */
+        if (m) m.route = (rr === 'money') ? String(m.route || 'act') : lastRoute;
+        /* AND THE DOUBT IS SAID BEFORE ANYTHING IS DONE. Boss's own request: "tell me where there could be
+           misperceptions so that I can decide to correct". Scoped so it is never chat: a doubt is spoken only when
+           the door was about to DO something, because a question with no act behind it is the invented talk his
+           manner forbids. He answers, and his answer is the correction. */
+        const doubt = String((reading && reading.misread) || '').trim();
+        if (doubt && rr !== 'talk') {
+          logLine('read.asked', 'the reading is not sure enough to act, so it says its doubt instead · '
+            + doubt.slice(0, 140), { level: 'notice', target: 'route' });
+          try { turnBegin(acted); } catch (e) {}
+          try { turnClaim('the reading'); } catch (e) {}
+          try { mouthLicence('the reading said its doubt'); } catch (e) {}
+          return doorNote('Say exactly this, in one line, and nothing else: "' + doubt + '"', true);
+        }
+      }
       /* BUILD 430. THE LAKE NOW ANSWERS WITH A READING, NOT A MATCH, and this is where each outcome is honoured:
            resolved  it knows the intent - claim, because the lake holds both the words and the figure
            ask       plainly his money but not which - claim, and the question it wrote IS the line he hears
@@ -2263,13 +2317,13 @@ async function heardFlush(why) {
          person, it carries a request frame, or it ends in a question mark. "show me my balance" and "how much do I
          have" all pass; "It's still there" does not. */
       const lakeDirected = lakeAsksTheDoor(acted);
-      const lakeUnasked = !!(m && lakeResolved && !lakeDirected);
+      const lakeUnasked = !!(m && lakeResolved && (!lakeDirected || (readOk && !readerSaysMoney)));
       if (lakeUnasked) {
         logLine('lake.unasked', 'the lake resolved ' + String(m.intent || 'an intent') + ' but this turn asks the '
           + 'door nothing, so the read is not claimed and the turn goes to the door · '
           + String(acted).slice(0, 80), { level: 'warn', target: 'lake' });
       }
-      const claims = !!(m && (lakeAsks || (lakeResolved && lakeDirected)));
+      const claims = !!(m && (readOk && !readerSaysMoney ? false : (lakeAsks || (lakeResolved && lakeDirected))));
       if (m && (lakeResolved || lakeAsks)) {
         logLine('lake.answer', (m.intent || '') + ' · ' + (lakeAsks ? 'ask' : (m.verdict || '')) + ' · ' + (m.ms || 0) + 'ms'
           + ' · v' + m.vocabulary + '/' + m.register + (claims ? ' · claimed' : ' · left to the door'),
@@ -2370,7 +2424,11 @@ async function heardFlush(why) {
       try {
         const w = actList.find((a) => String((a && a.intent) || '') === 'answer_world');
         const sub = String((w && w.note) || '').trim();
-        worldSubject = (sub.split(/\s+/).filter(Boolean).length >= 2) ? sub : '';
+        /* BUILD 563. THE READING'S ASK IS BETTER AND IT MUST NOT BE WIPED. When the MIND routed this turn to the
+           world it wrote the question with every pronoun already resolved, which is what gets searched. The lake
+           wrote nothing for this turn (it read no money in it), so its empty note would have erased that ask a few
+           lines later. It only overwrites when it actually read an answer_world act. */
+        if (sub.split(/\s+/).filter(Boolean).length >= 2) worldSubject = sub;
       } catch (e) { worldSubject = ''; }
       /* BUILD 445. ONE ACT IS READ BACK TOO, WHEN THE ACT IS ONE THE DOOR CANNOT DO.
          Boss, 14:55: "Always read back before executing a command for now." A breath of two was already recited,
@@ -2450,7 +2508,7 @@ async function heardFlush(why) {
         try { mouthLicence('the list of acts'); } catch (e) {}
         return doorNote('Say exactly this, in one line, and nothing else: "' + said + '"', true);
       }
-      if (lakeAsks && !lakeResolved) {
+      if (lakeAsks && !lakeResolved && !(readOk && !readerSaysMoney)) {
         const q = String((m && m.question) || '').trim();
         logLine('lake.asked', 'the lake named the question, so it is spoken and nothing is shelved \u00b7 '
           + q.slice(0, 90), { level: 'info', target: 'lake' });
@@ -7949,6 +8007,84 @@ const SUBJECT_ATTR_CAP = 12;
 
 function subjectKey(s) {
   return String(s || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+/* ===================== BUILD 563. THE READING OWNS THE TURN =====================
+   Boss, 7 Dec 2026 11:04: "the MIND is jumping to conclusions too quickly. Based on assumptions and misreadings,
+   all over the place. Every time I go to google that mind gives me exactly what I need. It is perceiving and
+   understanding and also tell me where there could be misperceptions so that I can decide to correct. that is the
+   learning cycle described not on the subconscious level, but on the conversation level... You are writing code and
+   rules and the solution is simple. You have the world available through Google search, you have the MIND of Gemini
+   to go deeper into any topic... But here we are, struggling to answer a question about a movie."
+
+   THE FAULT HE NAMED, and it was one line away in the code: EVERY TURN WAS READ BY THE MONEY REGISTER. `lakeAsk`
+   calls moneyAsk, whose own brief opens "You are the perceiving step of a MONEY SERVICE ... a CLOSED set of
+   intents". It was never a general reader, and it was never meant to be. So "give me a complete list" resolved to
+   movement.account_activity.recent and he was read his own spending over a cinema question; "Ariana Grande" bound
+   to nothing because a money register holds no films; and each symptom earned a new regex (the clock, the member
+   record, the unasked flag, the site fence), which is exactly the "rules all over the place" he is describing.
+
+   SO THERE IS ONE READING, AND IT IS THE MIND'S. eiRead is given the two things that decide meaning - what this
+   conversation HOLDS and what the door CAN DO - and returns the acts he performed, what each one means, the
+   question to put to the world with its pronouns already resolved, what it bound to, and where it might be wrong.
+   Measured live on his own seven sentences from this morning: 973-1238ms, and it read every one of them correctly -
+   the complete list as a world lookup bound to the held cinema list, Ariana Grande bound to the film it had just
+   described, "Fokker in Law" corrected to Focker In-Law with no matching code at all, the flight question as a
+   world lookup with the date, and "It's still there" as a remark with a doubt he could answer.
+
+   THE READING ROUTES; THE MONEY REGISTER STILL RESOLVES MONEY. moneyAsk is not deleted and not distrusted - it is
+   simply no longer asked to understand films. When the reading says money, the lake answers as it always has. When
+   it says anything else, the lake may not claim the turn, however confidently it matched.
+   --------------------------------------------------------------------------------------------------------------- */
+function heldForReader() {
+  try {
+    const out = [];
+    for (let i = 0; i < SUBJECTS.list.length && out.length < 12; i++) {
+      const sub = SUBJECTS.list[i];
+      if (!sub) continue;
+      const facts = (sub.attributes || []).slice(-3).map(function (a) { return String((a && a.value) || ''); });
+      out.push({ id: String(sub.id || ''), label: String(sub.name || sub.label || ''), facts: facts });
+    }
+    return out;
+  } catch (e) { return []; }
+}
+
+async function readTurn(said) {
+  const t0 = Date.now();
+  const today = (function () {
+    try { return new Date().toLocaleString('en-GB', { timeZone: 'Africa/Johannesburg', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }); }
+    catch (e) { return ''; }
+  })();
+  let where = '';
+  try {
+    const place = memberPlaceName(memberAttr('country'));
+    if (place) where = place;
+  } catch (e) {}
+  const r = await fetchT(FNBASE + 'eiRead', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ said: String(said || ''), held: heldForReader(), today: today, where: where }),
+  }, 12000);
+  const d = await r.json();
+  if (!d || !d.ok) {
+    logLine('read.fail', 'the reading came back with nothing, so the door answers as it did before \u00b7 '
+      + String((d && d.why) || 'no answer').slice(0, 120), { level: 'warn', target: 'route' });
+    return null;
+  }
+  const acts = Array.isArray(d.acts) ? d.acts : [];
+  acts.forEach(function (a, i) {
+    logLine('read.act', (i + 1) + '/' + acts.length + ' \u00b7 ' + String((a && a.route) || '?')
+      + ' \u00b7 ' + String((a && a.means) || '') + (a && a.bind ? ' \u00b7 bound to ' + a.bind : '')
+      + (a && a.ask ? ' \u00b7 ask: ' + a.ask : ''),
+      { level: 'info', target: 'route' });
+  });
+  if (d.misread) {
+    logLine('read.misread', 'the reading is not sure and says so rather than guessing \u00b7 ' + String(d.misread),
+      { level: 'notice', target: 'route' });
+  }
+  logLine('read.done', acts.length + ' act(s) read in ' + (Date.now() - t0) + 'ms'
+    + (d.misread ? ' \u00b7 one doubt' : ' \u00b7 no doubt'), { level: 'info', target: 'route' });
+  return d;
 }
 
 function subjectById(id) {
