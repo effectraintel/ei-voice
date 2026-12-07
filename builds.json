@@ -2,6 +2,16 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 568,
+   "at": "2026-12-06T16:20",
+   "file": "v568.html",
+   "title": "the mind is given the conversation",
+   "summary": "Boss: 'I want to talk to the EAR, it needs to engage the mind through conversation context ... We are only at PERCEIVE, THINK and trying to understand first ... Talk about the weather or movies or flights or actors.' HE PUT HIS FINGER ON THE ONE GAP. heldForReader() sent the reader a DIGEST the door had produced: up to twelve subjects, three facts each. That says what the session is ABOUT and cannot say what was just NAMED, so a follow-up had nothing specific to bind to - the reader was asked to resolve 'that movie' against a label like 'movies showing at Ballito Junction' when what he had actually just heard was eight film names in one sentence. A digest cannot answer a question about a detail it digested away. So the last eight exchanges now travel VERBATIM, his words and the door's own answer in order, and the brief says a follow-up points INTO that record. MEASURED LIVE, with the digest deliberately NOT naming every film: 'the second one' -> the plot of Focker In-Law (1109ms, the ordinal resolved to the order he heard); 'the weather there' -> the weather at Ballito Junction (1325ms); 'who is acting in Paper Tiger' -> its cast (1583ms). AND THE PROOF OF WHAT WAS BROKEN: with no conversation 'who is acting in that movie' answered Focker In-Law with sure=true and NO doubt - it invented a binding and was confident; with the conversation it says it cannot tell which of the eight and asks. A DOUBT IS ALREADY AN ANSWER, so it no longer buys a third call: 'that movie' fell from 7149ms to 3447ms and 'and the cast' from 8008ms to 4817ms, with better questions at the end. Backend eiRead deployed; 249 checks green across eighteen suites.",
+   "detail": [
+    "BUILD 568. THE CONVERSATION ITSELF, NOT ONLY THE DIGEST.\n   Boss, 7 Dec 2026 12:03: \"I want to talk to the EAR, it needs to engage the mind through conversation context ...\n   We are only at PERCEIVE, THINK and trying to understand first ... Talk about the weather or movies or flights or\n   actors.\"\n   heldForReader() sends the reader a digest the DOOR produced: up to twelve subjects, three facts each. That says\n   what the session is about and cannot say what was just named, so a follow-up (\"who is acting in that movie\",\n   \"and the second one\", \"what about there\") had nothing specific to bind to. Understanding a follow-up is not a\n   rule to be written; it is what a mind does when it is shown the conversation. So the last few exchanges are kept\n   verbatim and sent with the reading, his words and the door's own answer in order."
+   ]
+  },
+  {
    "n": 567,
    "at": "2026-12-06T16:20",
    "file": "v567.html",

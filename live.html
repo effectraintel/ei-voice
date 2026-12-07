@@ -980,7 +980,7 @@ function reciteActs(list) {
    green. ROLLBACK: 501. */
 
 const BUILD = '2026-12-06T16:20';
-const BUILD_NO = 567;
+const BUILD_NO = 568;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -8256,6 +8256,25 @@ function subjectKey(s) {
    simply no longer asked to understand films. When the reading says money, the lake answers as it always has. When
    it says anything else, the lake may not claim the turn, however confidently it matched.
    --------------------------------------------------------------------------------------------------------------- */
+/* BUILD 568. THE CONVERSATION ITSELF, NOT ONLY THE DIGEST.
+   Boss, 7 Dec 2026 12:03: "I want to talk to the EAR, it needs to engage the mind through conversation context ...
+   We are only at PERCEIVE, THINK and trying to understand first ... Talk about the weather or movies or flights or
+   actors."
+   heldForReader() sends the reader a digest the DOOR produced: up to twelve subjects, three facts each. That says
+   what the session is about and cannot say what was just named, so a follow-up ("who is acting in that movie",
+   "and the second one", "what about there") had nothing specific to bind to. Understanding a follow-up is not a
+   rule to be written; it is what a mind does when it is shown the conversation. So the last few exchanges are kept
+   verbatim and sent with the reading, his words and the door's own answer in order. */
+const RECENT_TURNS = [];
+function noteTurn(who, text) {
+  try {
+    const t = String(text || '').replace(/\s+/g, ' ').trim();
+    if (t.length < 2) return;
+    RECENT_TURNS.push({ who: who === 'him' ? 'him' : 'door', text: t.slice(0, 400) });
+    while (RECENT_TURNS.length > 8) RECENT_TURNS.shift();
+  } catch (e) {}
+}
+
 function heldForReader() {
   try {
     const out = [];
@@ -8276,6 +8295,7 @@ function heldForReader() {
 let READ_SIGNATURE = '';
 async function readTurn(said) {
   const t0 = Date.now();
+  noteTurn('him', said);
   const today = (function () {
     try { return new Date().toLocaleString('en-GB', { timeZone: 'Africa/Johannesburg', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }); }
     catch (e) { return ''; }
@@ -8305,7 +8325,7 @@ async function readTurn(said) {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ said: String(said || ''), held: heldForReader(), today: today, where: where,
-      signature: String(READ_SIGNATURE || '') }),
+      recent: RECENT_TURNS.slice(-8), signature: String(READ_SIGNATURE || '') }),
   }, 12000);
   const d = await r.json();
   try { clearTimeout(maskAt); } catch (e) {}
@@ -11029,6 +11049,7 @@ async function handleWorldCall(call) {
           factSpokenUntil = Date.now() + 20000;
           factSaid = true;
           worldSaidAt = Date.now();
+          noteTurn('door', spokenLine);
           logLine('mouth.fact.spoken', spokenLine.slice(0, 150) + ' · ' + (Date.now() - t0)
             + 'ms after the note · said when the fact landed, not composed',
             { level: 'info', target: 'mouth', ms: String(Date.now() - t0) });
