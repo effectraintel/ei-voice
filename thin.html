@@ -6544,6 +6544,18 @@ async function leaseOpenSocket(signedUrl, mode) {
         return toolResultBox || 'Nothing came back on that. Say so in one short line.';
       },
     },
+    /* THE SESSION EXISTS BEFORE onConnect RUNS. Their SDK calls onConnect inside startSession,
+       before startSession has returned, so `leaseSession` was still null at that moment and
+       leaseSessionId was therefore always ''. leaseSendCarry() guards on !leaseSession, so no
+       carry has ever reached a session: context has never once crossed an open. */
+    onConversationCreated: function (c) {
+      try {
+        if (c) leaseSession = c;
+        const cid = (c && c.getId && c.getId()) || '';
+        if (cid) leaseSessionId = cid;
+        try { logLine('lease.conv', 'their conversation is ' + (cid || 'unnamed'), { level: 'info' }); } catch (e) {}
+      } catch (e) {}
+    },
     onConnect: function () {
       sessionUp = true; connecting = false; leaseOpening = false;
       try { setState('the door is open'); } catch (e) {}
@@ -6569,11 +6581,15 @@ async function leaseOpenSocket(signedUrl, mode) {
            fault in the session at all. Boss, 7 Dec 2026 15:51: "there is a duplicate response". */
         const eid = m && m.event_id;
         if (eid) {
-          if (leaseSeen[eid]) {
+          /* THE KEY CARRIES THE CONVERSATION. Their event_id restarts at 1 in every conversation,
+             so keying on it alone made the second session in a tab return early on every turn:
+             nothing drawn and nothing recorded, with no error anywhere. */
+          const seenKey = (leaseSessionId || 'c') + '|' + eid;
+          if (leaseSeen[seenKey]) {
             try { logLine('lease.turn.repeat', 'already drawn \u00b7 ' + eid, { level: 'info' }); } catch (e) {}
             return;
           }
-          leaseSeen[eid] = 1;
+          leaseSeen[seenKey] = 1;
         }
         leaseNote(m && m.role, m && m.message);
         leaseTurnNo += 1;
