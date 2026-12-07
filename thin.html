@@ -560,6 +560,23 @@
   say('boot: script started');
 })();
 
+/* THE BUTTON FIRST, BEFORE ANYTHING ELSE CAN DIE. The gate is drawn by the markup, so it is on
+   screen from the first paint; if the script dies anywhere below, a gate with nothing behind it is
+   a picture that answers nothing. Wired here, self-contained, before a single const exists. */
+(function () {
+  function wire() {
+    try {
+      var b = document.getElementById('gbtn');
+      var a = document.getElementById('galt');
+      if (b && !b.onclick) b.onclick = function () { try { onUnlockTap(); } catch (e) {} };
+      if (a && !a.onclick) a.onclick = function () { try { onEnrolTap(); } catch (e) {} };
+    } catch (e) {}
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire);
+  else wire();
+  setTimeout(wire, 300);
+})();
+
 /* THESE TWO WENT WITH THE 16,622 LINES THE AUDIT DELETED, and their absence was invisible:
    PICTURE_RULE sat inside the brief string itself, so building the brief threw and the script
    died at load; BUILD_NO is read inside logLine's body, so every line the door tried to write
@@ -1930,11 +1947,16 @@ function stage(label) {
   try { logLine('door.stage', String(label || '')); } catch (e) {}
 }
 
-el('voicename').textContent = voice;
+/* THE VOICE PICKER WENT, AND ITS LABEL WITH IT. This line ran at the top level of the script, so a
+   null element here killed the page before the gate was ever wired - which is the whole of "the
+   button does nothing". Boss, 7 Dec 2026 16:09. */
+try { var voiceNameEl = el('voicename'); if (voiceNameEl) voiceNameEl.textContent = voice; } catch (e) {}
 
 /* ---------- small screen helpers ---------- */
 
-function setState(text) { stateEl.textContent = text; }
+function setState(text) {
+  try { if (stateEl) stateEl.textContent = text; } catch (e) {}
+}
 
 /* Which panels are showing. 'pinned' is his choice, kept across reloads; with nothing pinned
    the door does the obvious thing - paper away while it is listening, paper back when shut. */
