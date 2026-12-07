@@ -980,7 +980,7 @@ function reciteActs(list) {
    green. ROLLBACK: 501. */
 
 const BUILD = '2026-12-06T16:20';
-const BUILD_NO = 569;
+const BUILD_NO = 570;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -2244,7 +2244,7 @@ async function heardFlush(why) {
       { level: 'warn', target: 'hear' });
     /* The row is drawn, so what was heard is on the screen and never hidden. */
     userTurns++;
-    silenceNudges = 0;
+    silenceNudges = 0; worldWaitSaid = false;
     correctedThisTurn = false;
     lastHeardText = heard;
     heardThisSession = true;
@@ -2269,7 +2269,7 @@ async function heardFlush(why) {
     logLine('hear.script.kept', 'the rest of his sentence is still read: ' + rest, { level: 'info', target: 'hear' });
   }
   userTurns++;
-  silenceNudges = 0;
+  silenceNudges = 0; worldWaitSaid = false;
   correctedThisTurn = false;
   lastHeardText = heard;
   heardThisSession = true;
@@ -12512,7 +12512,7 @@ async function handleShareCall(call) {
   // A turn with no words back is the one failure he cannot work around: he spoke and the door went
   // quiet on him. (Edwin, 8 Nov 2026: after a share closed, "Okay, done." was transcribed at 16:46:51
   // and no engine turn followed.) Short waits are fine; silence after he has spoken is not.
-  let silenceWatch = null, silenceAt = 0, silenceNudges = 0;
+  let silenceWatch = null, silenceAt = 0, silenceNudges = 0, worldWaitSaid = false;
   // Build 233: when the mouth last said anything at all - words or sound. The door's own question watch
   // reads it, because a note that asked something and got nothing is a question nobody is holding.
   let mouthSpokeAt = 0;
@@ -17498,6 +17498,27 @@ function armSilenceWatch(heard) {
     if (!silenceNudgeAllowed({ owner: owned, answered: !!(TURN && TURN.answeredAt),
       searching: !!doorSearching, speaking: !!speaking, turnInFlight: !!turnInFlight,
       world: worldInFlight })) {
+      /* BUILD 570. A LOOKUP THAT IS TAKING LONGER THAN A BREATH IS SAID OUT LOUD, ONCE.
+         Boss, 7 Dec 2026 12:32: "Got the weather, came back empty at the second question about the movies and it
+         took a while to say that." THE TRACE: the films lookup began at 10:31:23.759 and the door could not speak
+         until 10:32:03.654, FORTY SECONDS later. Across that silence the floor looked six times and every one was
+         refused because a world lookup is allowed to run, so it logged turn.nudge.held and said nothing at all. The
+         talk turn already has the answer to this (route.talk.floor, build 438: "Silence is the one failure he cannot
+         forgive, because it looks like the door died"), and a world turn is no different: he cannot tell a slow
+         lookup from a dead door. So after seven seconds the door says ONE short line of its own, in the same plain
+         shape as its honest miss, and then keeps waiting. Once, never a loop, and it never speaks over a lookup that
+         has already answered. */
+      if (worldInFlight && !worldWaitSaid && (Date.now() - silenceAt) > 7000) {
+        worldWaitSaid = true;
+        const waitLine = 'Boss, I am still looking.';
+        logLine('world.wait.spoken', 'the lookup is past a breath, so the door says one short line rather than leave '
+          + 'him in silence \u00b7 ' + Math.round((Date.now() - silenceAt) / 1000) + 's',
+          { level: 'info', target: 'world' });
+        try { addTurn('engine', waitLine); } catch (e) {}
+        try { doorNote('Say exactly this, in one line, and nothing else: "' + waitLine + '"', true); } catch (e) {}
+        lookAgain(2000);
+        return;
+      }
       logLine('turn.nudge.held', 'nothing has reached him since the note, so the floor looks again',
         { level: 'info', target: 'turn' });
       lookAgain(2000);
