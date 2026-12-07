@@ -613,12 +613,12 @@
    threw before it was sent and this page has never once reached the trace. Boss, 7 Dec 2026
    16:09: "load but the button does nothing" - the button was never wired because nothing after
    line 1,537 ever ran. */
-if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '586'; }
+if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '588'; }
 /* THE FOOTER SAID "BUILD 582 · 2026 SAST" INSTEAD OF A TIME.
    The thin page never carried a build stamp, so the fallback `new Date().toString()` was used and
    the footer's slice(11,16) cut 'Mon Dec 07 2026 ...' at the year. The stamp is written like every
    earlier build's: an ISO minute, so the footer reads the hour and minute it was published. */
-if (typeof BUILD === 'undefined') { var BUILD = '2026-12-07T18:58'; }
+if (typeof BUILD === 'undefined') { var BUILD = '2026-12-07T19:26'; }
 
 /* THE NAMES THAT WENT WITH THE DELETED BLOCKS. Twenty of them were still referenced by code that
    survived the cut, and every one was a ReferenceError waiting at load: VOICES killed the page at
@@ -7133,7 +7133,11 @@ async function startChannel(mode) {
          the lease the moment there are minutes; the hand-over happens only after their server has actually refused
          the socket, and it is written as door.fallback so the trace shows why he is on v574 rather than 586. The old
          page is a fallback, never a rollback: a publish still means live.html plus its pin plus build.json, and the
-         moment the lease answers this line never runs. */
+         moment the lease answers this line never runs.
+         588: THE TARGET MOVED FROM v574.html TO v587.html. Boss said "let's work on page" and chose both, old first,
+         so the old door was given the two rules it never learned - a greeting from him gets no answer, and a source
+         the door never used is never spoken - and published as its own pin. v574.html stays untouched as history;
+         the fallback now lands on the page that is actually maintained. */
       try { logLine('door.fallback', 'the lease refused, so the door hands over to v574.html on the old rail', { level: 'warn' }); } catch (_e) {}
       try { warn('the voice lease has no minutes left · taking you to the door that still speaks'); } catch (_e) {}
       try { setState('the voice lease has no minutes left · the old door is opening'); } catch (_e) {}
@@ -7143,7 +7147,7 @@ async function startChannel(mode) {
         setTimeout(function () {
           try {
             if (document.visibilityState === 'hidden') { handOver(n + 1); return; }
-            location.replace('v574.html?fallback=lease');
+            location.replace('v587.html?fallback=lease');
           } catch (_e) {}
         }, n === 0 ? 1600 : 1500);
       })(0);

@@ -2,6 +2,36 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 588,
+   "at": "2026-12-07T19:26",
+   "file": "v588.html",
+   "title": "the handover lands on the page we keep",
+   "summary": "the dry door now falls through to v587.html, the old door that carries the greeting and source fences, instead of the untouched v574 pin",
+   "detail": [
+    "BUILD 588. THE FALLBACK MOVED FROM THE PIN TO THE PAGE WE KEEP.",
+    "Boss said \"let's work on page\" and chose both doors, old first, so the old door was given the two rules it never learned and published as v587.html.",
+    "v574.html is untouched: a pin is history, and the fallback now lands on the page that is actually maintained.",
+    "A dry lease therefore takes him to a door that answers a greeting with nothing and refuses a source the gate never used."
+   ]
+  },
+  {
+   "n": 587,
+   "at": "2026-12-07T19:20",
+   "file": "v587.html",
+   "title": "the old door learns the two rules it never had",
+   "summary": "a greeting from him gets no answer, and a source the door never used is never spoken: the pre-lease page now carries the fences the leased page already had",
+   "detail": [
+    "A SOURCE THE DOOR NEVER USED IS A SOURCE IT INVENTED.",
+    "Boss, 7 Dec 2026 18:51, his own run on the old door: \"It is 25 degrees Celsius and sunny in Ballito, according",
+    "to wttr.in. Ballito is 25 degrees and sunny right now, according to WeatherSA.\" THE TRACE names it as one",
+    "model turn (mouth.diverged, turn.engine, 66 output tokens) and the second sentence is the fault: WeatherSA",
+    "exists nowhere in this estate - not in the gate, not in the webhook, not in this page - so the model made the",
+    "attribution up and the door spoke it with the confidence of a fact. A fabricated source is worse than a missing",
+    "one, because it is exactly what makes a wrong answer look checked.",
+    "THE DOOR IS THE ONLY PARTY THAT KNOWS WHICH ENGINE ANSWERED, so it asks its own record. The test is structural,"
+   ]
+  },
+  {
    "n": 586,
    "at": "2026-12-07T18:58",
    "file": "v586.html",
