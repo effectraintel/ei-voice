@@ -2,6 +2,13 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 580,
+   "at": "2026-12-07T15:08",
+   "file": "v580.html",
+   "title": "the leased door takes the front",
+   "summary": "Boss: 'put it there, I always want the latest to load to door.effectra.ai'. The door at the root is now the thin leased page: ElevenLabs hosts the session, the ear, the turn-taking, the barge-in and the history, while our gateway mints the socket, our world gate answers every outside fact and our ledger keeps every turn. What was fixed to get here, all from his own reports: the echo (their speaking/listening signal flips several times inside one streamed sentence, so a sound now shuts the ear at once and silence opens it only after 450ms of quiet, and the audio event shuts it rather than the mode alone); the cached build (keepCurrent was an empty stub, so his bookmark served 576 three builds later; the page now fetches build.json no-store and reloads at a never-seen ?b=NNN, once per build per tab); the Taylor Swift refusal (the model repeated its own 'I do not know' instead of re-calling the world, after the gate passed a half-finished fragment as ok:true with no source; one prompt sentence added and the fragment rule closed); and the look and feel (the stylesheet had rules for his lines and none for the door's, so the door drew brightest and his own words were dimmest; the door's lines now carry a gold left rule and a gold label)."
+  },
+  {
    "n": 574,
    "at": "2026-12-06T16:20",
    "file": "v574.html",
