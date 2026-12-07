@@ -583,7 +583,7 @@
    threw before it was sent and this page has never once reached the trace. Boss, 7 Dec 2026
    16:09: "load but the button does nothing" - the button was never wired because nothing after
    line 1,537 ever ran. */
-if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '577'; }
+if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '578'; }
 if (typeof BUILD === 'undefined') { var BUILD = new Date().toString(); }
 
 /* THE NAMES THAT WENT WITH THE DELETED BLOCKS. Twenty of them were still referenced by code that
@@ -6708,20 +6708,58 @@ function leaseSendCarry() {
    trade the old door made, and a door that answers itself is not a conversation at all.
    A WATCHDOG, because a stuck microphone is the worst fault this estate has ever had: if
    "listening" never arrives, the ear is opened anyway after 25 seconds and the trace says so. */
-var leaseMuteTimer = 0;
-var leaseParts = '', leasePartsLogged = 0, leaseEvents = 0, leaseEventSeen = {};
-function leaseEarShut(shut) {
-  try { clearTimeout(leaseMuteTimer); } catch (e) {}
-  try { if (leaseSession && leaseSession.setMicMuted) leaseSession.setMicMuted(!!shut); } catch (e) {
-    try { logLine('lease.mic.fail', String((e && e.message) || e).slice(0, 120), { level: 'error' }); } catch (_e) {}
-  }
-  try { logLine('lease.mic', shut ? 'shut while the door speaks' : 'open', { level: 'info' }); } catch (e) {}
-  if (shut) {
-    leaseMuteTimer = setTimeout(function () {
-      try { if (leaseSession && leaseSession.setMicMuted) leaseSession.setMicMuted(false); } catch (e) {}
-      try { logLine('lease.mic.watchdog', 'the door never said it had finished, so the ear was opened anyway', { level: 'error' }); } catch (e) {}
-    }, 25000);
-  }
+/* THE ECHO IS NOT A MUTE THAT DID NOT RUN, IT IS A MUTE THAT BOUNCED.
+   Boss, 7 Dec 2026 16:52, after build 575 had already shut the ear: "No man, still echos me back."
+   His trace of that run (14:51:57, build 576) shows exactly why, in four lines:
+     57.890 lease.mic shut   57.891 lease.mic open
+     57.929 lease.mic shut   57.960 lease.mic open
+     57.982 lease.open  (onConnect, which opened the ear unconditionally)
+     58.089 the door actually says "Afternoon, Boss."
+   THEIR MODE BOUNCES. updateMode('speaking') fires when an audio event arrives and
+   updateMode('listening') when the player reports that chunk finished, so a streamed greeting
+   crosses the boundary several times in seventy milliseconds. The page treated every crossing as
+   the truth and toggled the microphone on each one, so the last write won and the ear was OPEN
+   for the whole greeting. onConnect then opened it again, over a door that had already started
+   speaking. A mute that flips four times is a coin toss, not a gate.
+   THE FIX, in the same shape the old door learned for its echo gate: a sound SHUTS the ear at
+   once and cancels any pending open, and silence only OPENS it after 450ms of quiet. Any new
+   sound inside that window cancels the open. The truest signal is the audio event itself, so
+   that shuts the ear too rather than only the mode.
+   AND THE TRACE MAY NOT CLAIM A MUTE THAT DID NOT HAPPEN: their setMicMuted is fire-and-forget
+   and swallows its own failures into onError, so this logs 'open'/'shut' only after checking the
+   method exists, and names it loudly when it does not. */
+var leaseEarTimer = 0, leaseEarWatchdog = 0, leaseMicShut = false;
+
+function leaseEarSet(muted, why) {
+  leaseMicShut = !!muted;
+  var ran = false;
+  try {
+    if (leaseSession && typeof leaseSession.setMicMuted === 'function') { leaseSession.setMicMuted(!!muted); ran = true; }
+  } catch (e) {}
+  try {
+    logLine('lease.mic', (muted ? 'shut' : 'open') + ' \u00b7 ' + String(why || '') + (ran ? '' : ' \u00b7 THEIR CLIENT HAS NO MUTE, the ear is still open'),
+      { level: ran ? 'info' : 'error' });
+  } catch (e) {}
+}
+
+/* THE DOOR IS MAKING A SOUND NOW. Shut at once and cancel every pending open. */
+function leaseEarSilence(why) {
+  try { clearTimeout(leaseEarTimer); } catch (e) {}
+  try { clearTimeout(leaseEarWatchdog); } catch (e) {}
+  leaseEarSet(true, why || 'the door is speaking');
+  /* never leave him deaf: if the door never says it finished, the ear opens anyway */
+  leaseEarWatchdog = setTimeout(function () {
+    leaseEarSet(false, 'watchdog: the door never said it had finished');
+  }, 25000);
+}
+
+/* THE DOOR SEEMS DONE, so open after a settle. A sound inside the window cancels it. */
+function leaseEarSettle(why) {
+  try { clearTimeout(leaseEarTimer); } catch (e) {}
+  leaseEarTimer = setTimeout(function () {
+    try { clearTimeout(leaseEarWatchdog); } catch (e) {}
+    leaseEarSet(false, why || 'the door finished');
+  }, 450);
 }
 
 async function leaseOpenSocket(signedUrl, mode) {
@@ -6780,7 +6818,9 @@ async function leaseOpenSocket(signedUrl, mode) {
          timer's own guard reads doorOpenedAt, which no thin-page path ever wrote. Both now. */
       try { doorOpenedAt = Date.now(); } catch (e) {}
       try { openWatchEnd(); } catch (e) {}
-      try { leaseEarShut(false); } catch (e) {}
+      /* THE DOOR GREETS FIRST, SO THE EAR IS SHUT AT THE OPEN. Opening it here was half the echo:
+         onConnect runs after their mode has already said speaking. */
+      try { leaseEarSilence('the session opened, the door greets first'); } catch (e) {}
       try { logLine('lease.open', 'their session is up \u00b7 ' + (mode || 'unlock'), { level: 'info' }); } catch (e) {}
       /* THE DOOR WAS OPEN AND ITS OWN WATCH STILL CALLED IT SHUT. His trace, 16:23:10.216
          lease.open, then .497 door.stall and .541 "the door did not finish opening" - 281ms
@@ -6793,7 +6833,9 @@ async function leaseOpenSocket(signedUrl, mode) {
     },
     onDisconnect: function () {
       sessionUp = false; connecting = false; leaseOpening = false; leaseSession = null;
-      try { clearTimeout(leaseMuteTimer); } catch (e) {}
+      try { clearTimeout(leaseEarTimer); } catch (e) {}
+      try { clearTimeout(leaseEarWatchdog); } catch (e) {}
+      try { leaseEarSet(false, 'the door closed'); } catch (e) {}
       try { setState('the door is closed'); } catch (e) {}
       try { logLine('lease.closed', 'their session closed', { level: 'info' }); } catch (e) {}
     },
@@ -6833,6 +6875,8 @@ async function leaseOpenSocket(signedUrl, mode) {
         leaseEvents += 1;
         if (leaseEvents > 40) return;
         const t = String((ev && ev.type) || 'unnamed');
+        /* THE DOOR IS PRODUCING SOUND RIGHT NOW. This is truer than the mode, which bounces. */
+        if (t === 'audio') { try { leaseEarSilence('the door sent audio'); } catch (e) {} }
         if (leaseEventSeen[t]) return;
         leaseEventSeen[t] = 1;
         logLine('lease.event', t, { level: 'info' });
@@ -6882,12 +6926,15 @@ async function leaseOpenSocket(signedUrl, mode) {
         logLine('lease.correction', String((c && c.corrected_agent_response) || '').slice(0, 100), { level: 'info' });
       } catch (e) {}
     },
+    onError: function (message, err) {
+      try { logLine('lease.error', String(message || 'error').slice(0, 90) + ' \u00b7 ' + String((err && err.message) || err || '').slice(0, 80), { level: 'error' }); } catch (e) {}
+    },
     onModeChange: function (mode) {
       try {
         const m = String((mode && mode.mode) || mode || '').toLowerCase();
-        if (m === 'speaking') { leaseEarShut(true); leaseParts = ''; leasePartsLogged = 0; }
+        if (m === 'speaking') { leaseEarSilence('mode speaking'); leaseParts = ''; leasePartsLogged = 0; }
         else if (m === 'listening') {
-          leaseEarShut(false);
+          leaseEarSettle('mode listening');
           /* THE DOOR HAS FINISHED, SO ITS WORDS GO ON THE SCREEN. If the whole line arrived on
              onMessage this buffer was already cleared and there is nothing to draw. */
           const said = String(leaseParts || '').trim();
