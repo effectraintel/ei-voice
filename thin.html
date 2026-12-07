@@ -583,7 +583,7 @@
    threw before it was sent and this page has never once reached the trace. Boss, 7 Dec 2026
    16:09: "load but the button does nothing" - the button was never wired because nothing after
    line 1,537 ever ran. */
-if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '576'; }
+if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '577'; }
 if (typeof BUILD === 'undefined') { var BUILD = new Date().toString(); }
 
 /* THE NAMES THAT WENT WITH THE DELETED BLOCKS. Twenty of them were still referenced by code that
@@ -6526,6 +6526,10 @@ var leaseCarry = [];
 var leasePreMint = '';
 const leaseSeen = {};   // their event ids, so a replayed turn is not drawn twice
 var leasePreMintAt = 0;
+/* WHICH HAND ANSWERED, AND WHAT IT RETURNED. Their transcript knows what was said, never which of
+   our hands said it, and it knows the model's paraphrase rather than the fact the gate returned. */
+var leaseRoute = '';
+var leaseFact = '';
 
 /* handleWorldCall answers the model through ws.send(toolResponse). Their SDK answers by the
    return value of a clientTools entry. This shim turns the first into the second, so the
@@ -6621,13 +6625,70 @@ function leasePreMintSocket() {
 
 /* THE CARRY, sent once at the open: what happened before this session began. One constant
    context id, so the next session supersedes it and it can never accumulate. */
+/* ===================== THE TURN RECORD, WRITTEN AS IT HAPPENS =====================
+   Every turn goes into VoiceTurn the instant it happens, through the gateway, because this page
+   holds a door token and no account key and the gateway is the only writer it can reach. Nothing
+   here can hold up the turn or reach into their callback: no await, no throw, and the promise's
+   own failure is swallowed here rather than inside their handler. A ledger that is down costs a
+   log line; it must never cost the conversation.
+
+   session_id and event_id are the idempotency key, so a reconnect or a second delivery cannot
+   become a second turn. turn_index is the order, because created_date collides inside a second.
+   route and fact are the two things their transcript will never know. */
+function leaseHold(role, text, eventId) {
+  try {
+    const line = String(text || '').trim();
+    if (!line) return;
+    let sid = leaseSessionId;
+    if (!sid) { try { sid = (leaseSession && leaseSession.getId && leaseSession.getId()) || ''; } catch (e) { sid = ''; } if (sid) leaseSessionId = sid; }
+    if (!sid) { try { logLine('lease.turn.write', 'no session id in hand, so the turn is not held', { level: 'notice' }); } catch (e) {} return; }
+    const t = leaseToken();
+    if (!t) { try { logLine('lease.turn.write', 'no door token, so the turn is not held', { level: 'notice' }); } catch (e) {} return; }
+    leaseTurnNo += 1;
+    const body = {
+      action: 'turn.write',
+      session_id: String(sid),
+      event_id: String(eventId || ('local-' + leaseTurnNo)),
+      turn_index: leaseTurnNo,
+      role: role === 'door' ? 'door' : 'member',
+      text: line.slice(0, 4000),
+      route: String(leaseRoute || ''),
+      fact: String(leaseFact || '').slice(0, 4000),
+    };
+    leaseRoute = ''; leaseFact = '';
+    fetch(GATEWAY_URL, { method: 'POST', headers: { 'content-type': 'application/json', 'x-door-token': t }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json(); })
+      .then(function (b) { try { logLine('lease.turn.write', String((b && (b.wrote || b.error)) || '?'), { level: 'info' }); } catch (e) {} })
+      .catch(function (e) { try { logLine('lease.turn.write', 'failed: ' + String((e && e.message) || e).slice(0, 90), { level: 'error' }); } catch (_e) {} });
+  } catch (e) {}
+}
+
+/* THE CARRY NOW COMES FROM OUR OWN LEDGER, NOT FROM THIS TAB. leaseCarry lives in memory and dies
+   with the tab, so a new session in a new tab was born carrying nothing - which is the fault Boss
+   named as "ask about something that I asked about earlier and it knows nothing". turns.carry
+   reads VoiceTurn back and renders each row as "he:" or "the door:". The in-memory carry stays as
+   the fallback for the first session of a brand-new member, where the ledger is genuinely empty. */
 function leaseSendCarry() {
   try {
-    if (!leaseCarry.length || !leaseSession || !leaseSession.sendContextualUpdate) return;
-    const text = 'WHAT HAPPENED BEFORE THIS SESSION OPENED, one line a turn, oldest first:\n'
-      + leaseCarry.slice(-12).map(function (t) { return t.who + ': ' + t.text; }).join('\n');
-    leaseSession.sendContextualUpdate(text, { contextId: 'session-carry' });
-    try { logLine('lease.carry', 'carried ' + Math.min(leaseCarry.length, 12) + ' turns', { level: 'info' }); } catch (e) {}
+    if (!leaseSession || !leaseSession.sendContextualUpdate) return;
+    const send = function (lines) {
+      const text = String(lines || '').trim();
+      if (!text) return;
+      try {
+        leaseSession.sendContextualUpdate(
+          'WHAT HAPPENED BEFORE THIS SESSION OPENED, one line a turn, oldest first:\n' + text,
+          { contextId: 'session-carry' });
+        try { logLine('lease.carry', 'carried ' + text.split('\n').length + ' turns', { level: 'info' }); } catch (e) {}
+      } catch (e) {}
+    };
+    const mem = leaseCarry.slice(-12).map(function (t) { return t.who + ': ' + t.text; }).join('\n');
+    const t = leaseToken();
+    if (!t) { send(mem); return; }
+    fetch(GATEWAY_URL, { method: 'POST', headers: { 'content-type': 'application/json', 'x-door-token': t },
+      body: JSON.stringify({ action: 'turns.carry', limit: 12 }) })
+      .then(function (r) { return r.json(); })
+      .then(function (b) { send((b && b.text) || mem); })
+      .catch(function () { send(mem); });
   } catch (e) {}
 }
 
@@ -6669,6 +6730,10 @@ async function leaseOpenSocket(signedUrl, mode) {
   }
 
   leaseSession = await window.ElevenLabsClient.Conversation.startSession({
+    /* THE SESSION OBJECT, CAUGHT THE MOMENT IT EXISTS. Their SDK fires onConnect from inside
+       startSession, before startSession has returned, so inside onConnect `leaseSession` is still
+       null. This callback fires one line earlier with the conversation in hand. */
+    onConversationCreated: function (c) { try { leaseSession = c; } catch (e) {} },
     signedUrl: signedUrl,
     connectionType: 'websocket',
     useWakeLock: true,
@@ -6685,6 +6750,10 @@ async function leaseOpenSocket(signedUrl, mode) {
           try { logLine('lease.tool.fail', String((e && e.message) || e).slice(0, 140), { level: 'error' }); } catch (_e) {}
           return 'The lookup failed. Say plainly that it did not come back.';
         }
+        /* WHAT ANSWERED THIS TURN. This is the only hand on the page that answers with a fact of
+           its own, and the fact is held verbatim rather than as the model's paraphrase of it. */
+        leaseRoute = 'ask_world';
+        leaseFact = toolResultBox;
         return toolResultBox || 'Nothing came back on that. Say so in one short line.';
       },
     },
@@ -6801,7 +6870,7 @@ async function leaseOpenSocket(signedUrl, mode) {
         const who = isDoor ? 'agent' : 'user';
         if (who === 'agent') leaseParts = '';
         leaseNote(who, m && m.message);
-        leaseTurnNo += 1;
+        leaseHold(who === 'agent' ? 'door' : 'member', m && m.message, m && m.event_id);
         try {
           logLine('lease.turn', who + ' \u00b7 [' + srcRaw.slice(0, 24) + '] \u00b7 '
             + String((m && m.message) || '').slice(0, 80), { level: 'info' });
@@ -6825,6 +6894,7 @@ async function leaseOpenSocket(signedUrl, mode) {
           if (said) {
             leaseParts = '';
             leaseNote('agent', said);
+            leaseHold('door', said, 'parts-' + leaseTurnNo);
             try { logLine('lease.turn', 'agent \u00b7 [parts] \u00b7 ' + said.slice(0, 80), { level: 'info' }); } catch (e) {}
           }
         }
