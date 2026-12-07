@@ -3219,8 +3219,18 @@ async function onEnrolTap() {
 
 /* The door starts shut. A page load is not a credential. */
 armFirstGesture();
-leaseWarmGateway();
-leasePreMintSocket();
+/* DEFERRED BY ONE TASK, AND THAT ONE TASK IS THE WHOLE FIX.
+   Boss, 7 Dec 2026 15:59: "Can't open it from my phone it is unresponsive."
+   These two calls read GATEWAY_URL, which is a `const` declared 3,100 lines further down. A
+   const is not hoisted into use, it is hoisted into a dead zone, so calling them here threw
+   "Cannot access 'GATEWAY_URL' before initialization" at the top level of the script. That
+   throw is not caught by anything, so everything below it never ran: the gate never rendered,
+   no tap handler was ever wired, and the page was a blank that answered nothing. It was never
+   a phone fault and the laptop would have done the same.
+   THE DEEPER FAULT IS MINE: I checked that the page PARSED and never checked that it RAN. A
+   parser cannot see a dead zone. Nothing at this door is called correct until it has been
+   loaded in a browser and seen to draw. */
+setTimeout(function () { leaseWarmGateway(); leasePreMintSocket(); }, 0);
 if (doorSession()) {
   gatePassed();
   hint('open · this tab closes again in thirty minutes');
