@@ -600,7 +600,7 @@
    threw before it was sent and this page has never once reached the trace. Boss, 7 Dec 2026
    16:09: "load but the button does nothing" - the button was never wired because nothing after
    line 1,537 ever ran. */
-if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '600'; }
+if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '601'; }
 /* THE FOOTER SAID "BUILD 582 · 2026 SAST" INSTEAD OF A TIME.
    The thin page never carried a build stamp, so the fallback `new Date().toString()` was used and
    the footer's slice(11,16) cut 'Mon Dec 07 2026 ...' at the year. The stamp is written like every
@@ -6470,10 +6470,30 @@ var leaseSessionId = '';
    a model reaches for, and a fence over a closed set is not a pattern guess. */
 var leaseGreetDone = false;
 function afterGreeting(t) {
+  /* BUILD 601. THE FENCE KNEW HIS GREETINGS AND NOT THE DOOR'S OWN.
+     Boss, 7 Dec 2026 22:12: a loop - "Evening, Boss" / "Good evening" / "Evening, Boss" / "Yes, good evening" / "Evening, Boss".
+     Their trace shows why it survived the fence: the agent answers each greeting by reproducing its own opening line, and that
+     line is the shape "Evening, Boss". The fence's set held "good evening", "hello", "hi", "hey", "howzit", "greetings" - the
+     shapes HE uses - so "Evening, Boss." matched nothing, was drawn, and was written into the turn record.
+     TWO SHAPES ARE ADDED AND ONE IS HELD BACK. A bare hour (morning, afternoon, evening, night) counts only when punctuation
+     follows it at once, optionally across a name, so "Evening, Boss." and "Evening." are greetings while "Morning shift
+     starts at six" and "Evening classes begin at seven" are questions and survive. "Hi-Fi" still survives, because 587's
+     guard is about a hyphenated title, not a hello.
+     A LINE LEFT WITH NOTHING BUT THE NAME IS A GREETING THAT CARRIED NOTHING. "Evening, Boss." leaves "Boss." once the hour
+     is cut, and a line that is only the name or punctuation is dropped whole rather than drawn as the door saying "Boss."
+     The page cannot un-say words already spoken - their voice is in their hands - so this is the belt, not the brake: the
+     brake is the rule now sitting at the top of their prompt. */
   var s = String(t == null ? '' : t);
   if (!leaseGreetDone) { leaseGreetDone = true; return s; }
-  var head = /^\s*(?:(?:good\s+(?:morning|afternoon|evening|day)|hello|hi|hey|howzit|greetings)\b[^.!?]{0,24}[.!?,]\s*)+/i;
-  return s.replace(head, '').trim();
+  var head = new RegExp('^\\s*(?:'
+    + '(?:good\\s+(?:morning|afternoon|evening|day)|hello|hi|hey|howzit|greetings)\\b(?:\\s*,?\\s*(?:boss|sir)\\b)?[^.!?]{0,24}[.!?,]'
+    + '|'
+    + '(?:morning|afternoon|evening|night)\\b(?:\\s*,?\\s*(?:boss|sir)\\b)?\\s*[.!?,]'
+    + ')\\s*', 'i');
+  var out = s.replace(head, '').trim();
+  if (!out) return '';
+  if (/^(?:boss|sir|edwin)?\s*[.!?,]*$/i.test(out)) return '';
+  return out;
 }
 var leaseTurnNo = 0;
 var leaseOpening = false;
