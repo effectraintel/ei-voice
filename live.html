@@ -628,7 +628,7 @@
    threw before it was sent and this page has never once reached the trace. Boss, 7 Dec 2026
    16:09: "load but the button does nothing" - the button was never wired because nothing after
    line 1,537 ever ran. */
-if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '604'; }
+if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '605'; }
 /* THE FOOTER SAID "BUILD 582 · 2026 SAST" INSTEAD OF A TIME.
    The thin page never carried a build stamp, so the fallback `new Date().toString()` was used and
    the footer's slice(11,16) cut 'Mon Dec 07 2026 ...' at the year. The stamp is written like every
@@ -2528,6 +2528,30 @@ const MY_VOICE = LOG_SID + '.' + Date.now();
 // older than LEASE_FRESH_MS, and this page claims the voice when he taps, not when the socket
 // finally opens.
 const LEASE_FRESH_MS = 12000;
+/* BUILD 605. THE LEASE MAY ONLY BE HELD BY A DOOR THAT IS ACTUALLY SPEAKING, AND ONLY THE NEWEST BEAT WINS.
+   Boss, 7 Dec 2026 23:36: "I'm not in type mode, i've been talking the whole time... It closed on me know
+   not sure why" - and the screen had told him another tab held the voice while no tab did. The 11 November
+   lease was written before the room record existed and had two holes: it never asked whether this document
+   is even competing for the voice, and a page that has gone hidden keeps beating it, so a page restored from
+   Safari's back cache can push the visible door out as a ghost. Three changes, and none of them is a guard
+   around the symptom:
+   (1) leaseMayHold() - a door that is hidden, or in TYPE mode, holds no voice and is not competing for one,
+       so it neither beats the lease nor stands down on it. A typing door is not a second speaker.
+   (2) the stand-down now needs the other holder to have written AFTER our own last beat. A page that stopped
+       beating (hidden, suspended, restored from cache) is older than our last write within one four-second
+       beat, so it can never be mistaken for a live tab. This is what makes a ghost harmless rather than a
+       thing we hope does not happen.
+   (3) the room record (VoiceRoom, device-keyed since 558) stays the only lock that can close a session for
+       another device; the lease now only arbitrates two live tabs on one device. */
+var leaseLastWrote = 0;
+function leaseMayHold() {
+  try {
+    if (!sessionUp) return false;
+    if (document.visibilityState !== 'visible') return false;
+    if (leaseMode === 'type') return false;
+    return true;
+  } catch (e) { return false; }
+}
 
 function leaseRead() {
   try {
@@ -2551,11 +2575,17 @@ function otherVoiceHolder() {
   const h = leaseRead();
   if (!h || !h.id || h.id === MY_VOICE) return '';
   if (!(Date.now() - h.at < LEASE_FRESH_MS)) return '';
+  /* BUILD 605: they must have beaten AFTER we last did, or they are not here. Without this a page that
+     wrote the lease and then went hidden stays "fresh" for twelve seconds and can close a live door.
+     The tie is broken on the id so two tabs that beat in the SAME millisecond cannot sit in a stand-off:
+     exactly one of them yields, the one with the lower id, and the race always resolves. */
+  if (!(h.at > leaseLastWrote || (h.at === leaseLastWrote && h.id < MY_VOICE))) return '';
   return h.id;
 }
 
 function takeTheVoice() {
-  try { localStorage.setItem(VOICE_KEY, JSON.stringify({ id: MY_VOICE, at: Date.now() })); } catch (e) {}
+  leaseLastWrote = Date.now();
+  try { localStorage.setItem(VOICE_KEY, JSON.stringify({ id: MY_VOICE, at: leaseLastWrote })); } catch (e) {}
 }
 
 function standDown(why) {
@@ -2576,6 +2606,9 @@ try {
   window.addEventListener('storage', (e) => {
     if (e.key !== VOICE_KEY) return;
     if (!ws && !sessionUp) return;      // an idle tab is not speaking, so it has nothing to yield
+    /* BUILD 605: the same rule as the beat. A typing door holds no voice, so another tab taking the voice
+       is not news to it, and a hidden door cannot see a tab it is not competing with. */
+    if (!leaseMayHold()) return;
     const other = otherVoiceHolder();
     if (other) standDown('another tab took the voice at ' + String(other).split('.')[1]);
   });
@@ -2775,6 +2808,8 @@ setInterval(() => {
 setInterval(() => {
   try {
     if (!ws && !sessionUp) return;
+    /* BUILD 605: a hidden or typing door is not in the competition, so it neither yields nor beats. */
+    if (!leaseMayHold()) return;
     const other = otherVoiceHolder();
     if (other) { standDown('another door holds the voice: ' + String(other).split('.')[1]); return; }
     // Beat the lease while this door is up, so a page that loads after this one can tell a door
