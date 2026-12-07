@@ -2,6 +2,16 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 562,
+   "at": "2026-12-06T16:20",
+   "file": "v562.html",
+   "title": "the list, the correlation and the unasked read",
+   "summary": "Boss: asked for the Ballito films, got three; asked about Ariana Grande who it had just named, and got a lecture on his finances. Three faults. The ask to the world ended 'no lists', so a man asking what is showing got three films in prose and asking again changed nothing. A complete list is now asked for, and the door gives the ear the count and the first three while drawing every item on his screen. The talk note never told the mouth what the session was holding, so a remark about Ariana Grande was answered from his website; the note now carries what was looked up, with a fence behind it. And the unasked money read was computed, logged and then spoken anyway, three tenths of a second before the guard said it was not claimed.",
+   "detail": [
+    "BUILD 562. THE UNASKED READ WAS RECORDED AND THEN SPOKEN ANYWAY.\n           Boss, 7 Dec 2026 10:57: \"I ask about Ariana Grande ... no idea no correlation no context ended up giving me a\n           lecture on my finances ... we are losing and need to understand why so that we can change tact.\"\n           THE TRACE, 08:54. He said \"Yes, but I want a complete list because that is not the complete list\" - a film\n           list, asked for the second time. At 08:54:02.887 a STANDING DECLARATION from an earlier turn (\"read what is\n           going on in his accounts\") was recognised, the lake resolved movement.account_activity.recent, and at\n           08:54:02.933 the note went to the mouth: \"This month so far ... Out: R27,228.28 across 47 payments\". At\n           08:54:03.244 - THREE TENTHS OF A SECOND LATER - lake.unasked fired and said the turn asks the door nothing\n           and the read is not claimed. It was right, and it was too late: the figures had already gone to the voice.\n           551 BUILT THE TEST AND ONLY USED IT TO COMPUTE A FLAG. lakeUnasked was computed, logged, and then ignored by\n           the branch that speaks, so the guard was a record of a decision nobody took. That is the same fault 436 named\n           for the world gate (\"a verdict nobody reads is not a gate\") and it has now cost him twice in one class: a\n           remark re-spoke his balance on 551, and a film list re-spoke his spending on 562.\n           SO THE TEST GATES THE SPEECH, not just the claim. An unasked read now falls through to the door, which is\n           what the log line already promised."
+   ]
+  },
+  {
    "n": 561,
    "at": "2026-12-06T16:20",
    "file": "v561.html",

@@ -980,7 +980,7 @@ function reciteActs(list) {
    green. ROLLBACK: 501. */
 
 const BUILD = '2026-12-06T16:20';
-const BUILD_NO = 561;
+const BUILD_NO = 562;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -2460,7 +2460,22 @@ async function heardFlush(why) {
         if (q) return doorNote('Say exactly this, in one line, and nothing else: "' + q + '"', true);
         return;
       }
-      if (lakeResolved) {
+      if (lakeResolved && !lakeUnasked) {
+        /* BUILD 562. THE UNASKED READ WAS RECORDED AND THEN SPOKEN ANYWAY.
+           Boss, 7 Dec 2026 10:57: "I ask about Ariana Grande ... no idea no correlation no context ended up giving me a
+           lecture on my finances ... we are losing and need to understand why so that we can change tact."
+           THE TRACE, 08:54. He said "Yes, but I want a complete list because that is not the complete list" - a film
+           list, asked for the second time. At 08:54:02.887 a STANDING DECLARATION from an earlier turn ("read what is
+           going on in his accounts") was recognised, the lake resolved movement.account_activity.recent, and at
+           08:54:02.933 the note went to the mouth: "This month so far ... Out: R27,228.28 across 47 payments". At
+           08:54:03.244 - THREE TENTHS OF A SECOND LATER - lake.unasked fired and said the turn asks the door nothing
+           and the read is not claimed. It was right, and it was too late: the figures had already gone to the voice.
+           551 BUILT THE TEST AND ONLY USED IT TO COMPUTE A FLAG. lakeUnasked was computed, logged, and then ignored by
+           the branch that speaks, so the guard was a record of a decision nobody took. That is the same fault 436 named
+           for the world gate ("a verdict nobody reads is not a gate") and it has now cost him twice in one class: a
+           remark re-spoke his balance on 551, and a film list re-spoke his spending on 562.
+           SO THE TEST GATES THE SPEECH, not just the claim. An unasked read now falls through to the door, which is
+           what the log line already promised. */
         /* BUILD 432. THE CARD IS WRITTEN FIRST, AND ITS ANSWER IS AWAITED, BEFORE THE MOUTH IS TOLD ANYTHING.
            "It is on your shelf" is then true by construction and needs no guard, and nothing about his money
            is said aloud. A write that fails is never spoken as a success. */
@@ -2965,6 +2980,35 @@ function talkTurn(heard) {
      that full stop is silence in his ear.
      So the opener is capped, with the reason stated in the same breath, because a rule a model is given without a
      reason is the rule it forgets. "One or two short sentences" was the old wording and it produced both of those. */
+/* BUILD 562. A REMARK ABOUT SOMETHING THE DOOR JUST SAID IS NOT A REMARK ABOUT HIS WEBSITE.
+   Boss, 7 Dec 2026 10:57: "I ask about Ariana Grande ... the Mind that, no idea no correlation no context ended up
+   giving me a lecture on my finances ... we are losing."
+   THE TRACE, 08:52-08:53. At 08:52:14 the door looked up Focker In-Law and said, in its own voice, "...Greg Focker
+   grows suspicious of his son's new fiancée, played by Ariana Grande." He then talked about Ariana Grande, and the
+   door answered "That is not something the door can do yet, but your site mentions creating music." and then "Your
+   site doesn't carry that information, Boss. It focuses on your ventures and music." It had said her name thirty
+   seconds earlier and had no idea what he was talking about.
+   THE CAUSE WAS THIS NOTE, and it is the same class as 498's. The note ended "If it sits outside him, say so in one
+   short line and do not answer it from memory." Ariana Grande is outside him, so the mouth did exactly as told and
+   said so - and the only record it had of her was his site, so his site is what came out. The note never told the
+   mouth what the session was holding, so the one thing it needed on this turn was the one thing it was not given.
+   SO THE NOTE NOW CARRIES IT, in the same shape the world ask already uses (560): the subject the session holds and
+   the facts read into it. A remark about something already looked up is answered from that, which is what "carry the
+   conversation context" means in his own words. */
+function talkHeldClause() {
+  try {
+    const last = knowLatest();
+    const sub = (last && last.subject) ? subjectById(last.subject) : null;
+    const held = sub ? String(subjectPhrase(sub) || '').trim() : String((last && (last.q || '')) || '').trim();
+    if (!held) return '';
+    return ' WHAT THIS SESSION HAS ALREADY LOOKED UP, and it is what he is most likely talking about: "' + held.slice(0, 260)
+      + '". If what he said is about anything in that, answer from it in your own words, in one short line, and do not'
+      + ' say you cannot. Only when the session holds nothing about what he raised may you say plainly that you have'
+      + ' not looked it up - and never answer that by describing his site, what his site mentions, or what his site'
+      + ' does or does not carry.';
+  } catch (e) { return ''; }
+}
+
   return doorNote('He said, in his own words: ' + said + '. That is a remark he made to you rather than an '
     + 'instruction to change anything of his. Reply to what he said, in your own words, and OPEN WITH ONE SHORT '
     + 'SENTENCE OF NO MORE THAN EIGHT WORDS. Only after that may you add one more short sentence if you need it. The '
@@ -2972,7 +3016,7 @@ function talkTurn(heard) {
     + 'in his ear.' + standing
     + ' Your licence is one subject and it is him, as the standing brief says: if what he raised is about him, answer'
     + ' it from what you hold, and if he asked you to find something about himself, look it up and answer from what'
-    + ' you find. If it sits outside him, say so in one short line and do not answer it from memory.'
+    + ' you find.' + talkHeldClause()
     + ' You may look, because looking changes nothing; you may not change, send, pay or record anything of his.', true);
 }
 
@@ -10010,11 +10054,68 @@ function worldSpoken(r, facts) {
   /* BUILD 542. THE UNIT IS THE DOOR'S TO DECIDE. A fact read from an engine that speaks Fahrenheit is still
      true, and it is still wrong to say to a man in Ballito. The conversion happens here, once, on the way out,
      which is the only place every world line passes. */
-  if (clean) return memberInUnits(clean);
+  if (clean) {
+    /* BUILD 562. A COMPLETE LIST IS DRAWN, NOT RECITED.
+       Boss's standing rule, and his complaint this morning: "it gives me the movies but only 3" and then, twice, "I
+       want a complete list because that is not the complete list". Both halves were broken in opposite directions -
+       the world was told "no lists" so it named three, and once it does return a list the door speaks every word of
+       it, which is the recital he forbade. So the list is neither cut at the source nor recited in the ear: the ear
+       gets the count and the first three, and every item is drawn on his screen at the instant the voice starts.
+       THE TEST IS GRAMMATICAL: a list is comma-separated ITEMS - short, and capitalised as names are - so the date
+       commas in "On December 5, 2026, the U.S. Army executed..." do not read as a list. */
+    const short = listSpoken(clean);
+    if (short) {
+      const spokenList = memberInUnits(short);
+      try {
+        logLine('mouth.fact.list', 'the answer is a list of ' + short.count + ', so the ear gets the count and the '
+          + 'first three and the whole list is drawn \u00b7 ' + short.count + ' items, ' + clean.length + ' chars',
+          { level: 'info', target: 'mouth' });
+      } catch (e) {}
+      return withScreen(spokenList, memberInUnits(clean));
+    }
+    return memberInUnits(clean);
+  }
   return memberInUnits(fit(facts));
 }
 
-/* BUILD 541. A LINE THE DOOR SPEAKS ITSELF, IN HIS CHOSEN VOICE, WITH THE MODEL SILENCED UNDER IT. */
+/* A list, read grammatically: comma-separated items that are short and capitalised as names are. Returns the short
+   spoken form and the count, or null when the answer is prose.
+   THE FIRST ITEM SITS INSIDE THE LEAD-IN. The first cut split only at commas, so the opening sentence and the first
+   item were one chunk, the item was counted as part of the lead, and the count came back one short with two names run
+   together ("Above the Below Cat in the Hat"). The lead is therefore cut at the last word that OPENS a list, and
+   everything after it is the first item. */
+const LIST_OPENS = /\b(?:includes?|comprise[sd]?|featuring|are|is)\b|:/gi;
+function listSpoken(text) {
+  try {
+    const one = String(text || '').replace(/\s+/g, ' ').trim();
+    if (one.length < 60) return null;
+    const raw = one.split(/\s*,\s*|\s*;\s*/);
+    if (raw.length < 5) return null;
+    const head = String(raw[0] || '');
+    let openAt = -1, openEnd = -1;
+    LIST_OPENS.lastIndex = 0;
+    let m;
+    while ((m = LIST_OPENS.exec(head)) !== null) { openAt = m.index; openEnd = m.index + m[0].length; }
+    if (openAt < 0) return null;
+    const lead = head.slice(0, openEnd).trim();
+    const firstItem = head.slice(openEnd).trim();
+    if (!lead || !firstItem) return null;
+    const items = [firstItem].concat(raw.slice(1).map(function (x) {
+      return String(x).replace(/^and\s+/i, '').replace(/[.!?]+$/, '').trim();
+    })).filter(Boolean);
+    if (items.length < 5) return null;
+    const listy = items.filter(function (x) {
+      return x.length >= 2 && x.length <= 42 && /^[A-Z0-9"'\u201c]/.test(x);
+    });
+    if (listy.length < 4 || listy.length < Math.ceil(items.length * 0.6)) return null;
+    const n = items.length;
+    return {
+      line: lead + ' ' + items.slice(0, 3).join(', ') + ', and ' + (n - 3) + ' more. All ' + n + ' are on your screen.',
+      count: n,
+    };
+  } catch (e) { return null; }
+}
+
 function doorWorldSay(line) {
   try {
     const t = String(line || '').trim();
@@ -14733,6 +14834,17 @@ function doorClaimIn(sentence) {
 /* A SENTENCE THAT MANAGES THE CONVERSATION RATHER THAN ANSWERING HIM. Functional, not topical: it offers the next
    subject, invites him to speak, or narrates the door. Kept beside the fence that reads it so there is one home. */
 const PLAIN_TALK_OFFER = /^\s*(?:(?:i'?m|i am|we'?re|we are)\s+)?(?:here to help|happy to help|glad to help|at your service|listening(?: now)?|here now)\b|^\s*(?:we|i)\s+(?:can|could|may)\s+(?:talk about|look at|discuss|go over|explore|move on to|help with|look into)\b|^\s*(?:please\s+)?(?:tell|let)\s+me\s+know\b|^\s*(?:please\s+)?tell me what\b|^\s*(?:so\s+)?(?:what|anything)\s+(?:would you like|else)\b|^\s*feel free\b|^\s*(?:just\s+)?(?:say|ask)\s+(?:the word|away|whenever)\b/i;
+/* The sentence family that answers a question about the world by describing his own record. Not a topic list: every
+   branch is a first or second person talking ABOUT the site as a container, which is the shape 503 named. */
+const SITE_RECITAL = /\b(?:your|his)\s+(?:own\s+)?(?:site|website|record|profile)\b[^.!?]{0,80}\b(?:doesn'?t|does not|carry|carries|mention|mentions|focus|focuses|say|says|holds|covers|includes)\b|\b(?:it|that)\s+(?:focuses on|mentions|carries|doesn'?t carry|does not carry)\s+your\b/i;
+function siteRecital(sentence) {
+  try {
+    const one = String(sentence || '').replace(/\s+/g, ' ').trim();
+    if (!one) return false;
+    return SITE_RECITAL.test(one);
+  } catch (e) { return false; }
+}
+
 function plainTalkOffer(sentence) {
   try {
     const one = String(sentence || '').replace(/\s+/g, ' ').trim();
@@ -14805,6 +14917,17 @@ function mouthTextFlush(all) {
      question of a statement: is this sentence answering him, or is it managing the conversation? Scoped exactly as
      528 is - plain manner on a conversation turn only - so a making turn, a journey turn and every dictated line are
      untouched, because the song flow asks him for subject, feel and words by design. */
+  /* BUILD 562. THE SITE IS NOT AN ANSWER ABOUT THE WORLD, AND THIS IS THE BACKSTOP.
+     The note now carries what the session holds, which is the real fix. This is the fence behind it, on the same
+     scoping as 528 and 548: plain manner, a conversation turn, and only the sentence family that recites his site
+     instead of answering him. It never touches a dictated line, a journey or a making turn. */
+  if (mannerNow() === 'plain' && turnRoute === 'talk' && siteRecital(out)) {
+    try {
+      logLine('mouth.site.stripped', 'the turn was not about him, so a sentence about his site is not spoken: '
+        + out.slice(0, 140), { level: 'notice', target: 'mouth' });
+    } catch (e) {}
+    return;
+  }
   if (mannerNow() === 'plain' && turnRoute === 'talk' && plainTalkOffer(out)) {
     try {
       logLine('mouth.offer.stripped', 'the manner is plain on a conversation turn, so an offer is not spoken: '
