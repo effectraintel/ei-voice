@@ -596,7 +596,7 @@
    threw before it was sent and this page has never once reached the trace. Boss, 7 Dec 2026
    16:09: "load but the button does nothing" - the button was never wired because nothing after
    line 1,537 ever ran. */
-if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '580'; }
+if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '581'; }
 if (typeof BUILD === 'undefined') { var BUILD = new Date().toString(); }
 
 /* THE NAMES THAT WENT WITH THE DELETED BLOCKS. Twenty of them were still referenced by code that
@@ -6902,29 +6902,37 @@ async function leaseOpenSocket(signedUrl, mode) {
            drew every delivery it was handed, which is a duplicate response on his screen with no
            fault in the session at all. Boss, 7 Dec 2026 15:51: "there is a duplicate response". */
         const eid = m && m.event_id;
-        if (eid) {
-          /* THE KEY CARRIES THE CONVERSATION. Their event_id restarts at 1 in every conversation,
-             so keying on it alone made the second session in a tab return early on every turn:
-             nothing drawn and nothing recorded, with no error anywhere. */
-          const seenKey = (leaseSessionId || 'c') + '|' + eid;
-          if (leaseSeen[seenKey]) {
-            try { logLine('lease.turn.repeat', 'already drawn \u00b7 ' + eid, { level: 'info' }); } catch (e) {}
-            return;
-          }
-          leaseSeen[seenKey] = 1;
-        }
         /* WHO SAID IT IS NOT ONE FIELD, AND THE FIELD WE READ WAS WRONG.
            Boss, 7 Dec 2026 16:24: "The voice now echo everything I say." The trace of his own
            session shows the door's words arriving as HIS: 'user \u00b7 I'm also here.',
            'user \u00b7 I'm also ready.', 'user \u00b7 I'm also listening.', and NOT ONE agent
            turn after the greeting. Their client carries the speaker in `source`; we read `role`,
-           which is not the speaker. So every answer the door gave was drawn as his own line and
-           handed back as his own turn, the model answered the answer, and he heard the
-           conversation talking to itself. The reader now takes the first field that names a
-           speaker and treats ai, agent, assistant, engine and door as the door. */
+           which is not the speaker. The reader now takes the first field that names a speaker and
+           treats ai, agent, assistant, engine and bot as the door.
+           THIS MUST BE READ BEFORE THE DUPLICATE CHECK, because the check now needs it: see below. */
         const srcRaw = String((m && (m.source || m.type || m.role)) || '').toLowerCase();
         const isDoor = /(^|[^a-z])(ai|agent|assistant|engine|bot|door)([^a-z]|$)/.test(srcRaw);
         const who = isDoor ? 'agent' : 'user';
+        if (eid) {
+          /* THE KEY MUST CARRY WHO SPOKE, OR IT THROWS AWAY HALF THE CONVERSATION.
+             Boss's own session conv_7801m98g7zyyfenbh7jwgvghv16g, 7 Dec 2026 16:59-17:03: 21 turns
+             in VoiceTurn and only the greeting was the door's. The trace names the cause in one
+             line - his question at 15:10:39.531 carried event 25, the door began speaking at
+             .696, and at .726 'lease.turn.repeat already drawn \u00b7 25' discarded the reply.
+             THEIR AGENT RESPONSE CARRIES THE SAME event_id AS THE TURN IT ANSWERS, so a key of
+             session|event_id made every answer look like a replay of the question. Nothing failed
+             and nothing was logged as an error: the door answered him perfectly all session while
+             our record held only his half of it, and the carry on the next open would have been a
+             list of his questions with no answers.
+             The key carries the conversation AND the speaker. A true replay repeats both, so a
+             reconnect is still drawn once; a correction replays the same role and id too. */
+          const seenKey = (leaseSessionId || 'c') + '|' + who + '|' + eid;
+          if (leaseSeen[seenKey]) {
+            try { logLine('lease.turn.repeat', 'already drawn \u00b7 ' + who + ' \u00b7 ' + eid, { level: 'info' }); } catch (e) {}
+            return;
+          }
+          leaseSeen[seenKey] = 1;
+        }
         if (who === 'agent') leaseParts = '';
         leaseNote(who, m && m.message);
         leaseHold(who === 'agent' ? 'door' : 'member', m && m.message, m && m.event_id);
