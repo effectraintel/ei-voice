@@ -1805,6 +1805,11 @@
    "build": "604",
    "at": "2026-12-07T21:21:54Z",
    "note": "the SPEAK/TYPE state was declared inside the DOMContentLoaded callback, so doorUnpark could not read it and the return threw; hoisted to file scope, proved in a real browser"
+  },
+  {
+   "build": "605",
+   "at": "2026-12-07T21:51:18Z",
+   "note": "the 11 November voice lease closed a live door: a hidden or typing page kept beating it and a ghost could push the visible door out. Now only a visible speaking door holds it, and a stand-down needs a beat after our own"
   }
  ]
 }
