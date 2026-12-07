@@ -2,6 +2,16 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 559,
+   "at": "2026-12-06T16:20",
+   "file": "v559.html",
+   "title": "an absence is not a fact, and the ground is asked twice",
+   "summary": "Boss started with his weather question and the door refused, saying it was not available. The route read answer_world correctly and the door ran the lookup itself, and Google answered that the weather cannot be found because data is currently unavailable. The door spoke that as the weather. 552 caught only a first person reporting on its own search; this had no first person, being passive with the weather as its subject. The absence is now read as the absence, whoever is speaking, and the absence must be the main claim so a real answer that mentions a gap in passing still stands. The ground is also asked once more before its negative is believed, because the same sentence answered fine three minutes later. And the lookup is now asked the subject the route extracted rather than his whole rambling breath.",
+   "detail": [
+    "BUILD 559. The act that reads answer_world already carries the subject the route extracted, so that is\n         what the ground is asked. Anything shorter than a few words is not a subject, so his own words stand."
+   ]
+  },
+  {
    "n": 558,
    "at": "2026-12-06T16:20",
    "file": "v558.html",

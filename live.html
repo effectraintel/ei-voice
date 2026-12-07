@@ -980,7 +980,7 @@ function reciteActs(list) {
    green. ROLLBACK: 501. */
 
 const BUILD = '2026-12-06T16:20';
-const BUILD_NO = 558;
+const BUILD_NO = 559;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -2347,6 +2347,13 @@ async function heardFlush(why) {
           + ' \u00b7 ' + String((a && a.intent) || '\u2014') + ' \u00b7 ' + String((a && a.note) || ''),
           { level: 'info', target: 'act' });
       });
+      /* BUILD 559. The act that reads answer_world already carries the subject the route extracted, so that is
+         what the ground is asked. Anything shorter than a few words is not a subject, so his own words stand. */
+      try {
+        const w = actList.find((a) => String((a && a.intent) || '') === 'answer_world');
+        const sub = String((w && w.note) || '').trim();
+        worldSubject = (sub.split(/\s+/).filter(Boolean).length >= 2) ? sub : '';
+      } catch (e) { worldSubject = ''; }
       /* BUILD 445. ONE ACT IS READ BACK TOO, WHEN THE ACT IS ONE THE DOOR CANNOT DO.
          Boss, 14:55: "Always read back before executing a command for now." A breath of two was already recited,
          and the case that escaped was the single act - "Can you sing people to the Moon?" - where a mishearing has
@@ -2597,7 +2604,7 @@ async function heardFlush(why) {
       + 'the mouth a tool it can decline \u00b7 ' + String(acted).slice(0, 90), { level: 'info', target: 'world' });
     const saidBefore = worldSaidAt;
     try {
-      handleWorldCall({ door: true, args: { ask: acted } }).then(function () {
+      handleWorldCall({ door: true, args: { ask: (worldSubject || acted) } }).then(function () {
         if (worldSaidAt !== saidBefore) return;
         try {
           worldSaidAt = Date.now();
@@ -3229,6 +3236,10 @@ let lastGroundRead = null;
    refuses and does not search. The day the world is registered the same flag comes alive with no second build. */
 let lastRoute = '';
 let worldReachAllowed = false;
+/* BUILD 559. The route's own reading of what to look up, kept so the lookup is asked the subject rather than his
+   whole rambling breath. "Hello, man. Yeah. Uh, can you tell me the current weather in Ballito first, and then we
+   move on to next things?" is a sentence to a person; "the weather in Ballito" is a question to a ground. */
+let worldSubject = '';
 
 const ACT_HANDLERS = {
   world: handleWorldCall,
@@ -9834,6 +9845,9 @@ function worldRecheck(said) {
    unable to" - the sentence is about the search and not about the world, so it may not stand as a knowing and may
    never be spoken as an answer. A miss is a miss: the door says its own line and the trace records why. */
 const WORLD_SELF_REPORT = /\b(?:i|we)\b[^.!?]{0,70}?\b(?:cannot|can\s?t|could(?:\s?not|n\s?t)|did(?:\s?not|n\s?t)|do(?:\s?not|n\s?t)|am unable|are unable|was unable|were unable|not able)\b/;
+/* The grammar of absence: the answer says the thing could not be found, retrieved or reached, in any voice. */
+const WORLD_ABSENT = /(?:can ?not|could ?not|cannot|can t|couldn t|unable to|not able to|failed to)\s+(?:be\s+)?(?:found|retriev\w*|determin\w*|obtain\w*|locat\w*|provide[ds]?|access\w*|confirm\w*|establish\w*)|(?:is|are|was|were|remains?|seems?)\s+(?:currently\s+|still\s+|temporarily\s+)?(?:unavailable|not available|not accessible|not retrievable|inaccessible)|\bnot\s+(?:been\s+)?(?:made\s+)?available\b|\bno\s+(?:current\s+|recent\s+|available\s+|real[ -]?time\s+|reliable\s+)?(?:information|data|results?|details?|figures?)\b/;
+
 function worldSaysNothing(text) {
   const raw = String(text || '').trim();
   if (!raw) return true;
@@ -9843,7 +9857,39 @@ function worldSaysNothing(text) {
   if (WORLD_SELF_REPORT.test(t)) return true;
   /* A bare statement that there is no such information is the same report with no first person in it. */
   if (/^\s*(?:there is |there are )?no (?:current |recent |available )?(?:information|data|results?|details?)\b/.test(t)) return true;
+  /* BUILD 559. AN ABSENCE IS NOT A FACT, WHOEVER THE GRAMMATICAL SUBJECT IS.
+     Boss, 7 Dec 2026 09:09: "i'm starting as always with my weather question... and it refuses as it says that is
+     not available." THE TRACE, 07:07:12: the route read act . answer_world correctly and the door ran the lookup
+     itself, and Google answered "The current weather in Ballito cannot be found because real-time meteorological
+     data for today is currently unavailable." The door held it as a knowing and SPOKE IT AS THE WEATHER.
+     552 CAUGHT ONLY ONE SHAPE OF THIS: a first person reporting on its own search ("I cannot find..."). This
+     sentence has no first person at all - the passive voice with the weather as its grammatical subject - so it
+     passed, and a refusal was dressed as an answer, which is the one outcome his rules forbid outright.
+     THE READING: a fact about the world ASSERTS something about its subject. This asserts nothing about Ballito;
+     it reports the ABSENCE of an answer. So the test is not who is speaking but whether anything was said, and a
+     negation of finding, retrieving or availability is the grammar of absence - a closed class in the same sense
+     as 552's first person, because it names no topic, so no new subject noun can ever enter it and it cannot go
+     stale. What must NOT be caught: "The weather in Ballito is 26 degrees Celsius" asserts something, and still
+     passes. */
+  const absent = WORLD_ABSENT.exec(t);
+  if (absent) {
+    /* A CONCESSIVE ASIDE IS NOT THE CLAIM. "The weather in Ballito is 24 degrees Celsius, though the forecast for
+       tomorrow is unavailable" ANSWERS the question and mentions a gap in passing, so it is an answer. The absence
+       counts only when nothing contrastive comes before it, which makes the main clause the one that decides. His
+       own refusal still reads as an absence, because there the absence IS the main clause and "because" follows it. */
+    const before = t.slice(0, absent.index);
+    if (!/\b(?:though|although|while|whereas|however|but|yet)\b/.test(before)) return true;
+  }
   return false;
+}
+
+/* Every fact has to be an absence for the answer to be an absence: one real sentence in a list is still an answer. */
+function worldHasNoAnswer(facts) {
+  try {
+    const list = (facts || []).map(function (f) { return String(f || '').trim(); }).filter(Boolean);
+    if (!list.length) return true;
+    return list.every(worldSaysNothing);
+  } catch (e) { return false; }
 }
 
 let worldChunks = [];
@@ -10132,6 +10178,31 @@ async function handleWorldCall(call) {
     } finally {
       worldInFlight = false;
     }
+    /* BUILD 559. THE GROUND'S OWN NEGATIVE IS OFTEN TRANSIENT, SO IT IS ASKED ONCE MORE BEFORE IT IS BELIEVED.
+       His 09:07 weather turn came back "cannot be found ... data for today is currently unavailable", and three
+       minutes later the SAME sentence, sent to the same endpoint, answered "23 degrees Celsius with light rain
+       showers". So the ground had the answer and failed to give it. A single flaky read must not become his answer,
+       because the weather is his baseline test of whether the door works at all - and a miss line where an answer
+       belongs is the outcome he reads as broken. One retry, only when the first answer was an absence and never
+       when the lookup errored, so a genuinely unknown thing still costs one call and still gets the honest line. */
+    if (r && r.ok && !r.map_url && worldHasNoAnswer(r.facts)) {
+      try {
+        const again = await fetch(FNBASE + 'eiWorldLookup', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ q: worldAskedFrom(ask), kind }),
+        }).then((x) => x.json());
+        if (again && again.ok && !worldHasNoAnswer(again.facts)) {
+          logLine('world.retried', 'the ground said it had nothing and answered on the second ask, so the retry '
+            + 'is the answer \u00b7 ' + String((again.facts || []).join(' ')).slice(0, 120),
+            { level: 'notice', target: 'world' });
+          r = again;
+        } else {
+          logLine('world.retried.empty', 'the ground said it had nothing twice, so the miss stands \u00b7 '
+            + String(ask).slice(0, 80), { level: 'warn', target: 'world' });
+        }
+      } catch (e) { /* a retry that cannot run leaves the first answer standing, which is already handled */ }
+    }
     worldLookedAt = Date.now();
     if (r && r.ok && r.kind === 'map' && r.map_url) {
       /* Build 231 - A MAP IS NOT A FACT. 14 Nov 2026: "map of Japan" came back as a news item about a map
@@ -10186,7 +10257,7 @@ async function handleWorldCall(call) {
                   answered "I cannot find the current weather information for Ballito for this week" and the door held
                   it as a knowing and spoke it as the weather. Routing it here reuses the miss path that already
                   exists, so the door says its own honest line and nothing false is ever spoken as an answer. */
-               || worldSaysNothing((r.facts || []).join(' '))) {
+               || worldHasNoAnswer(r.facts)) {
       result = 'the world lookup returned nothing for "' + ask + '"'
         + (r && r.error ? ' (' + r.error + ')' : '')
         + '. Say plainly that you have not looked and could not see it. Never invent the fact and never name a source.';
