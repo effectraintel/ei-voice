@@ -2,6 +2,16 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 561,
+   "at": "2026-12-06T16:20",
+   "file": "v561.html",
+   "title": "the door threw away a hearing the relay had perfect",
+   "summary": "Boss asked for the Ballito films, got the list, asked about Paper Tiger and heard silence. The trace: his audio reached the ear, the ear returned nothing, the door decided it was still answering and discarded the turn, and 289 milliseconds later the relay delivered his question word for word with nowhere to go. That branch exists because while the door speaks the microphone hears the door, so an empty hearing may be its own echo. The echo is testable, so the same grace the ordinary empty hearing gets is now given here: the relay reading is compared against the door's own last line and only his words carry the turn. The held hearing also now names which flag held it.",
+   "detail": [
+    "BUILD 561. A HELD HEARING MUST NAME WHAT HELD IT. At 08:47:49 the door believed it was still answering twenty-six\n   seconds after the film list had been spoken, and nothing in the trace said WHICH flag was still standing. Every\n   candidate in mouthBusy expires on a short clock (owed 4s, pending 2.5s, note 2.5s, turn 8s), so the honest answer is\n   that one of them is not expiring - and the next occurrence names it instead of being guessed at afterwards."
+   ]
+  },
+  {
    "n": 560,
    "at": "2026-12-06T16:20",
    "file": "v560.html",

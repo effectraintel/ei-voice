@@ -980,7 +980,7 @@ function reciteActs(list) {
    green. ROLLBACK: 501. */
 
 const BUILD = '2026-12-06T16:20';
-const BUILD_NO = 560;
+const BUILD_NO = 561;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -1508,6 +1508,24 @@ function expireStuckFlags() {
       turnInFlight = false; awaitingFirstAudio = false;
     }
   } catch (e) {}
+}
+
+/* BUILD 561. A HELD HEARING MUST NAME WHAT HELD IT. At 08:47:49 the door believed it was still answering twenty-six
+   seconds after the film list had been spoken, and nothing in the trace said WHICH flag was still standing. Every
+   candidate in mouthBusy expires on a short clock (owed 4s, pending 2.5s, note 2.5s, turn 8s), so the honest answer is
+   that one of them is not expiring - and the next occurrence names it instead of being guessed at afterwards. */
+function mouthBusyWhy() {
+  const why = [];
+  try {
+    if (playing()) why.push('playing');
+    if (speaking && speakingAt && (Date.now() - speakingAt) < 1500) why.push('speaking');
+    if (turnInFlight) why.push('turnInFlight');
+    if (awaitingFirstAudio) why.push('awaitingFirstAudio');
+    if (noteQueue && noteQueue.length) why.push('noteQueue(' + noteQueue.length + ' held ' + (noteQueuedAt ? Math.round((Date.now() - noteQueuedAt) / 1000) + 's' : '?') + ')');
+    if (owedLine) why.push('owedLine(' + Math.round((Date.now() - owedAt) / 1000) + 's)');
+    if (pendingMouth && pendingMouth.length) why.push('pendingMouth(' + pendingMouth.length + ')');
+  } catch (e) { why.push('unreadable'); }
+  return why.length ? why.join(' + ') : 'nothing';
 }
 
 /* What the door knows about itself right now, read once, so the verdict never guesses. */
@@ -21127,8 +21145,42 @@ function earFinish(why) {
   try { earHearingsClear(); } catch (e) {}
   if (verdict === 'empty.held') {
     /* He was not silent; the door was busy. Saying anything here is talking over its own answer. */
-    logLine('ear.empty.held', 'nothing was heard while the door was still answering, so it says nothing',
-      { level: 'info', target: 'hear' });
+    logLine('ear.empty.held', 'nothing was heard while the door was still answering, so it says nothing \u00b7 what '
+      + 'held the ear: ' + mouthBusyWhy(), { level: 'info', target: 'hear' });
+    /* BUILD 561. THE DOOR BELIEVED IT WAS STILL SPEAKING, AND THREW AWAY A PERFECT HEARING.
+       Boss, 7 Dec 2026 10:48: "Got the list back from the movies, ask more about Paper tiger and then silence."
+       THE TRACE, 08:47. The film list was spoken at 08:47:23.853. At 08:47:48.821 he asked "Can you tell me more about
+       Paper Tiger?" and 86 frames of his audio (7.3s) reached the ear. The ear returned no transcript, the door
+       decided it was still answering, and at 08:47:49.334 it discarded the turn - ear.empty.held. THEN, 289ms later
+       at 08:47:49.623, the relay delivered "Can you tell me more about Paper Tiger?" word for word. The door had his
+       question in its hand a quarter of a second after deciding he had said nothing, and there was nobody left to
+       hand it to. He heard silence, and the silence was the door's own bookkeeping.
+       WHY THIS BRANCH EXISTS AND WHY IT IS NOT SIMPLY REMOVED: while the door speaks, the microphone hears the door,
+       so an empty hearing during its own answer may be its own echo and must not become his turn. That reason is
+       sound and it stays. But an ECHO IS TESTABLE - the door knows the line it just said - and looksLikeOurOwnWords
+       already asks exactly that question. So the same 700ms grace 504 gave the ordinary empty hearing is given here,
+       the relay's reading is compared against the door's own last line, and only HIS words carry the turn. An echo
+       still dies exactly where it died before. Boss's standing instruction is that ElevenLabs Scribe is master on
+       voice and ear, and this is that instruction applied to the one branch that was still overruling it. */
+    const heldAt = Date.now();
+    setTimeout(() => {
+      try {
+        if (!relayWords || relayWordsAt <= heldAt) return;
+        const t = String(relayWords || '').trim();
+        if (!t) return;
+        if (looksLikeOurOwnWords(t)) {
+          logLine('ear.held.echo', 'the relay heard the door\u2019s own line while it was still answering, so it is '
+            + 'not his turn \u00b7 ' + t.slice(0, 90), { level: 'info', target: 'hear' });
+          return;
+        }
+        relayWords = ''; relayWordsAt = 0;
+        logLine('ear.held.relay', 'the door thought it was still answering and the relay had his words anyway, so the '
+          + 'relay carries the turn \u00b7 ' + t.slice(0, 120), { level: 'notice', target: 'hear', reader: 'relay' });
+        return heardSettle(t, 'the relay carried a turn the door had thrown away as its own');
+      } catch (e) {
+        logLine('ear.held.relay.fail', String((e && e.message) || e).slice(0, 120), { level: 'warn', target: 'hear' });
+      }
+    }, 700);
     return;
   }
   if (verdict === 'extend') {
