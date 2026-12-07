@@ -2,6 +2,21 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 593,
+   "at": "2026-12-07T20:05",
+   "file": "v593.html",
+   "title": "the rules the cut dropped come back",
+   "summary": "the hint was rendering at the browser default 16px on wide screens; the chip lost its gold and the typing states lost their rules",
+   "detail": [
+    "BUILD 593. THE RULES THE CUT DROPPED COME BACK - THE PAGE LOOKED UNFINISHED BECAUSE IT WAS.",
+    "Boss, 7 Dec 2026 19:41: \"all good, will redesign it again, but I just want to have it look half decent for now.\" So: no redesign, only what measurement proved.",
+    "THE HINT WAS THE LOUDEST THING ON THE PAGE. At 500px and at laptop width it computed to 16px in the default system font and in the brightest ink, under labels set at 10 to 11.5px. The old door sets it at 11.5px in #6f675b; the thin page kept only the narrow-screen override inside a media query and lost the base rule, so on any wide screen - including the laptop in his screenshot - the hint was unstyled. Now 11.5px in #6f675b at both widths, measured.",
+    "THE SAME CLASS OF LOSS, FOUND BY DIFFING THE TWO STYLESHEETS: 41 selectors in the old door are absent from the new page, 9 of them still used by its own markup. Restored: #voicechip span keeps its gold, and the keyboard and typing states clear the shelf, the controls and the hint away again while he types.",
+    "THE MARKS TAKE LESS ROOM: the footmark box measured 67px because three uppercase lines at .28em tracking each wrapped. Tracking pulled to .18em, leading set, words untouched (the footer rule fixes the words, not the tracking).",
+    "Verified by measuring the rendered page at 500px and 1200px, not by reading CSS."
+   ]
+  },
+  {
    "n": 592,
    "at": "2026-12-07T19:52",
    "file": "v592.html",

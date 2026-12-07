@@ -139,7 +139,7 @@
      Chris - so it tells the truth and the rhythm of the row is the old door's again. */
   /* THE OLD DOOR'S SPEAK | TYPE ROW, CARRIED OVER (build 589). It has been on the pre-lease door since build 183;
      the thin page kept the stylesheet for it and lost the markup, so the leased door had no way to type at all. */
-  #modes { display:flex; gap:6px; justify-content:center; margin:10px 0 0; }
+  #modes { display:flex; gap:6px; justify-content:center; margin:8px 0 0; }
   #modes button { font:inherit; font-size:11px; letter-spacing:.10em; text-transform:uppercase;
     color:#6f675b; background:transparent; border:1px solid #3a332a; border-radius:999px;
     padding:5px 13px; cursor:pointer; }
@@ -330,7 +330,26 @@
   body.tight .sub { display:none; }
   body.tight header { padding:calc(env(safe-area-inset-top) + 4px) 18px 0; }
   body.tight .wordmark { font-size:10px; letter-spacing:.24em; }
-  .footmark { margin-top:10px; font-size:9.5px; letter-spacing:.28em; color:#4f4a41; text-transform:uppercase; }
+  /* BUILD 593. THE MARKS TAKE LESS ROOM. Measured at 500px: the footmark box was 67px tall because three
+     uppercase lines at .28em letter-spacing each wrapped, so the estate's own footer occupied more height than
+     the chips, the modes and the hint together. The words are unchanged, which the footer rule requires - only
+     the tracking and the leading are pulled in, so it reads as one quiet block instead of four loud lines. */
+  .footmark { margin-top:8px; font-size:9px; letter-spacing:.18em; line-height:1.45; color:#4f4a41; text-transform:uppercase; }
+  /* BUILD 593. THE BASE RULES THE CUT DROPPED, WHICH IS WHY THE PAGE LOOKED UNFINISHED.
+     Measured, not guessed: at 500px and at laptop width the hint rendered at the browser's default 16px in the
+     default system font and in the brightest ink on the page - the largest and loudest text in the footer, under
+     labels set at 10 to 11.5px. The old door sets it at 11.5px in #6f675b (its line 150); the thin page kept the
+     narrow-screen override inside a media query and lost the base rule, so on any wide screen the hint was
+     unstyled. The rest are the same class of loss: the chip's inner word lost its gold, and the keyboard and
+     typing states lost the rules that clear the chrome away while he types. */
+  .hint { font-size:11.5px; color:#6f675b; letter-spacing:.04em; }
+  #voicechip span, #mannername { color:var(--gold); }
+  body.kb #shelfline,
+  body.kb #shelf,
+  body.kb #controls,
+  body.kb .hint { display:none !important; }
+  body.textmode #bars { display:none; }
+  body.textmode .voicebar { display:none; }
   .footmark span { display:block; letter-spacing:.12em; margin-top:4px; color:#3f3a33; }
 
   /* A short screen must give its height to the words. This block sat above the rules it
@@ -365,7 +384,7 @@
   }
   /* Build 183. A chat client needs a composer the voice never needed. It sits above the
      mic row and appears only in text mode, so nothing about the spoken door moves. */
-  #modes { display:flex; gap:6px; justify-content:center; margin:10px 0 0; }
+  #modes { display:flex; gap:6px; justify-content:center; margin:8px 0 0; }
   #modes button { font:inherit; font-size:11px; letter-spacing:.10em; text-transform:uppercase;
     color:#6f675b; background:transparent; border:1px solid #3a332a; border-radius:999px;
     padding:5px 13px; cursor:pointer; }
@@ -581,12 +600,12 @@
    threw before it was sent and this page has never once reached the trace. Boss, 7 Dec 2026
    16:09: "load but the button does nothing" - the button was never wired because nothing after
    line 1,537 ever ran. */
-if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '592'; }
+if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '593'; }
 /* THE FOOTER SAID "BUILD 582 · 2026 SAST" INSTEAD OF A TIME.
    The thin page never carried a build stamp, so the fallback `new Date().toString()` was used and
    the footer's slice(11,16) cut 'Mon Dec 07 2026 ...' at the year. The stamp is written like every
    earlier build's: an ISO minute, so the footer reads the hour and minute it was published. */
-if (typeof BUILD === 'undefined') { var BUILD = '2026-12-07T19:52'; }
+if (typeof BUILD === 'undefined') { var BUILD = '2026-12-07T20:05'; }
 
 /* THE NAMES THAT WENT WITH THE DELETED BLOCKS. Twenty of them were still referenced by code that
    survived the cut, and every one was a ReferenceError waiting at load: VOICES killed the page at
