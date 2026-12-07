@@ -980,7 +980,7 @@ function reciteActs(list) {
    green. ROLLBACK: 501. */
 
 const BUILD = '2026-12-06T16:20';
-const BUILD_NO = 559;
+const BUILD_NO = 560;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -2610,7 +2610,9 @@ async function heardFlush(why) {
           worldSaidAt = Date.now();
           logLine('world.door.miss', 'the door looked itself and nothing came back, so it says so rather than '
             + 'leaving the turn silent \u00b7 ' + String(acted).slice(0, 70), { level: 'warn', target: 'world' });
-          doorWorldSay('Boss, I looked and nothing came back on that.');
+          doorWorldSay(worldLastAlt
+            ? 'Boss, nothing came back on that. Did you mean ' + worldLastAlt + '?'
+            : 'Boss, I looked and nothing came back on that.');
         } catch (e) {}
       }).catch(function () {});
     } catch (e) {}
@@ -3240,6 +3242,8 @@ let worldReachAllowed = false;
    whole rambling breath. "Hello, man. Yeah. Uh, can you tell me the current weather in Ballito first, and then we
    move on to next things?" is a sentence to a person; "the weather in Ballito" is a question to a ground. */
 let worldSubject = '';
+/* BUILD 560. The alternative the ground offered when it could not find the thing, said by the door in its own words. */
+let worldLastAlt = '';
 
 const ACT_HANDLERS = {
   world: handleWorldCall,
@@ -10007,6 +10011,146 @@ function doorWorldSay(line) {
   } catch (e) {}
 }
 
+/* BUILD 560. A NAME CLOSE TO ONE IT ALREADY HOLDS IS A REFERENCE, JUST A MISSPELT ONE.
+   Boss, 7 Dec 2026 10:43: "when the mind answers, it doesn't have context at all... it should always go and look for the
+   context to contextualise what is being asked first... as the MIND had not carried the conversation context through
+   (the correct movie Hexed was in the conversation reply) it could actually correct me on my own fault... So Thinking
+   becomes more resourceful."
+   THE TRACE, his own run at 08:22. At 08:22:27 the door looked up the cinema and HELD: "Above the Below, Focker
+   In-Law, Hexed, and The Cat in the Hat." At 08:22:41 he asked "Can you tell me more about exit?" and the relay read
+   it "Hexit". From there the door asked GOOGLE about a film that does not exist - "information about Hexit", then
+   "the movie Exit" (a real but different 2014 comedy), then "Ex-Ed" - three lookups, three wrong answers, one dead
+   silence, and the whole time it was holding the list that said HEXED.
+   WHY THE REGISTER DID NOT SAVE HIM: resolveQuestion consults the session only when the breath carries a REFERRING
+   WORD (that, it, her, them). "Tell me more about Hexit" refers to nothing, so it stood on its own and the held list
+   was never read. But a name that is CLOSE to a name the session holds is a reference too - it is the same act of
+   pointing, with a misheard letter in it. That is precisely what Google did for him when he typed it into a search
+   box: "Did you mean: Hexed".
+   SO THE TEST IS A COMPARISON, NOT A VOCABULARY. The candidates are harvested from the facts the session actually
+   holds (capitalised runs inside a held attribute), so nothing has to be listed in advance and a new film, place or
+   person enters the set the moment the door reads it. A leading H is dropped before comparing, because "Hexit",
+   "Exit" and "Ex-Ed" are one sound with the aspirate lost - that is the fault this turn actually was.
+   AND IT SPEAKS FIRST. The correction needs no network, so it is said the instant the name is read, and the lookup
+   then runs on the CORRECTED name. That fills the hole he feels instead of adding to it. */
+function nameExact(v) {
+  return String(v || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+function nameKey(v) {
+  let k = nameExact(v);
+  if (k.length >= 5 && k.charAt(0) === 'h') k = k.slice(1);
+  return k;
+}
+function editDistance(a, b) {
+  const x = String(a), y = String(b);
+  if (x === y) return 0;
+  if (!x.length) return y.length;
+  if (!y.length) return x.length;
+  let prev = new Array(y.length + 1);
+  let cur = new Array(y.length + 1);
+  for (let j = 0; j <= y.length; j++) prev[j] = j;
+  for (let i = 1; i <= x.length; i++) {
+    cur[0] = i;
+    for (let j = 1; j <= y.length; j++) {
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (x.charAt(i - 1) === y.charAt(j - 1) ? 0 : 1));
+    }
+    const t = prev; prev = cur; cur = t;
+  }
+  return prev[y.length];
+}
+/* The runs of capitalised words inside a sentence: grammar, not a vocabulary of things. */
+const NAME_RUN = /\b[A-Z][A-Za-z0-9'\u2019-]*(?:\s+(?:of|the|in|and|a|an|to|for|on|at|with)\s+[A-Za-z0-9'\u2019-]+|\s+[A-Z][A-Za-z0-9'\u2019-]*)*/g;
+function namesIn(text) {
+  const out = [];
+  const runs = String(text || '').match(NAME_RUN) || [];
+  for (const r of runs) { const t = String(r).trim(); if (t.length >= 3) out.push(t); }
+  return out;
+}
+/* What the session is actually holding: every name it was given, and every capitalised run inside a held fact. */
+function heldCandidates() {
+  const out = [];
+  try {
+    const list = (typeof SUBJECTS !== 'undefined' && SUBJECTS && SUBJECTS.list) || [];
+    for (const sub of list) {
+      if (sub && sub.name) out.push(String(sub.name));
+      const attrs = (sub && sub.attributes) || [];
+      for (const a of attrs) for (const n of namesIn(String((a && a.value) || ''))) out.push(n);
+    }
+  } catch (e) { /* a register that cannot be read is not a reason to refuse the world */ }
+  const seen = {};
+  const keep = [];
+  for (const n of out) {
+    const k = nameExact(n);
+    if (!k || seen[k]) continue;
+    seen[k] = 1;
+    if (n.length >= 3) keep.push(n);
+  }
+  return keep;
+}
+/* The name he said, when it is close to a name the session holds but is not it. */
+function heldNameFix(ask) {
+  try {
+    const held = heldCandidates();
+    if (!held.length) return null;
+    const said = namesIn(ask);
+    const tail = /\b(?:about|regarding)\s+(?:the\s+)?(?:movie\s+|film\s+|song\s+|show\s+)?([A-Za-z0-9'\u2019 -]{2,40})$/i.exec(String(ask || '').trim());
+    if (tail) said.push(String(tail[1]).trim());
+    if (!said.length) return null;
+    /* The two extractors overlap on purpose (a capitalised run is also the word after "about"), so the same name is
+       kept once. An earlier cut treated the overlap as a duplicate mention and stood the correction down, which is
+       exactly the two asks that still failed. */
+    const saidSeen = {};
+    const saidOnce = [];
+    for (const a of said) {
+      const k = nameExact(a);
+      if (!k || saidSeen[k]) continue;
+      saidSeen[k] = 1;
+      saidOnce.push(a);
+    }
+    said.length = 0;
+    for (const a of saidOnce) said.push(a);
+    const heldList = held.map(function (h) { return { name: h, exact: nameExact(h), key: nameKey(h) }; })
+      .filter(function (h) { return h.key.length >= 3; });
+    let best = null;
+    for (const a of said) {
+      const ak = nameKey(a);
+      if (ak.length < 3) continue;
+      /* He named a thing the session holds, exactly. Nothing to correct. */
+      if (heldList.some(function (h) { return h.exact === nameExact(a); })) return null;
+      for (const h of heldList) {
+        if (Math.abs(h.key.length - ak.length) > 2) continue;
+        const d = editDistance(ak, h.key);
+        const span = Math.min(ak.length, h.key.length);
+        const tol = Math.max(1, Math.floor(span / 2));
+        if (d > tol) continue;
+        const score = d / span;
+        if (!best || score < best.score || (score === best.score && h.name.length > best.held.length)) {
+          best = { asked: a, held: h.name, score: score, d: d };
+        }
+      }
+    }
+    if (!best) return null;
+    const safe = best.asked.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const rewritten = String(ask).replace(new RegExp(safe, 'i'), best.held);
+    return {
+      ask: rewritten,
+      said: 'Boss, the only match I have is ' + best.held + ', not ' + best.asked + '. Did you mean ' + best.held + '?',
+      asked: best.asked,
+      held: best.held,
+      d: best.d,
+    };
+  } catch (e) { return null; }
+}
+/* THE GROUND'S OWN CORRECTION IS NOT AN ABSENCE. At 08:25:37 Google answered "Information about the movie Ex-Ed
+   could not be found, though you may be thinking of the 2014 comedy film Sex Ed" - and 559 threw the whole line away
+   because it opened with an absence. The offer of an alternative is the ground doing the very thing Boss asks for, so
+   it is lifted out and said by the door in its own words rather than being spoken as a fact or dropped. */
+const WORLD_ALT_OFFER = /\b(?:did you mean|do you mean|you (?:may|might) (?:be thinking of|mean)|perhaps you (?:meant|mean)|maybe you (?:meant|mean)|could you mean|were you (?:thinking of|looking for)|are you (?:thinking of|looking for))\b[:\s]*(.{2,60})/i;
+function worldAltOffer(text) {
+  const m = WORLD_ALT_OFFER.exec(String(text || ''));
+  if (!m) return '';
+  return String(m[1] || '').replace(/[.?!,;:]+$/, '').trim();
+}
+
 async function handleWorldCall(call) {
   /* BUILD 541. THE DOOR MAY BE THE CALLER.
      6 Dec 2026, his own run: at 22:28:11 the route read act . answer_world for "information about the latest song
@@ -10043,8 +10187,23 @@ async function handleWorldCall(call) {
      answered. */
   worldBusyUntil = Date.now() + 45000;
   const args = call.args || {};
+  worldLastAlt = '';
   const askedRaw = String(args.ask || lastHeardText || '').slice(0, 300).trim();
-  const ask = resolveQuestion(askedRaw);
+  let ask = resolveQuestion(askedRaw);
+  /* BUILD 560. THE SESSION IS CONSULTED ON A NAME BEFORE THE WORLD IS ASKED, NOT ONLY ON A PRONOUN.
+     His 08:22 run held "Above the Below, Focker In-Law, Hexed, and The Cat in the Hat" and then spent three lookups
+     and a silence on a film called Hexit. A close name is corrected from what is held, said at once (it needs no
+     network, so it costs him nothing to hear), and the lookup then runs on the corrected name. */
+  const nameFix = heldNameFix(ask);
+  if (nameFix && nameFix.ask && nameFix.ask !== ask) {
+    try {
+      logLine('subject.corrected', '"' + String(nameFix.asked).slice(0, 40) + '" is not what the session holds; the '
+        + 'closest is "' + String(nameFix.held).slice(0, 40) + '" (' + nameFix.d + ' letter(s) apart), so the world is '
+        + 'asked about the held name · ' + String(ask).slice(0, 70), { level: 'notice', target: 'know' });
+    } catch (e) {}
+    try { doorWorldSay(nameFix.said); } catch (e) {}
+    ask = nameFix.ask;
+  }
   const kind = String(args.kind || 'auto');
   let result = '';
   const t0 = Date.now();
@@ -10261,6 +10420,14 @@ async function handleWorldCall(call) {
       result = 'the world lookup returned nothing for "' + ask + '"'
         + (r && r.error ? ' (' + r.error + ')' : '')
         + '. Say plainly that you have not looked and could not see it. Never invent the fact and never name a source.';
+      /* BUILD 560. THE GROUND'S ALTERNATIVE IS KEPT EVEN WHEN ITS SENTENCE IS A REFUSAL. */
+      try {
+        worldLastAlt = worldAltOffer((r && r.facts) ? r.facts.join(' ') : '');
+        if (worldLastAlt) {
+          logLine('world.alt.offered', 'the ground could not find it but offered an alternative, so the door asks him '
+            + 'about it in its own words · ' + String(worldLastAlt).slice(0, 70), { level: 'notice', target: 'world' });
+        }
+      } catch (e) { worldLastAlt = ''; }
       logLine('world.miss', ask + ' · ' + ((r && r.trouble) ? r.trouble.join(' | ') : 'no answer'), { level: 'warn', target: 'world' });
       if (r && r.ok) {
         try {

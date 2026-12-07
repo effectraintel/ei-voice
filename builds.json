@@ -2,6 +2,16 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 560,
+   "at": "2026-12-06T16:20",
+   "file": "v560.html",
+   "title": "a name close to one it holds is a reference",
+   "summary": "Boss asked for the Ballito cinema, got the list including Hexed, then asked about Hexit, Exit and Ex-Ed. The door asked Google three times about a film that does not exist while holding the list that said Hexed. The register only listened for pronouns, so a name was never matched against what the session held. It now compares the name he said against every name the session holds and corrects it, saying so at once since it needs no network, then looks up the corrected name. The ground's own offer of an alternative is also kept now instead of being thrown away with its refusal.",
+   "detail": [
+    "BUILD 560. The alternative the ground offered when it could not find the thing, said by the door in its own words."
+   ]
+  },
+  {
    "n": 559,
    "at": "2026-12-06T16:20",
    "file": "v559.html",
