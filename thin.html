@@ -530,6 +530,36 @@
 
 <script src="https://unpkg.com/@elevenlabs/client@1.39.1/dist/lib.iife.js"></script>
 <script>
+/* EARLIEST PROBE. Boss, 7 Dec 2026 16:09: "load but the button does nothing".
+   THE BLIND SPOT: the error reporter is installed around line 3,099, so anything that throws in
+   the first three thousand lines was caught by nothing and written nowhere, and a parse-clean
+   page could die at load and look merely unresponsive. This runs before any const exists: it
+   writes the boot stage into the gate's own message line, where he can read it and I can read it
+   from a browser, and it posts the first uncaught error to the trace by literal URL. */
+(function () {
+  function say(t) { try { var m = document.getElementById('gmsg'); if (m) m.textContent = t; } catch (e) {} }
+  function send(f, t) {
+    try {
+      fetch('https://base44.app/api/apps/6a9992461f0a08877ba0f3a1/functions/eiTurnLog', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ facility: f, level: 'error', text: String(t || '').slice(0, 300), build: 'probe' }), keepalive: true
+      });
+    } catch (e) {}
+  }
+  window.__eiBoot = say;
+  window.addEventListener('error', function (ev) {
+    var m = (ev && (ev.error && ev.error.message || ev.message)) || 'error';
+    say('boot FAILED at line ' + (ev && ev.lineno) + ': ' + m);
+    send('boot.error', m + ' @' + (ev && ev.lineno) + ':' + (ev && ev.colno));
+  });
+  window.addEventListener('unhandledrejection', function (ev) {
+    var r = ev && ev.reason;
+    say('boot REJECTED: ' + ((r && (r.message || r)) || '?'));
+    send('boot.reject', (r && (r.message || r)) || 'rejected');
+  });
+  say('boot: script started');
+})();
+
 const ONE_LINE = 'Answer in ONE short sentence. One sentence is all the room carries: a second sentence is '
   + 'words he hears after he has already stopped listening. Never stack two facts into one line to fit more in. ';
 const NO_CLAIM = 'You cannot send, post or deliver anything by talking. A send exists only as the result of the '
@@ -2778,6 +2808,7 @@ function wireGate() {
   }
 }
 wireGate();
+try { window.__eiBoot && window.__eiBoot('boot: gate wired'); } catch (e) {}
 
 /* Every call through the door to a rail is written down as it is made - Edwin, 7 Nov 2026:
    "Can I see more detail like when there is actually a call going through the door to Knownforme".
