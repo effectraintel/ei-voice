@@ -123,8 +123,15 @@
     color:#6f675b; text-align:center; }
   footer { text-align:center; padding-top:8px; }
   .voicebar { display:flex; align-items:center; justify-content:center; gap:12px; margin:2px 0 10px; }
-  #mannerchip { font:inherit; font-size:11.5px; letter-spacing:.08em; color:var(--dim);
+  /* THE ROW IS TWO CHIPS AGAIN, AND THE SECOND ONE TELLS THE TRUTH.
+     The old row was voice · Kore / ears · live / manner · plain. The voice and reader chips were
+     pickers for things the lease now owns, so they are gone and are not coming back. What stands
+     beside the manner chip is not a control: it is the state of the ear, which the door really does
+     know, so the row keeps its rhythm without offering a setting that no longer exists. */
+  #earchip, #mannerchip { font:inherit; font-size:11.5px; letter-spacing:.08em; color:var(--dim);
     background:transparent; border:1px solid #3a332a; border-radius:999px; padding:5px 12px; cursor:pointer; }
+  #earchip { cursor:default; }
+  #earchip #earstate { color:#8d8474; }
   #mannername { color:var(--gold); }
 
   /* Liveness in three acts, the rule he set on 4 Nov 2026: a press has to be
@@ -146,6 +153,15 @@
   button#mic.talking { transform:translateY(-2px); }
   #mic .glyph { font-size:26px; line-height:1; opacity:.9; }
   #bars { display:flex; gap:3px; align-items:flex-end; height:16px; margin:0 auto 8px; justify-content:center; }
+  /* THE FIVE BARS HAD NO STYLING LEFT, SO THE VOICE METER WAS INVISIBLE.
+     #bars i and #bars i.hot were deleted with the blocks they belonged to, and without a width, a
+     height or a colour an <i> is an empty inline element: the meter drew nothing while the script went
+     on setting .hot on it. Restored exactly as the old door had it. */
+  #bars i { width:3px; height:4px; background:#4a4237; border-radius:2px; transition:height .08s linear, background .2s; }
+  #bars i.hot { background:var(--gold); }
+  /* AND THE COLUMN THAT HELD THEM WAS GONE. #controls was styled only in the text-mode override, so
+     the circle and its meter were no longer laid out as a centred column. */
+  #controls { display:flex; flex-direction:column; align-items:center; }
   #shelf.on { border-top:1px solid #26221d; padding-top:10px; }
   /* A permanent row must be quiet at rest: gold is what an arrival uses, not what a label
      wears all day. (Build 40) */
@@ -318,7 +334,7 @@
     #bars { height:12px; margin-bottom:4px; }
     .hint { font-size:10px; }
     .voicebar { margin:0 0 4px; }
-    #mannerchip { padding:3px 10px; font-size:10.5px; }
+    #earchip, #mannerchip { padding:3px 10px; font-size:10.5px; }
     .footmark { padding-top:4px; margin-top:4px; font-size:8.5px; letter-spacing:.2em; }
     .footmark span { margin-top:2px; }
     #shelfline { padding:4px 0 0; font-size:9.5px; }
@@ -498,6 +514,7 @@
 
 <footer>
   <div class="voicebar">
+    <span id="earchip">ears · <span id="earstate">live</span></span>
     <button id="mannerchip">manner · <span id="mannername">plain</span></button>
   </div>
   <form id="say" hidden>
@@ -596,8 +613,12 @@
    threw before it was sent and this page has never once reached the trace. Boss, 7 Dec 2026
    16:09: "load but the button does nothing" - the button was never wired because nothing after
    line 1,537 ever ran. */
-if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '582'; }
-if (typeof BUILD === 'undefined') { var BUILD = new Date().toString(); }
+if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '583'; }
+/* THE FOOTER SAID "BUILD 582 · 2026 SAST" INSTEAD OF A TIME.
+   The thin page never carried a build stamp, so the fallback `new Date().toString()` was used and
+   the footer's slice(11,16) cut 'Mon Dec 07 2026 ...' at the year. The stamp is written like every
+   earlier build's: an ISO minute, so the footer reads the hour and minute it was published. */
+if (typeof BUILD === 'undefined') { var BUILD = '2026-12-07T17:40'; }
 
 /* THE NAMES THAT WENT WITH THE DELETED BLOCKS. Twenty of them were still referenced by code that
    survived the cut, and every one was a ReferenceError waiting at load: VOICES killed the page at
@@ -6977,6 +6998,11 @@ async function leaseOpenSocket(signedUrl, mode) {
     onModeChange: function (mode) {
       try {
         const m = String((mode && mode.mode) || mode || '').toLowerCase();
+        /* THE EAR CHIP FOLLOWS THE MODE, because that is the one thing it is for. */
+        try {
+          const es = document.getElementById('earstate');
+          if (es) es.textContent = (m === 'speaking') ? 'shut' : (m === 'listening' ? 'live' : (m || 'live'));
+        } catch (e) {}
         if (m === 'speaking') { leaseEarSilence('mode speaking'); leaseParts = ''; leasePartsLogged = 0; }
         else if (m === 'listening') {
           leaseEarSettle('mode listening');
