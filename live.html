@@ -980,7 +980,7 @@ function reciteActs(list) {
    green. ROLLBACK: 501. */
 
 const BUILD = '2026-12-06T16:20';
-const BUILD_NO = 571;
+const BUILD_NO = 572;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -10341,7 +10341,18 @@ function worldRecheck(said) {
    never be spoken as an answer. A miss is a miss: the door says its own line and the trace records why. */
 const WORLD_SELF_REPORT = /\b(?:i|we)\b[^.!?]{0,70}?\b(?:cannot|can\s?t|could(?:\s?not|n\s?t)|did(?:\s?not|n\s?t)|do(?:\s?not|n\s?t)|am unable|are unable|was unable|were unable|not able)\b/;
 /* The grammar of absence: the answer says the thing could not be found, retrieved or reached, in any voice. */
-const WORLD_ABSENT = /(?:can ?not|could ?not|cannot|can t|couldn t|unable to|not able to|failed to)\s+(?:be\s+)?(?:found|retriev\w*|determin\w*|obtain\w*|locat\w*|provide[ds]?|access\w*|confirm\w*|establish\w*)|(?:is|are|was|were|remains?|seems?)\s+(?:currently\s+|still\s+|temporarily\s+)?(?:unavailable|not available|not accessible|not retrievable|inaccessible)|\bnot\s+(?:been\s+)?(?:made\s+)?available\b|\bno\s+(?:current\s+|recent\s+|available\s+|real[ -]?time\s+|reliable\s+)?(?:information|data|results?|details?|figures?)\b/;
+/* BUILD 572. AN ADVERB BETWEEN THE NEGATION AND ITS VERB DOES NOT MAKE A REFUSAL AN ANSWER.
+   Found live at 12:44, testing the ground on his own films question, minutes after 571 shipped. Two refusals came
+   back from the same ask: "The movies showing in Ballito today could not be found because real-time cinema
+   schedules for 7 December 2026 are currently unavailable." - caught, and correctly. And "The movies showing in
+   Ballito, KwaZulu-Natal, South Africa on 7 December 2026 CANNOT DEFINITIVELY BE FOUND." - NOT caught, so the door
+   would have spoken it as the answer to "tell me the movies showing in Ballito at the moment".
+   WHY: the pattern required the verb immediately after the negation, so one adverb ("definitively") in the normal
+   place for an adverb defeated it. This is the same class as 552 and 559 - a refusal dressed as an answer - and the
+   gap is grammatical, not topical: an -ly adverb between an auxiliary and its verb is ordinary English, so the
+   pattern now allows exactly one. Nothing about topics or engines is hardcoded, so it cannot go stale.
+   PROVED on both live refusals and on the real answers, which must still stand. */
+const WORLD_ABSENT = /(?:can ?not|could ?not|cannot|can t|couldn t|unable to|not able to|failed to)\s+(?:be\s+)?(?:\w+ly\s+)?(?:found|retriev\w*|determin\w*|obtain\w*|locat\w*|provide[ds]?|access\w*|confirm\w*|establish\w*)|(?:is|are|was|were|remains?|seems?)\s+(?:currently\s+|still\s+|temporarily\s+)?(?:unavailable|not available|not accessible|not retrievable|inaccessible)|\bnot\s+(?:been\s+)?(?:made\s+)?available\b|\bno\s+(?:current\s+|recent\s+|available\s+|real[ -]?time\s+|reliable\s+)?(?:information|data|results?|details?|figures?)\b/;
 
 function worldSaysNothing(text) {
   const raw = String(text || '').trim();
