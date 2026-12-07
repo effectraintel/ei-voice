@@ -980,7 +980,7 @@ function reciteActs(list) {
    green. ROLLBACK: 501. */
 
 const BUILD = '2026-12-06T16:20';
-const BUILD_NO = 563;
+const BUILD_NO = 564;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -7935,6 +7935,9 @@ function knowReset(why) {
     KNOW.session = sessionEpoch;
     /* BUILD 540. The subjects are the same knowing, so they are emptied by the same new session. */
     try { SUBJECTS.list.length = 0; } catch (e) {}
+    /* BUILD 564. So is the reading's reasoning chain: a signature belongs to the chain that produced it, and carrying
+       one across a new session would be handing a stranger's premise to a fresh mind. */
+    try { READ_SIGNATURE = ''; } catch (e) {}
     logLine('know.reset', 'a new thinking session, so the knowledge starts empty \u00b7 ' + String(why || ''),
       { level: 'info', target: 'know' });
   } catch (e) {}
@@ -8049,6 +8052,11 @@ function heldForReader() {
   } catch (e) { return []; }
 }
 
+/* BUILD 564. THE SESSION CARRIES ITS REASONING CHAIN, which is Boss's point 3: "preserve and pass thought_signature
+   tokens back into subsequent API calls so the model maintains its internal reasoning chain without re-evaluating
+   from scratch." The signature belongs to the reading that produced it, so it is replaced each turn and emptied by a
+   new session, exactly like the subject register. */
+let READ_SIGNATURE = '';
 async function readTurn(said) {
   const t0 = Date.now();
   const today = (function () {
@@ -8060,17 +8068,42 @@ async function readTurn(said) {
     const place = memberPlaceName(memberAttr('country'));
     if (place) where = place;
   } catch (e) {}
+  /* BUILD 564. LATENCY MASKING, Boss's point 4: "when your router delegates a task to a heavy thinking model, have
+     your voice layer immediately trigger a brief acknowledgment while the deep-thinking call processes." A fast read
+     comes back in under a second and nothing is said. Only a turn that has already outlived a fast read gets one
+     short honest line, so it is never filler and never fires on the common turn. Measured need: the two hardest
+     turns of the test took 6.1s and 7.1s, which is a silence he would read as a freeze. */
+  let masked = false;
+  const maskAt = setTimeout(function () {
+    if (masked) return;
+    masked = true;
+    try {
+      if (typeof playing === 'function' && playing()) return;
+      logLine('read.masked', 'the reading is taking longer than a fast read, so the door says one short line rather '
+        + 'than leave him in silence', { level: 'info', target: 'route' });
+      doorNote('Let me think about that.', true);
+    } catch (e) {}
+  }, 1600);
   const r = await fetchT(FNBASE + 'eiRead', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ said: String(said || ''), held: heldForReader(), today: today, where: where }),
+    body: JSON.stringify({ said: String(said || ''), held: heldForReader(), today: today, where: where,
+      signature: String(READ_SIGNATURE || '') }),
   }, 12000);
   const d = await r.json();
+  try { clearTimeout(maskAt); } catch (e) {}
   if (!d || !d.ok) {
     logLine('read.fail', 'the reading came back with nothing, so the door answers as it did before \u00b7 '
       + String((d && d.why) || 'no answer').slice(0, 120), { level: 'warn', target: 'route' });
     return null;
   }
+  if (d.signature) READ_SIGNATURE = String(d.signature);
+  /* BUILD 564. THE TIER IS ON THE RECORD. A router that does not say which mind answered cannot be audited, and the
+     whole point of routing is that the answer came from the model the turn deserved. */
+  logLine('read.tier', 'the reading came from ' + String(d.model || '?') + ' at thinking ' + String(d.thinking || '?')
+    + ' \u00b7 ' + String(d.ms || '?') + 'ms \u00b7 ' + (d.escalated ? 'ESCALATED: ' + String((d.tried || []).join(' | ')).slice(0, 140) : 'the fast mind read it')
+    + (d.sure === false ? ' \u00b7 and it is still not sure' : ''),
+    { level: d.escalated ? 'notice' : 'info', target: 'route' });
   const acts = Array.isArray(d.acts) ? d.acts : [];
   acts.forEach(function (a, i) {
     logLine('read.act', (i + 1) + '/' + acts.length + ' \u00b7 ' + String((a && a.route) || '?')

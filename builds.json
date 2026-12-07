@@ -2,6 +2,16 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 564,
+   "at": "2026-12-06T16:20",
+   "file": "v564.html",
+   "title": "the mind is a router",
+   "summary": "Boss: we already have all of this available, the Model Router plus Orchestrator pattern with a fast gatekeeper, tiered thinking and thought signatures. He was right that 563 was half of it: every turn went to ONE model with ONE thinking budget, so a greeting and a two-part question cost the same. The router now reads every turn on the fast mind (3.1-flash-lite, ~800ms) and escalates on DOUBT rather than on a depth guess: a reading the fast mind will not defend, or a turn it cannot place, goes to 3.8-flash (2.1s) and then to 4-carbon (3.2s). A separate complexity gate was measured at 538-741ms, over half the whole reading, and still called almost every turn deep, so it is not paid. Measured tiers, not assumed: 3.5-flash-lite answered talk to a plain world question at 849ms, and the medium thinking levels took 16-21 seconds. Thought signatures are carried across turns and emptied by a new session, and a turn that outlives a fast read gets one short line rather than a silence.",
+   "detail": [
+    "BUILD 564. So is the reading's reasoning chain: a signature belongs to the chain that produced it, and carrying\n       one across a new session would be handing a stranger's premise to a fresh mind."
+   ]
+  },
+  {
    "n": 563,
    "at": "2026-12-06T16:20",
    "file": "v563.html",
