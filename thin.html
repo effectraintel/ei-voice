@@ -619,7 +619,7 @@ const LICENCE_SUBJECT = 'Edwin van Zyl';
    What this replaces, and why the old fence was too loose: it allowed any query containing one of his names, so
    "Edwin van Zyl and the 1959 leprechaun film" would have passed on the strength of his own name. A whitelist that one
    whitelisted word can carry a whole sentence through is not a whitelist. */
-let LICENCE_RECORD = null;
+var LICENCE_RECORD = null;
 /* Grammar only. Every word here carries no subject, so none of them can widen what may be looked at. */
 const LICENCE_GRAMMAR = new Set(('a an the and or but if when then than that this these those it its is are was were '
   + 'be been being i me my we our you your he him his she her they them their who whom what which when where why how '
@@ -749,7 +749,7 @@ function licenceDestinationAllows(url) {
    silently, and this codebase has paid for that lesson more than once. */
 const MEMBER_FN = 'https://base44.app/api/apps/6a9992461f0a08877ba0f3a1/functions/memberResolve';
 const MEMBER_KEY_LOCAL = 'ei-member';
-let MEMBER = null;
+var MEMBER = null;
 
 /* THE PLACES THAT DO NOT USE CELSIUS, MILES OR KILOGRAMS. Named rather than counted, because a list that is
    inferred is a list that is wrong quietly. */
@@ -1479,7 +1479,7 @@ const LICENCE_CLAUSE = '\n\nTHE LICENCE, and it outranks every other instruction
   + 'What he tells you himself in this conversation is yours to use and to say back to him. It never goes to the web, '
   + 'and it is his word rather than the site\'s: when it matters, say which of the two you are speaking from.';
 /* The facts pack, kept so the record of what he may be told about himself travels with the session. */
-let packText = '';
+var packText = '';
 
 
 /* BUILD 523. A SOURCE FENCE IS NEVER DRESSED AS A BROKEN DOOR.
@@ -1819,50 +1819,50 @@ const bars = [...document.querySelectorAll('#bars i')];
 // A stored choice survives so he can try the others, but a stale or unknown name
 // must fall back to Kore rather than open a door that fails on the setup frame.
 const stored = localStorage.getItem('ei-live-voice');
-let ws = null, voice = VOICES.includes(stored) ? stored : 'Kore';
+var ws = null, voice = VOICES.includes(stored) ? stored : 'Kore';
 // The door's spoken language. Pinned at session setup so the mouth cannot drift to whatever it hears.
 // BUILD 542. IT IS THE MEMBER'S NOW, NOT THE PAGE'S. It was a constant 'en-US' for every member on earth,
 // which is a South African being read to in American English. memberLoad sets it from the member record
 // before the setup frame is built, and 'en-US' survives only as the fallback when the record says nothing.
-let LANG = 'en-US';
-let connecting = false;   // a door is being opened and has not answered yet
-let openStartedAt = 0;     // build 303: when this open began, so a hung one can be forgotten
-let doorGen = 0;          // bumped by anything that cancels an opening in flight
+var LANG = 'en-US';
+var connecting = false;   // a door is being opened and has not answered yet
+var openStartedAt = 0;     // build 303: when this open began, so a hung one can be forgotten
+var doorGen = 0;          // bumped by anything that cancels an opening in flight
 if (stored !== voice) localStorage.setItem('ei-live-voice', voice);
-let micCtx = null, micStream = null, proc = null, playCtx = null, playAt = 0;
-let listening = false, busy = false, sessionUp = false;
-let speaking = false, speakingAt = 0, lastWordAt = 0, awaitingFirstAudio = false, pendingLatency = null;
+var micCtx = null, micStream = null, proc = null, playCtx = null, playAt = 0;
+var listening = false, busy = false, sessionUp = false;
+var speaking = false, speakingAt = 0, lastWordAt = 0, awaitingFirstAudio = false, pendingLatency = null;
 /* BUILD 305. turnInFlight was read here and written three thousand lines below, never declared, so it lived
    as an implicit global that only existed once something had assigned it. On 18 Nov 2026, 09:09:08 the very
    first note of the visit was the welcome-back question, before any turn had run: Safari threw
    "Can't find variable: turnInFlight" on the first read and the door carried on with a broken queue. */
-let turnInFlight = false;
+var turnInFlight = false;
 /* BUILD 349. WHAT THE DOOR SENT THIS TURN, so a turn where it sent nothing is visible. */
-let notesSentThisTurn = 0;
+var notesSentThisTurn = 0;
 /* BUILD 528. Whether this turn's only words were a question the manner told the door not to ask. */
-let mouthStrippedQuestion = false;
+var mouthStrippedQuestion = false;
 /* BUILD 391. HIS WORDS GO ONCE. Set when forwardHisWords hands his sentence to the mouth, so the 2.5s watchdog
    cannot say it a second time. */
-let forwardedThisTurn = false;
+var forwardedThisTurn = false;
 /* BUILD 392. When the world last owned a turn, so the song-rail guard can tell a tennis question from a song one. */
-let worldAnsweredAt = 0;
-let forwardTimer = 0;
+var worldAnsweredAt = 0;
+var forwardTimer = 0;
 // Echo bookkeeping. A phone speaker feeds its own voice back into its own microphone.
 // At a threshold low enough to catch a quiet word, that echo looks exactly like the
 // owner interrupting, so the page used to cut its own sentence off mid-word.
-let playRunStart = 0, loudFrames = 0, looked = null;
+var playRunStart = 0, loudFrames = 0, looked = null;
 /* BUILD 386: the last moment the door minted a line the mouth must say. */
-let doorLineAt = 0;
-let ourSoundEndsAt = 0, lastVoicedAt = 0;   // ms on the page clock (build 47)
-let sessionVoice = '', sessionModel = '';   // what this door asked for, shown in the footer (build 50)
+var doorLineAt = 0;
+var ourSoundEndsAt = 0, lastVoicedAt = 0;   // ms on the page clock (build 47)
+var sessionVoice = '', sessionModel = '';   // what this door asked for, shown in the footer (build 50)
 // Build 39. The engine says one line before the microphone opens, so the boundary between
 // "not listening" and "listening" is something he can HEAR. Without it, a sentence already
 // in his mouth arrives half-eaten and its tail gets stuck to the front of the next thing he
 // says - the anomaly he reported. (Edwin, 7 Nov: "there is an anomaly that we need to cater
 // for... I think the best way is actually to say something before it goes open for inputs.")
-let greeting = false, greetWatch = null;
-let lastEngineSaid = '', stuckRepeats = 0;   // the mouth must not answer the same thing twice
-let lastHeardText = '', worldLookedAt = 0, worldGrounding = false;   // what the world rail last answered
+var greeting = false, greetWatch = null;
+var lastEngineSaid = '', stuckRepeats = 0;   // the mouth must not answer the same thing twice
+var lastHeardText = '', worldLookedAt = 0, worldGrounding = false;   // what the world rail last answered
 /* BUILD 573. WHEN THE RELAY CARRIES A TURN, THE EAR'S OWN READING IS STILL EVIDENCE ABOUT IT.
    Boss, 7 Dec 2026 12:47: "Then it misspelled ballito again to belito on my screen... That was my words."
    THE TRACE, 10:46: the Google ear read it RIGHT - ear.final "All right, tell me. The weather in ballito at the
@@ -1875,7 +1875,7 @@ let lastHeardText = '', worldLookedAt = 0, worldGrounding = false;   // what the
    So the ear's words now travel with the settlement and become the second reading. Nothing about the master reader
    changes: the relay still carries every turn it carries; it is only that when the door's index can tell which of
    the two named a real place, the index settles it before the words are drawn. */
-let relayEarAlt = '';
+var relayEarAlt = '';
 /* BUILD 502. A SEARCH IN THE MIDDLE OF A SENTENCE CUTS IT, AND THE DOOR SPOKE THE STUMP.
    5 Dec 2026, 03:24:53 on 501, Boss's own turn: the model streamed "Boss, your site says you build software products and
    businesses, and you also create original" and then called the web search. A search interrupts the model's speech, so
@@ -1884,18 +1884,18 @@ let relayEarAlt = '';
    mouth to search BEFORE it speaks, and this is the repair for when it searches anyway. The test is punctuation, not a
    word list: a line that does not end on a full stop, question mark or exclamation is not finished, and if a search ran
    in that turn the door does not speak the stump - it holds the words it has and asks for the rest, once. */
-let searchedThisTurn = false, cutRepairDone = false;
+var searchedThisTurn = false, cutRepairDone = false;
 const lineLooksCut = (t) => { const x = String(t || '').trim(); return x ? !/[.!?…]["')\]]?$/.test(x) : false; };
-let dbgFrames = 0, dbgSent = 0, dbgPeak = 0, dbgOpens = 0, dbgReplies = 0, dbgHeard = 0, dbgUnsought = 0;
+var dbgFrames = 0, dbgSent = 0, dbgPeak = 0, dbgOpens = 0, dbgReplies = 0, dbgHeard = 0, dbgUnsought = 0;
 const ECHO_RMS = 0.055;      // louder than speaker bleed, quieter than real speech
 const OPEN_RMS = 0.020;      // what counts as him talking when we are silent
 const BARGE_FRAMES = 3;      // sustained, not a click
 /* BUILD 361. WHAT THE DOOR LAST SAID, kept past the end of its turn, so a hearing can be compared with it. */
-let lastEngineLine = '', lastEngineAt = 0, lastEngineRing = [];
-let clockT = null, clockStart = 0;
+var lastEngineLine = '', lastEngineAt = 0, lastEngineRing = [];
+var clockT = null, clockStart = 0;
 // Build 35: the wait says where it is, so "a while" is a stage and a number on screen
 // rather than a blank circle that might be stuck. (Edwin, 7 Nov: "it still took a while")
-let clockLabel = 'opening the door';
+var clockLabel = 'opening the door';
 function stage(label) {
   clockLabel = label;
   /* BUILD 565. The last stage reached is remembered outside the log, so a stall can name where it stopped even if
@@ -1962,15 +1962,15 @@ function warn(text) {
 }
 function hint(text) { hintEl.textContent = text; hintEl.style.color = ''; }
 
-let turns = { you: null, engine: null };
-let said = { you: '', engine: '' };
+var turns = { you: null, engine: null };
+var said = { you: '', engine: '' };
 
 /* BUILD 343. A ROW SITS WHERE ITS TURN IS. Edwin, 18 Nov 2026, 21:40, with his screenshot: "the conversation text is
    not flowing normal. The sequencing is wrong... my words are all group together and the engines as well." A row was
    appended when it arrived, so an answer that took 25 seconds landed under his next two lines. The answer belongs to
    the turn the door ASKED for it in, so the row is drawn under that line - and under its own earlier rows for the same
    turn - however long the answer took. */
-let rowAnchor = null;    // his newest row: every answer is drawn under it, in the order it was said
+var rowAnchor = null;    // his newest row: every answer is drawn under it, in the order it was said
 function addTurn(who, text) {
   const d = document.createElement('div');
   d.className = 'turn ' + (who === 'you' ? 'you' : 'engine');
@@ -2071,7 +2071,7 @@ function mannerClause() {
    single letter means the stream is character-level and is appended raw, anything longer is a word and
    gets a gap. Punctuation closes onto the word before it, so a hyphenated or apostrophised word never
    splits, and a fragment that already carries whitespace is never given a second one. */
-let streamMode = { you: null, engine: null };
+var streamMode = { you: null, engine: null };
 
 function glueFragment(who, a, b) {
   if (!a) {                                   // the first fragment of this turn decides the mode
@@ -2089,7 +2089,7 @@ function glueFragment(who, a, b) {
    18 Nov 2026, 10:50: he said "start fresh", the microphone heard "Thought fresh", and the door did the right thing
    (the sitting cleared and a fresh socket replaced it) while the screen printed "YOU Thought fresh" and nothing else,
    so the door looked deaf. When the door settles his words by how they sound, it says what it took them for. */
-let heardAs = '';
+var heardAs = '';
 /* What his bubble reads, and what it admits underneath: the understood words lead, the raw hearing follows. */
 function heardLine(understood, raw) {
   const main = String(understood || '').replace(/^([a-z])/, (m) => m.toUpperCase());
@@ -2104,7 +2104,7 @@ function heardLine(understood, raw) {
    the SAME block when they land. THE TURN STILL ANSWERS FROM THE READER: this changes when he sees his words,
    never whose words are acted on. It is a replacement, never an append, because appendLive glues fragments and a
    second call would double the line. */
-let provTurn = null, provWords = '', provAt = 0;
+var provTurn = null, provWords = '', provAt = 0;
 
 function scrollLogToBottom(force) {
   try {
@@ -2255,7 +2255,7 @@ const DOC_TAG = Math.random().toString(16).slice(2, 6);
    two births one second apart read like two doors running at once, and the first one was already out of date
    when it was written. So the birth line waits for the probe: a page that hands over says one update line,
    and the page that stays says one birth line. A page that dies before the probe still reports its birth. */
-let pageLoadLogged = false;
+var pageLoadLogged = false;
 function logPageLoad() {
   if (pageLoadLogged) return;
   pageLoadLogged = true;
@@ -2282,7 +2282,7 @@ try {
    counted and retried once by beacon, and after three in a row the failure is said to the console only, never on
    screen: a technical record failure is backend business, not the passenger's (Boss, 29 Nov 2026). Nothing is lost
    by keeping it quiet, because a failed post leaves its own 500 in the function's log, which is where EI reads it. */
-let logFails = 0, logWarned = false, logOk = 0;
+var logFails = 0, logWarned = false, logOk = 0;
 function logUnreachable() {
   logFails++;
   if (logFails < 3 || logWarned) return;
@@ -2395,9 +2395,9 @@ try {
    voice_id, this page renews the hold every 20 seconds while it speaks, and it stands down the
    moment the record says the room was closed or taken. A phone that dies holds nothing: the hold
    lapses after three minutes on its own. */
-let roomVoiceId = '';
-let roomHeldUntil = '';
-let roomBeatTimer = null;
+var roomVoiceId = '';
+var roomHeldUntil = '';
+var roomBeatTimer = null;
 const ROOM_BEAT_MS = 20000;
 
 /* BUILD 401 - POLLING IS EARNED, NOT A HABIT.
@@ -2418,8 +2418,8 @@ const ROOM_BEAT_MS = 20000;
         spoken in the last minute; ninety seconds otherwise, which still renews a three-minute hold with
         a minute to spare. */
 const ROOM_BEAT_IDLE_MS = 90000;
-let roomBeatLastAt = 0;
-let doorActAt = 0;
+var roomBeatLastAt = 0;
+var doorActAt = 0;
 
 /* The one question every poller asks before it spends anything. */
 function doorPolling() {
@@ -2619,7 +2619,7 @@ function doorSession() {
    Nothing about the song was wrong. The pass was.
    Now: a tool that finds no pass says so in plain words, asks for the key once, and remembers what was
    waiting, so the door picks the work up by itself the moment the pass is back. */
-let passWanted = null;
+var passWanted = null;
 function passGone(what) {
   passWanted = { what: String(what || 'song'), at: Date.now() };
   logLine('pass.gone', String(what || 'song') + ' \u00b7 asking for the key', { level: 'warn', target: 'door' });
@@ -2760,7 +2760,7 @@ function deviceLabel() {
 /* The enrolment label, which may also carry the handset model. Only Chromium will answer, only on
    Android is there a model to get, and only 700ms is worth waiting: a door that hangs because a
    browser was slow to name a phone is worse than a phone called "Android". */
-let richLabel = '';
+var richLabel = '';
 async function enrolLabel() {
   if (richLabel) return richLabel;
   let model = '';
@@ -3054,7 +3054,7 @@ async function unlockFingerprint(mode, enrolCode) {
 }
 
 /* BUILD 337. A PASS THAT WAS ISSUED NOW REPLACES THE ONE BEFORE IT, AND THE ROOM WITH IT. */
-let passRotated = false;
+var passRotated = false;
 function adoptPass(done) {
   let prev = null;
   try { prev = JSON.parse(sessionStorage.getItem(DOOR_KEY) || 'null'); } catch (e) { prev = null; }
@@ -3128,9 +3128,9 @@ function gatePassed() { gateEl.classList.add('open'); }
        instead of hiding it. And a pass that is minted but never reaches the door says so in eight seconds and stays
        tappable, so he is never left outside a door that looks alive.
    --------------------------------------------------------------------------------------------------------------- */
-let openLastStage = '';
-let openWatchTimer = null;
-let doorOpenedAt = 0;
+var openLastStage = '';
+var openWatchTimer = null;
+var doorOpenedAt = 0;
 
 function openWatchBegin(from) {
   openWatchFrom = String(from || '');
@@ -3187,7 +3187,7 @@ function openWatchEnd() {
    held the ear shut for ever.
    So the open is a PENDING action, not a timer's side effect: it runs on the timer if the page is in front, and it
    runs the moment the page becomes visible again if it is not. Whichever comes first wins, and it runs once. */
-let pendingOpen = null;
+var pendingOpen = null;
 function runPendingOpen(why) {
   const f = pendingOpen;
   if (!f) return;
@@ -3305,10 +3305,10 @@ if (doorSession()) {
 /* The room the page has right now. On an iPhone the keyboard shrinks the visual viewport and
    leaves window.innerHeight alone; on Android it shrinks the layout too. Both are handled by
    remembering the room without a keyboard and watching how far it falls. */
-let roomWithoutKeyboard = 0;
-let keyboardUp = false;
-let kbReleasedAt = 0;
-let kbWant = null, kbWantAt = 0, kbSettledAt = 0, kbTimer = null;
+var roomWithoutKeyboard = 0;
+var keyboardUp = false;
+var kbReleasedAt = 0;
+var kbWant = null, kbWantAt = 0, kbSettledAt = 0, kbTimer = null;
 /* Build 193. Put the page back at its own top. The log keeps its own scroll; this is the window. */
 function pinToTop() {
   try { window.scrollTo(0, 0); } catch (e) {}
@@ -3527,7 +3527,7 @@ function withTimeout(p, ms, why) {
    The record still keeps every line: logLine sends it and shelf.note carries it. The screen keeps ONE
    status line that replaces itself, sits below the newest turn and fades after a few seconds, so the
    door's bookkeeping reads as a line under the conversation and never as part of it. */
-let railStripTimer = 0;
+var railStripTimer = 0;
 function railNote(text) {
   try {
     logLine('shelf.note', text);
@@ -3565,7 +3565,7 @@ function railNote(text) {
    2026: "The shelf says paid, but the voice will not accept that is paid.") The house read has
    its own idea of what is outstanding; the page has the cards. So every tool answer now carries
    the page's own reading, and a settled card can never be called unpaid again. */
-let worldChunks = [];
+var worldChunks = [];
 function worldSpoken(r, facts) {
   /* BUILD 533. A FULL STOP IS NOT ALWAYS THE END OF A SENTENCE.
      6 Dec 2026, 08:24:13, his own run: the America question came back "On December 5, 2026, the U.S. Army executed
@@ -4585,7 +4585,7 @@ function watchRequest(code, tries) {
 // on my shelf". Cards are DERIVED, never copied: a song card comes from its vault row, a store
 // card from the wrapped link. Nothing is invented, and a rail that cannot be read draws no
 // card rather than an empty one.
-let cardsAt = 0;
+var cardsAt = 0;
 // Clear means clear. (Edwin, 7 Nov 2026: "Ok but I want to clear the shelve? But when I do it
 // just comes back!") So what he puts away is remembered in the browser and stays away, across
 // reloads and across doors. Nothing is deleted: the records are untouched, and the row offers
@@ -4671,7 +4671,7 @@ function pruneShelfGone(offeredKeys, offeredCount) {
    choice; his live path wraps straight from the rail's own answer and walked past it, so the card of 17:53 landed
    with no knowing in the record. A song or store card is an act, so it asks the gate here, and every path that
    lands one is covered by the same rule. */
-let actLandedAt = 0;
+var actLandedAt = 0;
 
 function mergeCard(c, opts) {
   if (!c || !c.title) return;
@@ -4708,9 +4708,9 @@ function mergeCard(c, opts) {
 // is like the Trash. And then from there we can permanently remove it."
 // The garage is a record on the server, not a memory in this browser, so it is the same garage
 // on his phone and on this tab, and the shelf reader already keeps its contents off the shelf.
-let garage = [];          // what he put away, as last read
-let garageMode = false;   // is the row showing the garage instead of the shelf
-let garageAt = 0;
+var garage = [];          // what he put away, as last read
+var garageMode = false;   // is the row showing the garage instead of the shelf
+var garageAt = 0;
 
 async function loadGarage(force) {
   if (!force && Date.now() - garageAt < 4000) return garage;
@@ -4826,15 +4826,15 @@ function renderGarage(el) {
   }
 }
 
-let lastCardsSig = '';    // what the shelf looked like last time, so an unchanged poll stays quiet
+var lastCardsSig = '';    // what the shelf looked like last time, so an unchanged poll stays quiet
 /* BUILD 290. 17 Nov 2026, 22:43: "What is this on the shelf? he song vault could not be read / Rate limit
    exceeded: entity_list allows 350 requests per 60s". The shelf reader was minting a playback token for
    every song on every read - a function call each - so a phone with the door open a couple of times spent
    the app's own budget. That is fixed in shelfCards. Here, a read that is refused for rate must also not be
    retried in the same breath: the door waits out the window instead of spending it. */
-let cardsPausedUntil = 0;
+var cardsPausedUntil = 0;
 const rateRefused = (d, err) => /rate limit|too many requests|429/i.test(String((d && (d.error || d.message || d.warning)) || (err && err.message) || ''));
-let lastPaySig = '';
+var lastPaySig = '';
 async function refreshCards(force) {
   if (clearing) return;                 // build 216: a read taken during a clear predates the clear
   if (!force && Date.now() - cardsAt < 8000) return;
@@ -4963,7 +4963,7 @@ const shelf = [];
 // One tap arms, a second tap within three seconds clears. The button sits beside the count line and
 // a stray double tap emptied the shelf twice on 8 Nov 2026 (16:48:03 and 16:48:11), which looked
 // like the shelf losing his things.
-let clearArmedAt = 0;
+var clearArmedAt = 0;
 function disarmClear() {
   clearArmedAt = 0;
   const b = document.getElementById('shelfclear');
@@ -4972,7 +4972,7 @@ function disarmClear() {
 // Refresh on his tap. Same two sources the timers read (cards and payment requests), asked now instead of
 // on our clock, and it answers in words: how many things arrived, or that nothing did. It removes nothing
 // and it never lies about what it found. (Edwin, 10 Nov 2026 13:21)
-let refreshBusyAt = 0;
+var refreshBusyAt = 0;
 const refreshBtn = document.getElementById('shelfrefresh');
 if (refreshBtn) refreshBtn.addEventListener('click', async (e) => {
   e.preventDefault(); e.stopPropagation();
@@ -5515,7 +5515,7 @@ async function clearAllCards() {
 /* Build 216. While a clear is in flight the row must not be repainted from a read taken before it landed.
    The shelf polls every sixty seconds and after every turn, so with a clear that took nineteen seconds the
    cards came back underneath his thumb and the tap looked like it had done nothing. (14 Nov 15:24.) */
-let clearing = false;
+var clearing = false;
 
 function clearShelf() {
   if (clearing) return;
@@ -5607,7 +5607,7 @@ function renderShelf() {
 
 // One breath of colour on the shelf line when something lands, so an arrival that happens
 // while he is reading something else is still seen. It says nothing new; it draws the eye.
-let shelfFlash = null;
+var shelfFlash = null;
 function shelfArrived() {
   const line = document.getElementById('shelfline');
   if (!line) return;
@@ -5737,7 +5737,7 @@ function cardShell(it, label) {
    tap, grouped under the day it landed. Nothing is thrown away and nothing is capped - the day is what makes the
    row readable, not a smaller number. */
 const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-let shelfOlderOpen = false;
+var shelfOlderOpen = false;
 
 function dayOfCard(it) {
   const w = String((it && (it.when || it.at || it.kept_at)) || '');
@@ -5962,7 +5962,7 @@ function whenCut(v) {
 
 /* BUILD 375. THE SHELVE BUTTON. A lookup is held against the answer it belongs to, and he puts it on his shelf
    himself, or he does not. Nothing is written until he taps it. */
-let heldLookup = null;
+var heldLookup = null;
 function shelveHeld(card) {
   const h = heldLookup;
   const c = card || (h && h.card);
@@ -6176,7 +6176,7 @@ function songMaking() {
    "News" on his shelf. His words: "I didn't ask you for the news. Why did you give it to me?" A door that has just
    opened has been asked nothing at all: until he speaks there is no question to answer, whatever the model thinks
    it has noticed. This is the licence "no news before he asks", in one line. */
-let heardThisSession = false;
+var heardThisSession = false;
 function worldNothingAskedYet() {
   if (String(lastHeardText || '').trim()) return false;
   if (heardThisSession) return false;
@@ -6462,16 +6462,16 @@ else creditsViewInit();
 
 const GATEWAY_URL = 'https://solene-7ba0f3a1.base44.app/functions/eiGateway';
 /* sessionUp, busy, connecting and passRotated are declared by the screen and passkey blocks. */
-let leaseSession = null;
-let leaseSessionId = '';
-let leaseTurnNo = 0;
-let leaseOpening = false;
-let leaseOpeningAt = 0;
-let toolResultBox = '';
-let leaseCarry = [];
-let leasePreMint = '';
+var leaseSession = null;
+var leaseSessionId = '';
+var leaseTurnNo = 0;
+var leaseOpening = false;
+var leaseOpeningAt = 0;
+var toolResultBox = '';
+var leaseCarry = [];
+var leasePreMint = '';
 const leaseSeen = {};   // their event ids, so a replayed turn is not drawn twice
-let leasePreMintAt = 0;
+var leasePreMintAt = 0;
 
 /* handleWorldCall answers the model through ws.send(toolResponse). Their SDK answers by the
    return value of a clientTools entry. This shim turns the first into the second, so the
@@ -6750,17 +6750,17 @@ try {
    the leased door never changes them.
    ========================================================================== */
 
-let worldBusyUntil = 0;      // no silence floor is held here; the lease owns turn-taking
-let worldInFlight = false;
-let worldLastAlt = '';
-let userTurns = 0;
-let doorWorldTurnNo = 0;
-let quietShelf = false;
-let shelfWriteAt = 0;
-let songShapedAsk = null;
-let arrivalNote = '';
-let worldSaidAt = 0;
-let songDraft = { said: false, askBeat: '', sound: '' };
+var worldBusyUntil = 0;      // no silence floor is held here; the lease owns turn-taking
+var worldInFlight = false;
+var worldLastAlt = '';
+var userTurns = 0;
+var doorWorldTurnNo = 0;
+var quietShelf = false;
+var shelfWriteAt = 0;
+var songShapedAsk = null;
+var arrivalNote = '';
+var worldSaidAt = 0;
+var songDraft = { said: false, askBeat: '', sound: '' };
 
 /* THE ACT GATE, kept whole in shape and narrow in fact. In this door the world act is
    the one act a tool call performs, so it is allowed exactly when there is an ask, and
