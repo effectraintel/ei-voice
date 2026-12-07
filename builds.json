@@ -2,6 +2,13 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 583,
+   "at": "2026-12-07T15:32",
+   "file": "v583.html",
+   "title": "the shell's lost styling, restored",
+   "summary": "Boss: 'just tidy up the look for me, we lost some of the styling'. Found by diffing the served v582 against the old v574 rather than guessing. Three real losses, each from a rule that named a deleted element: #controls had no base rule so the circle and its meter were no longer a centred column; #bars i and #bars i.hot were gone, and without width, height or colour an <i> draws nothing, so the voice meter was invisible while the script kept setting .hot on it; and the page carried no BUILD constant, so the footer fell back to new Date().toString() and its slice cut the year, reading 'BUILD 582 \u00b7 2026 SAST' instead of a time. All three restored and verified by computed style. Also restored the two-chip rhythm: the voice and reader chips were pickers for things the lease owns and stay gone, so the second chip is the ear's real state, ears \u00b7 live or shut, following the session's own mode. One correction owned: my first read said the manner chip had lost its pill, which was wrong - the rule was there, wrapped over two lines, and my extractor missed it; the duplicate I added was removed the same hour."
+  },
+  {
    "n": 582,
    "at": "2026-12-07T15:24",
    "file": "v582.html",
