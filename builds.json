@@ -2,6 +2,13 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 582,
+   "at": "2026-12-07T15:24",
+   "file": "v582.html",
+   "title": "the greeting is fenced on the way out",
+   "summary": "Boss: 'it cut itself off but to late, i heard the beginning of what was going to be another good afternoon'. The brief was told not to greet at 17:22 and the model began one anyway: a prompt shapes what a model is likely to say, it cannot intercept a breath already being spoken. The fence is now at the exit. The door's opening line is kept whole; after that a greeting at the head of its line is cut before anything is drawn or spoken, and a line that was only a greeting is not said at all. The vocabulary is closed on purpose (the hours, hello, hi, hey, howzit), so it is a fence over a closed set and not a guess at meaning."
+  },
+  {
    "n": 581,
    "at": "2026-12-07T15:16",
    "file": "v581.html",
