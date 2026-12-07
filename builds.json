@@ -3,10 +3,10 @@
  "builds": [
   {
    "n": 581,
-   "at": "2026-12-07T15:11",
+   "at": "2026-12-07T15:16",
    "file": "v581.html",
    "title": "the record keeps the door's half",
-   "summary": "Boss's own 21-turn session on the promoted door: every answer he heard was missing from our ledger. Cause, named in one trace line: their agent response carries the SAME event_id as the turn it answers, so 'lease.turn.repeat already drawn' discarded every reply as a replay of the question. Nothing errored; the door answered perfectly while our record held only his half, and the carry on the next open was a list of his questions with no answers. The duplicate key now carries the speaker as well as the conversation."
+   "summary": "Boss's own 21-turn session on the promoted door: every answer he heard was missing from our ledger. Cause, named in one trace line: their agent response carries the SAME event_id as the turn it answers, so 'lease.turn.repeat already drawn' discarded every reply as a replay of the question. Nothing errored; the door answered perfectly while our record held only his half, and the carry on the next open was his questions with no answers. The duplicate key now carries the speaker as well as the conversation."
   },
   {
    "n": 580,
