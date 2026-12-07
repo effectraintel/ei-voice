@@ -2,6 +2,18 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 590,
+   "at": "2026-12-07T19:28",
+   "file": "v590.html",
+   "title": "the chip names the voice that answers",
+   "summary": "the returned voice chip said Kore, the old rail's voice; on the leased door it now says Chris, the voice that actually speaks",
+   "detail": [
+    "BUILD 590. THE CHIP MUST NAME THE VOICE THAT ACTUALLY ANSWERS.",
+    "589 brought the old door's third chip back, and a line left over from the Google rail wrote KORE into it at load - the first thing the new chip did was tell Boss a lie about the door's own voice.",
+    "The voice on the leased page is the agent's, Chris, and there is no picker to change it, so the label is the lease's voice and nothing else."
+   ]
+  },
+  {
    "n": 589,
    "at": "2026-12-07T19:20",
    "file": "v589.html",
