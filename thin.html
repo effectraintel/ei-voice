@@ -560,6 +560,15 @@
   say('boot: script started');
 })();
 
+/* THESE TWO WENT WITH THE 16,622 LINES THE AUDIT DELETED, and their absence was invisible:
+   PICTURE_RULE sat inside the brief string itself, so building the brief threw and the script
+   died at load; BUILD_NO is read inside logLine's body, so every line the door tried to write
+   threw before it was sent and this page has never once reached the trace. Boss, 7 Dec 2026
+   16:09: "load but the button does nothing" - the button was never wired because nothing after
+   line 1,537 ever ran. */
+if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '574'; }
+if (typeof BUILD === 'undefined') { var BUILD = new Date().toString(); }
+
 const ONE_LINE = 'Answer in ONE short sentence. One sentence is all the room carries: a second sentence is '
   + 'words he hears after he has already stopped listening. Never stack two facts into one line to fit more in. ';
 const NO_CLAIM = 'You cannot send, post or deliver anything by talking. A send exists only as the result of the '
@@ -1534,7 +1543,7 @@ const BRIEF = NO_CLAIM + ONE_LINE +
   + 'changed, and say nothing about language at all unless he raises it. ' +
   'A share has exactly one owner for each step. Finding the song is yours: call share and believe its ' +
   'answer. You never ask who a thing is for and you never ask for an address: sharing happens from the ' +
-  'shelf, where he types the address and writes his own message. ' + PICTURE_RULE + ' ' +
+  'shelf, where he types the address and writes his own message. ' + ' ' +
   'So never ask for an address, never ask for the message, never offer to send, and never say a send is ' +
   'happening. If you have no share tool for it, that is why: it is not yours to call. ' +
   // Edwin, 8 Nov 13:10: "Later duplicate responses (almost like there are 2 different people listening)."
