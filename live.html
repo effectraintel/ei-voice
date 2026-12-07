@@ -600,7 +600,7 @@
    threw before it was sent and this page has never once reached the trace. Boss, 7 Dec 2026
    16:09: "load but the button does nothing" - the button was never wired because nothing after
    line 1,537 ever ran. */
-if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '597'; }
+if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '598'; }
 /* THE FOOTER SAID "BUILD 582 · 2026 SAST" INSTEAD OF A TIME.
    The thin page never carried a build stamp, so the fallback `new Date().toString()` was used and
    the footer's slice(11,16) cut 'Mon Dec 07 2026 ...' at the year. The stamp is written like every
@@ -6530,14 +6530,32 @@ function leaseMoment() {
   } catch (e) { return 'Hello'; }
 }
 
+/* BUILD 598. THE RECORD HOLDS CODES AND THE MOUTH SPEAKS WORDS.
+   Turning the sensing on (597) had a consequence nobody had measured, because it had never run: the record stores ZA,
+   ZAR, C and en-ZA, and leaseVars passed those straight into the brief, so the session was told "he is in ZA" where it
+   used to be told "South Africa". A code read aloud is not a country. The names come from the browser's own Intl
+   tables rather than from a list typed here, so no new fact about him is hardcoded and any country, currency or
+   language resolves without a table to maintain. */
+function speakable(kind, code) {
+  const raw = String(code || '').trim();
+  if (!raw) return '';
+  try {
+    if (kind === 'temperature') return raw.toUpperCase() === 'F' ? 'Fahrenheit' : 'Celsius';
+    const tag = (kind === 'language') ? raw.split(/[-_]/)[0] : raw;
+    const dn = new Intl.DisplayNames(['en'], { type: kind });
+    const named = dn.of(kind === 'region' ? tag.toUpperCase() : tag);
+    return (named && named !== tag) ? named : raw;
+  } catch (e) { return raw; }
+}
+
 function leaseVars() {
   const v = {};
   try {
-    v.country = memberAttr('country') || 'South Africa';
+    v.country = speakable('region', memberAttr('country')) || 'South Africa';
     v.units = memberAttr('units') || 'metric';
-    v.temperature_unit = memberAttr('units_temperature') || 'Celsius';
-    v.currency = memberAttr('currency') || 'rand';
-    v.language = memberAttr('language') || 'English';
+    v.temperature_unit = speakable('temperature', memberAttr('units_temperature')) || 'Celsius';
+    v.currency = speakable('currency', memberAttr('currency')) || 'rand';
+    v.language = speakable('language', memberAttr('language')) || 'English';
     v.manner = (typeof mannerNow === 'function' && mannerNow()) || 'plain';
     v.moment = leaseMoment();
     /* only ever sent when the record actually holds a town, so an empty value can never blank the brief's rule */
