@@ -6407,6 +6407,7 @@ let leaseSession = null;
 let leaseSessionId = '';
 let leaseTurnNo = 0;
 let leaseOpening = false;
+let leaseOpeningAt = 0;
 let toolResultBox = '';
 let leaseCarry = [];
 let leasePreMint = '';
@@ -6611,12 +6612,22 @@ async function leaseOpenSocket(signedUrl, mode) {
 }
 
 async function startChannel(mode) {
-  if (leaseOpening || sessionUp) return;
+  /* A STUCK OPEN USED TO BE PERMANENT. leaseOpening was set here and cleared only in the catch,
+     so one await that never settled left it true for the life of the tab: every later tap returned
+     on this very line, wrote nothing, and the door was dead with no line to read. Boss, 7 Dec 2026
+     16:02: "door is dead". Twenty seconds is longer than any open has ever taken. */
+  if (leaseOpening && (Date.now() - leaseOpeningAt) < 20000) {
+    try { logLine('lease.open.busy', 'an open is already in flight \u00b7 ' + Math.round((Date.now() - leaseOpeningAt) / 1000) + 's', { level: 'info' }); } catch (e) {}
+    return;
+  }
+  if (sessionUp) return;
   leaseOpening = true;
+  leaseOpeningAt = Date.now();
   connecting = true;
   try {
     try { setState('opening the voice'); } catch (e) {}
     const token = leaseToken();
+    try { logLine('lease.open.begin', 'opening \u00b7 ' + (mode || 'unlock') + ' \u00b7 pass ' + (token ? 'in hand' : 'MISSING'), { level: 'info' }); } catch (e) {}
     if (!token) throw new Error('the pass is not in hand');
 
     /* A socket minted a moment ago is still good: their signed URL lives minutes, not seconds.
@@ -6630,11 +6641,25 @@ async function startChannel(mode) {
       return;
     }
 
-    const r = await fetch(GATEWAY_URL, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-door-token': token },
-      body: JSON.stringify({ action: 'session.mint' }),
-    });
+    /* A CEILING ON THE MINT. This fetch had none, so a request that never came back left the open
+       waiting with no line, no error and no way out. Twelve seconds is four times what a warm
+       gateway has ever taken. */
+    try { logLine('lease.mint.begin', 'asking the gateway for a socket', { level: 'info' }); } catch (e) {}
+    const mintAbort = new AbortController();
+    const mintTimer = setTimeout(function () { try { mintAbort.abort(); } catch (e) {} }, 12000);
+    let r;
+    try {
+      r = await fetch(GATEWAY_URL, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-door-token': token },
+        body: JSON.stringify({ action: 'session.mint' }),
+        signal: mintAbort.signal,
+      });
+    } catch (e) {
+      throw new Error((e && e.name === 'AbortError')
+        ? 'the gateway did not answer in twelve seconds'
+        : ('the gateway could not be reached: ' + ((e && e.message) || e)));
+    } finally { clearTimeout(mintTimer); }
     const body = await r.json().catch(function () { return null; });
     if (!r.ok) throw new Error((body && (body.error || body.why)) || ('the gateway refused with ' + r.status));
     const signedUrl = body && (body.signed_url || (body.body && body.body.signed_url));
@@ -6643,7 +6668,7 @@ async function startChannel(mode) {
     await leaseOpenSocket(signedUrl, mode);
 
   } catch (e) {
-    sessionUp = false; connecting = false; leaseOpening = false;
+    sessionUp = false; connecting = false; leaseOpening = false; leaseOpeningAt = 0;
     try { logLine('lease.fail', String((e && e.message) || e).slice(0, 180), { level: 'error' }); } catch (_e) {}
     try { setState('the door did not open'); } catch (_e) {}
   }
