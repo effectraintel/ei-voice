@@ -980,7 +980,7 @@ function reciteActs(list) {
    green. ROLLBACK: 501. */
 
 const BUILD = '2026-12-06T16:20';
-const BUILD_NO = 570;
+const BUILD_NO = 571;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -5224,7 +5224,7 @@ function heardLine(understood, raw) {
 let provTurn = null, provWords = '', provAt = 0;
 
 function drawProvisional(text) {
-  const t = String(text || '').trim();
+  const t = cleanHeard(text);
   if (!t || isNoise(t)) return false;
   try {
     if (!turns.you) { turns.you = addTurn('you', ''); said.you = ''; streamMode.you = null; }
@@ -5236,9 +5236,32 @@ function drawProvisional(text) {
   } catch (e) { return false; }
 }
 
+/* BUILD 571. HIS WORDS ARE NEVER TAKEN OFF HIS OWN SCREEN.
+   Boss, 7 Dec 2026 12:37: "my words that was printed in text was removed and it went silent."
+   The provisional line (474) is drawn the moment the ear closes and is REPLACED by the reader's words when they
+   land. settleProvisional writes whatever it is given, so an empty settlement writes '' and the block he was reading
+   goes blank - his own sentence erased from his own screen, which is the one thing the page may never do. And at
+   10:37:45 the relay delivered "\uFFFD Yeah, I didn't ask for the weather." with a replacement character in front of
+   it, which is a broken byte shown to him as if it were a word he said.
+   TWO RULES: a settlement that is empty leaves what is already there (the ear's words are his words, and they are
+   better than a blank), and a replacement character is never drawn, because it is not something he said. */
+function cleanHeard(t) {
+  try {
+    return String(t || '').replace(/\uFFFD+/g, ' ').replace(/\s+/g, ' ').trim();
+  } catch (e) { return String(t || ''); }
+}
+
 function settleProvisional(main) {
   if (!provTurn) return false;
   const waited = provAt ? (Date.now() - provAt) : 0;
+  /* An empty settlement is not a correction of his words, it is a loss of them. */
+  if (!String(main || '').trim()) {
+    try { logLine('hear.settle.empty', 'the settled reading was empty, so his words stay as the ear wrote them \u00b7 '
+      + String(provWords).slice(0, 120), { level: 'warn', target: 'hear' }); } catch (e) {}
+    try { provTurn.classList.remove('prov'); } catch (e) {}
+    provTurn = null; provWords = ''; provAt = 0;
+    return true;
+  }
   try {
     provTurn.querySelector('.said').textContent = main;
     provTurn.classList.remove('prov');
@@ -15306,7 +15329,25 @@ function shelfClaimExcused() {
    the fault it exists to cure. */
 const SOURCE_FENCE_CLAIM = /\b(?:allowed to read|permitted to read|nothing (?:that )?i (?:can|could|may) read|outside (?:that|the) list of places|not on the list of places)\b/i;
 const RAIL_FAIL_CLAIM = /\bnothing was found\b|\bnot on (?:the |your )?(?:sharing |music )?rail\b|\bno answer from (?:the |your )?(?:sharing |music )?rail\b|\b(?:the |your )?(?:sharing |music )?rail (?:is |was |seems |must be |has been )?(?:down|not answering|not responding|unreachable|unavailable|playing up|broken)\b|\bcouldn'?t reach (?:the |your )?(?:sharing |music )?rail\b|\bhit an error\b/i;
+/* BUILD 571. A MEASUREMENT IS A FETCHED FACT, AND THE DOOR IS THE ONLY PARTY THAT KNOWS WHETHER IT FETCHED ONE.
+   Boss, 7 Dec 2026 12:37: "Greeted me two times and then told me the weather out of nowhere."
+   THE TRACE, turn 4, his "Good afternoon.": the door spoke "Good afternoon." at 10:37:36.610, then "Good afternoon,
+   Boss." at 10:37:37.714, then at 10:37:38.049 "It is 24 degrees in Ballito right now." - three sentences for a
+   greeting, and the third was never asked for. It came out of the open pack: doorNowPack carries the facts at the
+   moment the door opened, the model read the weather out of its own context, and volunteered it as talk. This is the
+   SAME fault that put "The time is 8 53 SAST" in place of a greeting (557's second fault, still open), and the pack
+   is the common cause: a pack written to be REFERRED TO gets RECITED.
+   WHY A FENCE AND NOT A BRIEF: 539's own reasoning. The door is not deciding what he meant; it is declining to state
+   a measurement it can check against its own record. A number of degrees is the shape of a fetched fact, and a fetch
+   is a thing the door either did or did not do. Nothing here is a topic list, so no new subject can go stale.
+   SCOPED: only the measurement shape (a number with degrees/°/deg). It never touches a looked-up answer, because
+   worldLookedAt is set when the lookup runs and the door's own facts are spoken through sayWithVoice anyway. */
+const VOLUNTEERED_MEASURE = /\b\d+(?:\.\d+)?\s*(?:degrees|degree|\u00b0|deg\b)|\b(?:minus|-)\s*\d+\s*(?:degrees|degree|\u00b0)/i;
 const DOOR_CLAIMS = [
+  /* a measurement: true only when the world was actually asked */
+  { name: 'measurement', log: 'mouth.fact.volunteered', target: 'claim',
+    test: (x) => VOLUNTEERED_MEASURE.test(String(x || '')),
+    stands: () => { try { return (Date.now() - worldLookedAt < 30000) || !!worldGrounding; } catch (e) { return false; } } },
   /* his shelf: true only when the door actually wrote a card */
   { name: 'shelf', log: 'mouth.shelf.stripped', target: 'no-shelf-write',
     test: (x) => !!shelfClaimIn(x),
@@ -15404,6 +15445,22 @@ function mouthTextFlush(all) {
      claims, so "I looked for that song and found nothing" on a song turn is untouched. One sentence is dropped, never
      the answer, because mouthTextFlush hands the door one sentence at a time. */
   /* BUILD 539. THE DOOR'S OWN CLAIMS, ASKED ONCE. 537 and 538 were the same question twice; this is the table. */
+  /* BUILD 571. ONE LINE MEANS ONE LINE, AND THE FENCE NOW STANDS IN FRONT OF THE VOICE INSTEAD OF BEHIND IT.
+     The same turn 4: the door asked for one line, the model wrote three, and mouthNotOwed caught it - at the END of
+     the turn, on the whole text, after every sentence had already gone to the voice. It logged "the door asked for
+     one line and this is not it: Good afternoon. Good afternoon, Boss. It is 24 degrees in Ballito right now." and
+     dropped a sentence that had already been heard. A GUARD THAT REPORTS IS NOT A GUARD: this is the same class as
+     565's silent page and 553's frozen clock, one layer along - the door knew, and told the trace instead of him.
+     So the test now runs where every other manner fence runs, on ONE SENTENCE at a time, before it reaches the
+     voice. mouthNotOwed keeps its own side effects (marking the line delivered, closing the directive), which is
+     exactly right at the moment the line is actually spoken. */
+  try {
+    if (mouthNotOwed(out)) {
+      logLine('mouth.not.owed.sentence', 'the door asked for one line and this is not it, so it is not spoken: '
+        + out.slice(0, 140), { level: 'warn', target: 'mouth' });
+      return;
+    }
+  } catch (e) {}
   const claimSaid = doorClaimIn(out);
   if (claimSaid && !claimSaid.supported) {
     try {
