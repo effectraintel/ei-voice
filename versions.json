@@ -1,8 +1,13 @@
 {
- "latest": 583,
- "updated": "2026-12-07T15:32",
+ "latest": 584,
+ "updated": "2026-12-07T16:20",
  "note": "written when a build is published. the door reads this to answer a version in the address.",
  "builds": [
+  {
+   "n": 584,
+   "at": "2026-12-07T16:20",
+   "file": "v584.html"
+  },
   {
    "n": 583,
    "at": "2026-12-07T15:32",
