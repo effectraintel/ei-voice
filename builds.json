@@ -2,6 +2,20 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 589,
+   "at": "2026-12-07T19:20",
+   "file": "v589.html",
+   "title": "the old door's hands on the new voice",
+   "summary": "speak and type are back, with a working composer over the lease, and the row of three chips returns as the old door's",
+   "detail": [
+    "BUILD 589. THE OLD DOOR'S TWO MODES, CARRIED ONTO THE LEASED ONE.",
+    "Boss, 7 Dec 2026 19:12: \"I wanted the old look and feel to run over the new voice etc... carry over the functionality to the new one.\" I had read his earlier \"old first\" as fix the old page, and it was not what he meant. The old page stays as it is; its hands move to the new one.",
+    "SPEAK | TYPE is back above the circle, in the old door's own layout, and it WORKS over the lease: SPEAK is the microphone open, TYPE mutes it and shows the composer, and a switch never closes the session (build 183's lesson, learned when selecting text killed the room).",
+    "The send is their own sendUserMessage(text), read from their bundle rather than guessed, with setMicMuted(isMuted) on the voice conversation; both are guarded because their text conversation class throws on setMicMuted.",
+    "The row of chips is three again. The voice chip returns as a STATE and not a picker - it names the voice that actually answers, the lease's Chris - so it tells the truth and the row keeps the old door's rhythm."
+   ]
+  },
+  {
    "n": 588,
    "at": "2026-12-07T19:26",
    "file": "v588.html",

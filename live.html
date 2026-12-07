@@ -128,10 +128,23 @@
      pickers for things the lease now owns, so they are gone and are not coming back. What stands
      beside the manner chip is not a control: it is the state of the ear, which the door really does
      know, so the row keeps its rhythm without offering a setting that no longer exists. */
-  #earchip, #mannerchip { font:inherit; font-size:11.5px; letter-spacing:.08em; color:var(--dim);
+  #voicechip, #earchip, #mannerchip { font:inherit; font-size:11.5px; letter-spacing:.08em; color:var(--dim);
     background:transparent; border:1px solid #3a332a; border-radius:999px; padding:5px 12px; cursor:pointer; }
-  #earchip { cursor:default; }
-  #earchip #earstate { color:#8d8474; }
+  #earchip, #voicechip { cursor:default; }
+  #earchip #earstate, #voicechip #voicename { color:#8d8474; }
+  /* BUILD 589. THE ROW IS THREE AGAIN, AND THE FIRST ONE IS NOT A PICKER.
+     The old door's row was voice · Kore / ears · live / manner · plain. 583 dropped the voice chip because it was a
+     picker for something the lease now owns, and dropping it changed the shape of the row Boss knows. It comes back
+     as the ears chip comes back: a STATE, not a control. It names the voice that is actually answering - the lease's
+     Chris - so it tells the truth and the rhythm of the row is the old door's again. */
+  /* THE OLD DOOR'S SPEAK | TYPE ROW, CARRIED OVER (build 589). It has been on the pre-lease door since build 183;
+     the thin page kept the stylesheet for it and lost the markup, so the leased door had no way to type at all. */
+  #modes { display:flex; gap:6px; justify-content:center; margin:10px 0 0; }
+  #modes button { font:inherit; font-size:11px; letter-spacing:.10em; text-transform:uppercase;
+    color:#6f675b; background:transparent; border:1px solid #3a332a; border-radius:999px;
+    padding:5px 13px; cursor:pointer; }
+  #modes button.on { color:#171310; background:var(--gold); border-color:var(--gold); }
+  body.textmode #modes { margin:0; }
   #mannername { color:var(--gold); }
 
   /* Liveness in three acts, the rule he set on 4 Nov 2026: a press has to be
@@ -382,6 +395,8 @@
      removed: the parts that exist only for a spoken door stand down when the mouth is shut, and
      what is left is one composer, one row holding the two modes and the handle, and one line of
      build. */
+  /* 589: in text mode the two modes and the circle sit side by side, which is the old door's own layout. */
+  body.textmode #controls { flex-direction:row; justify-content:center; align-items:center; gap:16px; }
   body.textmode #mic { width:46px; height:46px; margin:0; }
   body.textmode #mic .glyph { font-size:15px; }
   body.textmode #say { margin:4px auto 8px; }
@@ -514,6 +529,7 @@
 
 <footer>
   <div class="voicebar">
+    <span id="voicechip">voice · <span id="voicename">Chris</span></span>
     <span id="earchip">ears · <span id="earstate">live</span></span>
     <button id="mannerchip">manner · <span id="mannername">plain</span></button>
   </div>
@@ -523,6 +539,10 @@
     <button id="saysend" type="submit">send</button>
   </form>
   <div id="controls">
+    <div id="modes">
+      <button id="modespeak" class="on" type="button">speak</button>
+      <button id="modetype" type="button">type</button>
+    </div>
     <button id="mic" aria-label="open the door"><span class="glyph">◍</span></button>
   </div>
   <div id="bars"><i></i><i></i><i></i><i></i><i></i></div>
@@ -613,12 +633,12 @@
    threw before it was sent and this page has never once reached the trace. Boss, 7 Dec 2026
    16:09: "load but the button does nothing" - the button was never wired because nothing after
    line 1,537 ever ran. */
-if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '588'; }
+if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '589'; }
 /* THE FOOTER SAID "BUILD 582 · 2026 SAST" INSTEAD OF A TIME.
    The thin page never carried a build stamp, so the fallback `new Date().toString()` was used and
    the footer's slice(11,16) cut 'Mon Dec 07 2026 ...' at the year. The stamp is written like every
    earlier build's: an ISO minute, so the footer reads the hour and minute it was published. */
-if (typeof BUILD === 'undefined') { var BUILD = '2026-12-07T19:26'; }
+if (typeof BUILD === 'undefined') { var BUILD = '2026-12-07T19:20'; }
 
 /* THE NAMES THAT WENT WITH THE DELETED BLOCKS. Twenty of them were still referenced by code that
    survived the cut, and every one was a ReferenceError waiting at load: VOICES killed the page at
@@ -1803,6 +1823,70 @@ window.addEventListener('DOMContentLoaded', () => {
     try { localStorage.setItem(FOLD_KEY, next ? '1' : '0'); } catch {}
     applyFold(next);
   };
+  /* BUILD 589. THE OLD DOOR'S TWO MODES, CARRIED ONTO THE LEASED ONE.
+     Boss, 7 Dec 2026 19:12: "I wanted the old look and feel to run over the new voice etc... carry over the
+     functionality to the new one." The pre-lease door has had SPEAK | TYPE since build 183 and this page kept the
+     stylesheet and lost the row, so the leased door had no way to type at all.
+     THE MAPPING IS ONE TO ONE, because the lease owns the audio: SPEAK is the microphone open, TYPE is the
+     microphone muted with the composer showing, and a switch never closes the session - that is build 183's
+     lesson, learned when selecting text killed the room and the door with it.
+     THE TWO CALLS ARE READ FROM THEIR OWN BUNDLE, not guessed: setMicMuted(isMuted) on the voice conversation, and
+     sendUserMessage(text) with the text as a STRING (their signature is sendUserMessage(text, options), and a
+     text conversation is a different class that throws on setMicMuted, which is why both are guarded). */
+var leaseMode = 'speak';
+function leasePaintMode() {
+  try {
+    document.body.classList.toggle('textmode', leaseMode === 'type');
+    const sp = el('modespeak'), ty = el('modetype'), form = el('say');
+    if (sp) sp.classList.toggle('on', leaseMode === 'speak');
+    if (ty) ty.classList.toggle('on', leaseMode === 'type');
+    if (form) form.hidden = leaseMode !== 'type';
+  } catch (e) {}
+}
+function leaseSetMode(m) {
+  if (m === leaseMode) return;
+  leaseMode = m;
+  try { localStorage.setItem('ei-lease-mode', m); } catch (e) {}
+  leasePaintMode();
+  try { if (leaseSession && leaseSession.setMicMuted) leaseSession.setMicMuted(m === 'type'); } catch (e) {}
+  if (m === 'type') {
+    try { setState(sessionUp ? 'the door is open · type whenever you like' : 'text mode · tap the circle to open the door'); } catch (e) {}
+    try { hint('type it, then enter'); } catch (e) {}
+    try { el('saytext').focus(); } catch (e) {}
+  } else {
+    try { setState(sessionUp ? 'listening. speak whenever you like' : 'tap the circle to open the door'); } catch (e) {}
+    try { hint(sessionUp ? 'live now · tap the circle to be quiet' : 'one tap opens the microphone and the session together'); } catch (e) {}
+    try { el('saytext').blur(); } catch (e) {}
+  }
+  try { logLine('lease.mode', 'the door is in ' + m + ' mode', { level: 'info' }); } catch (e) {}
+}
+(function wireModes() {
+  const sp = el('modespeak'), ty = el('modetype'), form = el('say');
+  if (sp) sp.onclick = () => leaseSetMode('speak');
+  if (ty) ty.onclick = () => leaseSetMode('type');
+  if (form) form.onsubmit = (ev) => {
+    try { ev.preventDefault(); } catch (e) {}
+    const box = el('saytext');
+    const text = String((box && box.value) || '').trim();
+    if (!text) return;
+    if (!sessionUp || !leaseSession || !leaseSession.sendUserMessage) {
+      try { hint('the door is not open yet · tap the circle first'); } catch (e) {}
+      return;
+    }
+    try {
+      leaseSession.sendUserMessage(text);
+      if (box) box.value = '';
+      try { appendLive('you', text); } catch (e) {}
+      try { logLine('lease.said', 'typed: ' + text.slice(0, 120), { level: 'info' }); } catch (e) {}
+    } catch (e) {
+      try { hint('that did not send · try again'); } catch (_e) {}
+      try { logLine('lease.said.fail', String((e && e.message) || e).slice(0, 140), { level: 'warn' }); } catch (_e) {}
+    }
+  };
+  try { leaseMode = localStorage.getItem('ei-lease-mode') === 'type' ? 'type' : 'speak'; } catch (e) { leaseMode = 'speak'; }
+  leasePaintMode();
+})();
+
   /* Build 191. The way back down from the keyboard. */
   const minBtn = document.getElementById('minimise');
   if (minBtn) minBtn.onclick = () => {
