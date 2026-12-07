@@ -2,6 +2,16 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 555,
+   "at": "2026-12-06T16:20",
+   "file": "v555.html",
+   "title": "the cliff at the ceiling, and the ground's markdown read aloud",
+   "summary": "Two faults in the last answer of his morning run. A 225-character fact was spoken as 133 characters ending mid-clause, because the fallback cut used the soft breath of 140 while the ceiling is 220, so a line two characters over the ceiling fell all the way from whole to two thirds. And the ground writes markdown, so the voice was handed asterisks around The Wire and Luther and would have said them.",
+   "detail": [
+    "BUILD 555. THE FALLBACK CUT SPENDS THE CEILING, NOT THE SOFT BREATH.\n       His 7 Dec 2026 morning run, twice: at 06:25:37 a 222-char plot summary was spoken as 133 chars and at\n       06:27:00 a 225-char Idris Elba line was spoken as 133, both ending mid-clause (\"...and on December 6,\n       2026, he\"). The ceiling is 220 and the two branches above spend it, but this last branch cut at BREATH\n       (140), so a line two characters over the ceiling fell all the way from \"spoken whole\" to \"cut at 133\".\n       That is a cliff, not a breath: 219 chars is spoken entire and 221 is spoken in two thirds, and the\n       shorter one stops mid-sentence. The ceiling exists to protect his hearing and 550's rule says spend it on\n       complete sentences, so the fallback cuts at HARD like everything else."
+   ]
+  },
+  {
    "n": 554,
    "at": "2026-12-06T16:20",
    "file": "v554.html",

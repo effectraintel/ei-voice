@@ -980,7 +980,7 @@ function reciteActs(list) {
    green. ROLLBACK: 501. */
 
 const BUILD = '2026-12-06T16:20';
-const BUILD_NO = 554;
+const BUILD_NO = 555;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -9849,8 +9849,16 @@ function worldSpoken(r, facts) {
       } catch (e) {}
       return one;
     }
-    const cut = one.slice(0, BREATH);
-    /* A sentence that ends inside the breath is the cleanest place to stop, because the ground already chose
+    /* BUILD 555. THE FALLBACK CUT SPENDS THE CEILING, NOT THE SOFT BREATH.
+       His 7 Dec 2026 morning run, twice: at 06:25:37 a 222-char plot summary was spoken as 133 chars and at
+       06:27:00 a 225-char Idris Elba line was spoken as 133, both ending mid-clause ("...and on December 6,
+       2026, he"). The ceiling is 220 and the two branches above spend it, but this last branch cut at BREATH
+       (140), so a line two characters over the ceiling fell all the way from "spoken whole" to "cut at 133".
+       That is a cliff, not a breath: 219 chars is spoken entire and 221 is spoken in two thirds, and the
+       shorter one stops mid-sentence. The ceiling exists to protect his hearing and 550's rule says spend it on
+       complete sentences, so the fallback cuts at HARD like everything else. */
+    const cut = one.slice(0, HARD);
+    /* A sentence that ends inside the ceiling is the cleanest place to stop, because the ground already chose
        where its sentence ends and a word boundary is the fallback rather than the rule. */
     const stop = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('! '), cut.lastIndexOf('? '));
     if (stop > 55) {
@@ -14716,8 +14724,28 @@ function drawSpoken(text) {
    the figure is spoken instead - the voice reads digits correctly, he reads the figure on screen either way, and the
    shorter form is the one that gives him his ears back. Nothing is lost and no sentence is cut. */
 const BREATH_SPOKEN = 220;
+/* BUILD 555. THE GROUND WRITES MARKDOWN AND THE DOOR READ IT ALOUD.
+   His 7 Dec 2026 morning run: the film answer came back "The film *Above the Below* stars Idris Elba" and the
+   actors answer "starring in projects like *The Wire* and *Luther*", so the voice was handed asterisks. A person
+   does not say "asterisk The Wire asterisk", and the screen already shows him the emphasis. So the SPOKEN form
+   is stripped and the drawn line is left exactly as the ground wrote it: the screen keeps its markdown, the voice
+   never sees it. Underscores are deliberately NOT stripped, because in a spoken line a lone underscore is far more
+   likely to be part of a name or a file than to be emphasis. */
+function stripMarkup(s) {
+  return String(s || '')
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(/\*([^*]+)\*/g, '$1')
+    .replace(/^\s*#{1,6}\s+/gm, '')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 function speakForm(line) {
-  const text = String(line || '');
+  /* THE SPOKEN FORM IS THE STRIPPED FORM; the drawn line is untouched. */
+  const text = stripMarkup(line);
   let spoken = '';
   try { spoken = spokenForm(text) || ''; } catch (e) { return { say: text, why: 'plain' }; }
   if (!spoken || spoken === text) return { say: text, why: 'plain' };
