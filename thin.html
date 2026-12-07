@@ -569,6 +569,28 @@
 if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '574'; }
 if (typeof BUILD === 'undefined') { var BUILD = new Date().toString(); }
 
+/* THE NAMES THAT WENT WITH THE DELETED BLOCKS. Twenty of them were still referenced by code that
+   survived the cut, and every one was a ReferenceError waiting at load: VOICES killed the page at
+   line 1,822 on the first press of the button. Declared here, at the top, so no ordering and no
+   deleted block can make the page die again. The song, share and gift journeys are not carried by
+   this page, so their functions answer empty rather than pretending, which is the same rule the
+   compatibility block below already follows. */
+var VOICES = [];                    // the voice picker is gone; a stored name falls back to Kore
+var DECLS = [];                     // the declaration list the old build label read
+var SILENCED = 'ei-silenced';        // a sessionStorage key; removing it when absent is harmless
+var SUBJECTS = { list: [] };         // the held subjects the reader binds a follow-up to
+var nameIdx = { places: {}, names: {} };  // the place index, filled by the world block when it loads
+var MEMBER_KNOWN_PLACES = [];        // places the member record already holds
+var WORLD_SELF_REPORT = /$^/;        // a ground reporting on its own search; never matches until set
+var GIFT_CODE = '';                  // no gift is being claimed on this page
+var lastNoteAt = 0, sessionOpenedAt = 0, railAnsweredAt = 0, railCallsThisTurn = 0;
+var makeFiredAt = 0, makeDeliveredAt = 0, madeWatch = 0, madeShare = null;
+var shareChoices = [], shareStage = '', openWatchFrom = '';
+function applyArrival() {}
+function awaitSong() { return ''; }
+function guessHunt() { return ''; }
+function guessLast() { return ''; }
+
 const ONE_LINE = 'Answer in ONE short sentence. One sentence is all the room carries: a second sentence is '
   + 'words he hears after he has already stopped listening. Never stack two facts into one line to fit more in. ';
 const NO_CLAIM = 'You cannot send, post or deliver anything by talking. A send exists only as the result of the '
