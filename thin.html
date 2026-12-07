@@ -2749,9 +2749,35 @@ const gCode = document.getElementById('gcode');
 const gNote = document.getElementById('gnote');
 
 function gateSay(text, tone) {
-  gMsg.textContent = text || '';
-  gMsg.style.color = tone === 'bad' ? '#e0907e' : '#e8cfae';
+  try {
+    if (!gMsg) return;
+    gMsg.textContent = text || '';
+    gMsg.style.color = tone === 'bad' ? '#e0907e' : '#e8cfae';
+  } catch (e) {}
 }
+
+/* THE BUTTON IS WIRED HERE, NOT ONLY INSIDE showGate(). Boss, 7 Dec 2026 16:09: "load but the
+   button does nothing". The gate is drawn by the markup itself, so it is visible from the first
+   paint; but its handlers were attached only inside showGate(), which runs on ONE branch of the
+   boot. Take the other branch, or die before that branch, and the gate is on screen with nothing
+   behind it: a press does nothing and says nothing, which is exactly what he saw. Wiring is now
+   unconditional and null-safe, so the button works whether or not the boot ever reaches the gate
+   decision, and it says so in the trace when it is wired. */
+function wireGate() {
+  try {
+    if (gBtn) gBtn.onclick = onUnlockTap;
+    if (gAlt) gAlt.onclick = function () {
+      try { if (gCode) gCode.classList.remove('ghidden'); } catch (e) {}
+      if (gBtn) { gBtn.textContent = 'enrol this device'; gBtn.onclick = onEnrolTap; }
+      if (gNote) gNote.textContent = 'A one-time code, from My Authorised Devices on a device that is already in the door. It works once and lasts ten minutes. With no device left, ask the engine for one. After that the device alone is enough.';
+      try { document.getElementById('code').focus(); } catch (e) {}
+    };
+    try { logLine('gate.wired', 'the open button is wired \u00b7 ' + (gBtn ? 'present' : 'MISSING'), { level: 'info' }); } catch (e) {}
+  } catch (e) {
+    try { logLine('gate.wire.fail', String((e && e.message) || e).slice(0, 140), { level: 'error' }); } catch (_e) {}
+  }
+}
+wireGate();
 
 /* Every call through the door to a rail is written down as it is made - Edwin, 7 Nov 2026:
    "Can I see more detail like when there is actually a call going through the door to Knownforme".
@@ -3025,21 +3051,14 @@ function dropClosedPass(why) {
 }
 
 function showGate(reason) {
-  gateEl.classList.remove('open');
+  try { if (gateEl) gateEl.classList.remove('open'); } catch (e) {}
   try { const gl = document.getElementById('glater'); if (gl) gl.classList.add('ghidden'); } catch (e) {}
-  gCode.classList.add('ghidden');
-  gBtn.textContent = 'open the door';
-  gBtn.onclick = onUnlockTap;
-  gAlt.textContent = 'set this device up instead';
-  gAlt.onclick = () => {
-    gCode.classList.remove('ghidden');
-    gBtn.textContent = 'enrol this device';
-    gBtn.onclick = onEnrolTap;
-    gNote.textContent = 'A one-time code, from My Authorised Devices on a device that is already in the door. It works once and lasts ten minutes. With no device left, ask the engine for one. After that the device alone is enough.';
-    document.getElementById('code').focus();
-  };
+  try { if (gCode) gCode.classList.add('ghidden'); } catch (e) {}
+  if (gBtn) gBtn.textContent = 'open the door';
+  if (gAlt) gAlt.textContent = 'set this device up instead';
+  wireGate();
   gateSay(reason || arrivalNote);
-  gNote.textContent = gNote.textContent || '';
+  if (gNote) gNote.textContent = gNote.textContent || '';
   if (!doorSession() && !reason) {
     gateSay(arrivalNote || '');
   }
