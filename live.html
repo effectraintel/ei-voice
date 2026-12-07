@@ -628,7 +628,7 @@
    threw before it was sent and this page has never once reached the trace. Boss, 7 Dec 2026
    16:09: "load but the button does nothing" - the button was never wired because nothing after
    line 1,537 ever ran. */
-if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '602'; }
+if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '603'; }
 /* THE FOOTER SAID "BUILD 582 · 2026 SAST" INSTEAD OF A TIME.
    The thin page never carried a build stamp, so the fallback `new Date().toString()` was used and
    the footer's slice(11,16) cut 'Mon Dec 07 2026 ...' at the year. The stamp is written like every
@@ -7233,6 +7233,33 @@ function doorAudioStates() {
   return st;
 }
 
+/* THE RE-ARM. Their connection owns the microphone, so their own method has to take it back: enableMicrophone()
+   calls setMicrophoneEnabled(true), which re-acquires the device and republishes the track. Our setMicMuted is good
+   only for the mute flag afterwards. Called on every return, because asking for a track that is already live costs
+   nothing, and asking only when we believe it is dead is how a guess gets baked into the door. */
+function doorRearmMic(why) {
+  var before = doorMicState(), asked = false, refused = '';
+  try {
+    var c = leaseSession && (leaseSession.connection || leaseSession);
+    if (c && typeof c.enableMicrophone === 'function') {
+      var p = c.enableMicrophone();
+      if (p && typeof p.catch === 'function') {
+        p.catch(function (e) {
+          try { logLine('door.mic', 'enableMicrophone refused · ' + String(e && e.message || e), { level: 'error' }); } catch (x) {}
+        });
+      }
+      asked = true;
+    } else { refused = 'their connection has no enableMicrophone'; }
+  } catch (e) { refused = String(e && e.message || e); }
+  try { if (leaseSession && typeof leaseSession.setMicMuted === 'function') leaseSession.setMicMuted(leaseMode === 'type'); } catch (e) {}
+  try {
+    logLine('door.mic', 're-arm · before [' + doorMicLine(before) + '] · enableMicrophone '
+      + (asked ? 'called' : 'NOT AVAILABLE' + (refused ? ' · ' + refused : '')) + ' · ' + String(why || ''),
+      { level: asked ? 'info' : 'error' });
+  } catch (e) {}
+  return asked;
+}
+
 /* iOS suspends these on hidden; resuming is a no-op on one already running. */
 function doorResumeAudio(why) {
   var before = doorAudioStates(), resumed = 0, refused = 0;
@@ -7255,11 +7282,43 @@ function doorResumeAudio(why) {
   return before;
 }
 
+/* WHAT THEIR CLIENT ACTUALLY HOLDS. Build 602 assumed a suspended audio context was the whole fault and resumed
+   them on return; the 20:55:40 trace killed that theory outright (audio [running,running], resumed 0) and the ear
+   still did not come back. Their WebRTC connection drops the microphone track itself, and setMicMuted only flips
+   `track.enabled` on whatever track it can still see, so unmuting a dropped track re-enables nothing and the door
+   looks healthy while hearing nothing. This reads the real track, so the verdict is evidence and not our own flag. */
+function doorMicState() {
+  var st = { known: false, present: false, ready: '', enabled: null, muted: null };
+  try {
+    var inp = leaseSession && leaseSession.input;
+    if (inp) {
+      st.known = true;
+      if (typeof inp.isMuted === 'boolean') st.muted = inp.isMuted;
+      var t = inp._mediaStreamTrack || inp.mediaStreamTrack || null;
+      if (t) {
+        st.present = true;
+        st.ready = String(t.readyState || '');
+        if (typeof t.enabled === 'boolean') st.enabled = t.enabled;
+      }
+    }
+  } catch (e) {}
+  return st;
+}
+
+function doorMicLine(st) {
+  return 'track ' + (st.present ? 'present' : 'MISSING')
+    + (st.ready ? ' · ' + st.ready : '')
+    + (st.enabled === null ? '' : ' · enabled ' + st.enabled)
+    + (st.muted === null ? '' : ' · muted ' + st.muted);
+}
+
 /* Can the door actually hear him right now? */
 function doorEarOk() {
   if (!sessionUp || leaseClosed) return false;
   if (leaseMicShut) return false;
   if (document.visibilityState === 'hidden') return false;
+  var ms = doorMicState();
+  if (ms.known && (!ms.present || (ms.ready && ms.ready !== 'live') || ms.enabled === false)) return false;
   try {
     var c = doorAudioContexts();
     for (var i = 0; i < c.length; i++) {
@@ -7320,6 +7379,7 @@ function doorUnpark() {
   /* THE CLOCK STARTS AGAIN ON RETURN, or the absence it just refused to judge would still be sitting in the
      counter and close the door one tick later. Caught by the harness: 10 minutes away, resumed, then closed anyway. */
   doorLastTurnAt = Date.now();
+  if (leaseMode !== 'type') { try { doorRearmMic('the page came back'); } catch (e) {} }
   try { leaseEarSet(leaseMode === 'type', 'the page came back'); } catch (e) {}
   try { logLine('door.back', 'the page came back · same conversation · ' + quiet + 's since the last turn · audio was [' + before.join(',') + ']', { level: 'info' }); } catch (e) {}
   doorArmIdle();
@@ -7327,13 +7387,14 @@ function doorUnpark() {
   setTimeout(function () {
     try {
       if (!sessionUp || leaseClosed) return;
+      var ms = doorMicState();
       if (doorEarOk()) {
         try { setState('the door is open again · speak whenever you like'); } catch (e) {}
-        try { logLine('door.ear', 'the ear is open again after ' + quiet + 's away · audio [' + doorAudioStates().join(',') + ']', { level: 'info' }); } catch (e) {}
+        try { logLine('door.ear', 'the ear is open again after ' + quiet + 's away · ' + doorMicLine(ms) + ' · audio [' + doorAudioStates().join(',') + ']', { level: 'info' }); } catch (e) {}
         doorArmIdle();
       } else {
         try { setState('the door is open · the microphone did not come back · reload the page to hear it'); } catch (e) {}
-        try { logLine('door.ear', 'THE MICROPHONE DID NOT COME BACK after ' + quiet + 's away · audio [' + doorAudioStates().join(',') + '] · the silence clock is held, so a deaf door cannot time out a man who is talking', { level: 'error' }); } catch (e) {}
+        try { logLine('door.ear', 'THE MICROPHONE DID NOT COME BACK after ' + quiet + 's away · ' + doorMicLine(ms) + ' · audio [' + doorAudioStates().join(',') + '] · the silence clock is held, so a deaf door cannot time out a man who is talking', { level: 'error' }); } catch (e) {}
         doorIdleNote('the microphone did not come back');
       }
     } catch (e) {}
