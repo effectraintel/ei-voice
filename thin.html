@@ -583,7 +583,7 @@
    threw before it was sent and this page has never once reached the trace. Boss, 7 Dec 2026
    16:09: "load but the button does nothing" - the button was never wired because nothing after
    line 1,537 ever ran. */
-if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '578'; }
+if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '579'; }
 if (typeof BUILD === 'undefined') { var BUILD = new Date().toString(); }
 
 /* THE NAMES THAT WENT WITH THE DELETED BLOCKS. Twenty of them were still referenced by code that
@@ -7135,7 +7135,38 @@ function srcLinks(d) {
 
 
 function soundIsReal(x) { return !!(x && String(x).trim()); }
-function keepCurrent() {}   // the build check died with the 23,000 lines it was checking
+/* THE BUILD CHECK DIED WITH THE 23,000 LINES IT WAS CHECKING, SO A BOOKMARK COULD SERVE A CACHED
+   COPY FOR EVER. Boss, 7 Dec 2026 16:56, three builds later: "No it it is still loading 576..."
+   He opens the door from an installed bookmark to a bare URL, so nothing in the address ever
+   changed and the CDN kept handing his phone the same copy; this function was an empty stub, so
+   nothing told him a newer build existed. Builds 577 and 578 were live and he never saw either.
+   THE FIX IS A CACHE-PROOF CHECK. build.json is fetched with cache:'no-store' and a fresh query,
+   and when it names a different build the page reloads at a URL THAT HAS NEVER BEEN SEEN
+   (?b=NNN), which a cache cannot answer from its own store. ONE ATTEMPT PER BUILD PER TAB, so a
+   CDN that lags cannot make the page reload itself in a loop: the second time it finds the same
+   answer it writes build.stuck to the trace and stays put, saying so plainly rather than
+   pretending it moved. */
+function keepCurrent() {
+  try {
+    var want = String(BUILD_NO);
+    var tried = '';
+    try { tried = sessionStorage.getItem('ei-tried-build') || ''; } catch (e) {}
+    fetch('build.json?t=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (b) {
+        var live = String((b && b.build) || '');
+        if (!live || live === want) return;
+        if (tried === live) {
+          try { logLine('build.stuck', 'the cache keeps serving build ' + want + ' though ' + live + ' is live \u00b7 reload the bookmark once', { level: 'notice' }); } catch (e) {}
+          return;
+        }
+        try { sessionStorage.setItem('ei-tried-build', live); } catch (e) {}
+        try { logLine('build.move', 'taking build ' + live + ' over ' + want, { level: 'info' }); } catch (e) {}
+        try { location.replace(location.pathname + '?b=' + encodeURIComponent(live) + (location.hash || '')); } catch (e) {}
+      })
+      .catch(function () {});
+  } catch (e) {}
+}
 function askIsAboutTheDoor(q) {
   return /\b(the door|this door|you open|your name|who are you)\b/i.test(String(q || ''));
 }
