@@ -628,7 +628,7 @@
    threw before it was sent and this page has never once reached the trace. Boss, 7 Dec 2026
    16:09: "load but the button does nothing" - the button was never wired because nothing after
    line 1,537 ever ran. */
-if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '603'; }
+if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '604'; }
 /* THE FOOTER SAID "BUILD 582 · 2026 SAST" INSTEAD OF A TIME.
    The thin page never carried a build stamp, so the fallback `new Date().toString()` was used and
    the footer's slice(11,16) cut 'Mon Dec 07 2026 ...' at the year. The stamp is written like every
@@ -1816,22 +1816,15 @@ const BRIEF = NO_CLAIM + ONE_LINE +
   'him to repeat something the door has just given you.';
 
 // If the page cannot say which build it is, every missing change becomes an argument with a cache.
-window.addEventListener('DOMContentLoaded', () => {
-  fitHeight();
-  foldForDoor(false);
-  /* BUILD 597. THE SENSING WAS WRITTEN IN 546 AND NEVER ONCE RAN.
-     Found while wiring the profile: senseAtThreshold and memberRefine are both defined in this page and neither was
-     called from anywhere, so MEMBER stayed null for the whole life of every session and every value the brief was told
-     came from the fallbacks in leaseVars - 'South Africa', 'metric', 'Celsius', 'rand', 'English'. The device was never
-     asked what it knew. Sensing is synchronous and asks nobody anything, so it goes first, before any click. */
-  try { senseAtThreshold(); } catch (e) {}
-  try { if (DOOR_CRED) memberRefine(); } catch (e) {}
-  const foldBtn = document.getElementById('fold');
-  if (foldBtn) foldBtn.onclick = () => {
-    const next = !document.body.classList.contains('tight');
-    try { localStorage.setItem(FOLD_KEY, next ? '1' : '0'); } catch {}
-    applyFold(next);
-  };
+/* BUILD 604. THE MODE STATE WAS TRAPPED INSIDE THE DOMContentLoaded CALLBACK.
+   Found at 23:20 on 7 Dec 2026, the moment Boss reported the door went quiet on a tab switch: doorUnpark read
+   leaseMode, which was declared with `var` INSIDE the DOMContentLoaded handler, so it was local to that callback
+   and invisible 5,500 lines later. In 602 that read sat inside a try/catch and the ReferenceError was swallowed,
+   so the ear was never re-armed and the door went deaf in silence. In 603 the read moved outside the try, so the
+   same error surfaced and killed the rest of the return. The state and the two functions now live at file scope,
+   where every path can read them; only the WIRING stays in the callback, because wiring needs the elements to
+   exist. A silent catch around a name that does not exist hides a fault for a whole build, which is why this is
+   hoisted rather than guarded. */
   /* BUILD 589. THE OLD DOOR'S TWO MODES, CARRIED ONTO THE LEASED ONE.
      Boss, 7 Dec 2026 19:12: "I wanted the old look and feel to run over the new voice etc... carry over the
      functionality to the new one." The pre-lease door has had SPEAK | TYPE since build 183 and this page kept the
@@ -1869,6 +1862,22 @@ function leaseSetMode(m) {
   }
   try { logLine('lease.mode', 'the door is in ' + m + ' mode', { level: 'info' }); } catch (e) {}
 }
+window.addEventListener('DOMContentLoaded', () => {
+  fitHeight();
+  foldForDoor(false);
+  /* BUILD 597. THE SENSING WAS WRITTEN IN 546 AND NEVER ONCE RAN.
+     Found while wiring the profile: senseAtThreshold and memberRefine are both defined in this page and neither was
+     called from anywhere, so MEMBER stayed null for the whole life of every session and every value the brief was told
+     came from the fallbacks in leaseVars - 'South Africa', 'metric', 'Celsius', 'rand', 'English'. The device was never
+     asked what it knew. Sensing is synchronous and asks nobody anything, so it goes first, before any click. */
+  try { senseAtThreshold(); } catch (e) {}
+  try { if (DOOR_CRED) memberRefine(); } catch (e) {}
+  const foldBtn = document.getElementById('fold');
+  if (foldBtn) foldBtn.onclick = () => {
+    const next = !document.body.classList.contains('tight');
+    try { localStorage.setItem(FOLD_KEY, next ? '1' : '0'); } catch {}
+    applyFold(next);
+  };
 (function wireModes() {
   const sp = el('modespeak'), ty = el('modetype'), form = el('say');
   if (sp) sp.onclick = () => leaseSetMode('speak');
