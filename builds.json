@@ -2,6 +2,16 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 586,
+   "at": "2026-12-07T18:58",
+   "file": "v586.html",
+   "title": "a dry door hands over to the door that speaks",
+   "summary": "when their server refuses the socket because the minutes are gone, the leased page takes him to v574.html instead of leaving him at a door that cannot open",
+   "detail": [
+    "BUILD 586. A DOOR THAT CANNOT OPEN HANDS OVER TO THE DOOR THAT CAN.\n         Boss, 7 Dec 2026 18:51, with a screenshot of door.effectra.ai/v574.html working: \"that goes to the old one\".\n         He is right, and it is the correct reading: the leased door is dry until the minutes return, and the pre-lease\n         page still speaks on Google's own rail, so leaving him at a door that says it cannot open is choosing to be\n         broken when a working door already exists one URL away.\n         WHAT THIS DOES NOT DO: it does not make the old page the door. live.html stays the latest build and opens on\n         the lease the moment there are minutes; the hand-over happens only after their server has actually refused\n         the socket, and it is written as door.fallback so the trace shows why he is on v574 rather than 586. The old\n         page is a fallback, never a rollback: a publish still means live.html plus its pin plus build.json, and the\n         moment the lease answers this line never runs."
+   ]
+  },
+  {
    "n": 585,
    "at": "2026-12-07T18:55",
    "file": "v585.html",

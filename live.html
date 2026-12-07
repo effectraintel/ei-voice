@@ -613,12 +613,12 @@
    threw before it was sent and this page has never once reached the trace. Boss, 7 Dec 2026
    16:09: "load but the button does nothing" - the button was never wired because nothing after
    line 1,537 ever ran. */
-if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '585'; }
+if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '586'; }
 /* THE FOOTER SAID "BUILD 582 · 2026 SAST" INSTEAD OF A TIME.
    The thin page never carried a build stamp, so the fallback `new Date().toString()` was used and
    the footer's slice(11,16) cut 'Mon Dec 07 2026 ...' at the year. The stamp is written like every
    earlier build's: an ISO minute, so the footer reads the hour and minute it was published. */
-if (typeof BUILD === 'undefined') { var BUILD = '2026-12-07T18:55'; }
+if (typeof BUILD === 'undefined') { var BUILD = '2026-12-07T18:58'; }
 
 /* THE NAMES THAT WENT WITH THE DELETED BLOCKS. Twenty of them were still referenced by code that
    survived the cut, and every one was a ReferenceError waiting at load: VOICES killed the page at
@@ -7123,7 +7123,31 @@ async function startChannel(mode) {
         ? 'the voice lease has no minutes left, so the door cannot open until it is topped up'
         : 'the door did not open');
     } catch (_e) {}
-    if (leaseGone) { try { warn('the voice lease has no minutes left · a tap cannot fix this one'); } catch (_e) {} }
+    if (leaseGone) {
+      /* BUILD 586. A DOOR THAT CANNOT OPEN HANDS OVER TO THE DOOR THAT CAN.
+         Boss, 7 Dec 2026 18:51, with a screenshot of door.effectra.ai/v574.html working: "that goes to the old one".
+         He is right, and it is the correct reading: the leased door is dry until the minutes return, and the pre-lease
+         page still speaks on Google's own rail, so leaving him at a door that says it cannot open is choosing to be
+         broken when a working door already exists one URL away.
+         WHAT THIS DOES NOT DO: it does not make the old page the door. live.html stays the latest build and opens on
+         the lease the moment there are minutes; the hand-over happens only after their server has actually refused
+         the socket, and it is written as door.fallback so the trace shows why he is on v574 rather than 586. The old
+         page is a fallback, never a rollback: a publish still means live.html plus its pin plus build.json, and the
+         moment the lease answers this line never runs. */
+      try { logLine('door.fallback', 'the lease refused, so the door hands over to v574.html on the old rail', { level: 'warn' }); } catch (_e) {}
+      try { warn('the voice lease has no minutes left · taking you to the door that still speaks'); } catch (_e) {}
+      try { setState('the voice lease has no minutes left · the old door is opening'); } catch (_e) {}
+      /* A backgrounded tab must not lose the hand-over, which is the 565 lesson: iOS freezes timers, so the move is
+         re-armed until the page is in front rather than fired once into a hidden tab. */
+      (function handOver(n) {
+        setTimeout(function () {
+          try {
+            if (document.visibilityState === 'hidden') { handOver(n + 1); return; }
+            location.replace('v574.html?fallback=lease');
+          } catch (_e) {}
+        }, n === 0 ? 1600 : 1500);
+      })(0);
+    }
   }
 }
 
