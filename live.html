@@ -600,7 +600,7 @@
    threw before it was sent and this page has never once reached the trace. Boss, 7 Dec 2026
    16:09: "load but the button does nothing" - the button was never wired because nothing after
    line 1,537 ever ran. */
-if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '595'; }
+if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '596'; }
 /* THE FOOTER SAID "BUILD 582 · 2026 SAST" INSTEAD OF A TIME.
    The thin page never carried a build stamp, so the fallback `new Date().toString()` was used and
    the footer's slice(11,16) cut 'Mon Dec 07 2026 ...' at the year. The stamp is written like every
@@ -6731,7 +6731,7 @@ async function leaseOpenSocket(signedUrl, mode) {
     /* THE SESSION OBJECT, CAUGHT THE MOMENT IT EXISTS. Their SDK fires onConnect from inside
        startSession, before startSession has returned, so inside onConnect `leaseSession` is still
        null. This callback fires one line earlier with the conversation in hand. */
-    onConversationCreated: function (c) { try { leaseSession = c; } catch (e) {} },
+    onConversationCreated: function (c) { try { leaseSession = c; leaseClosed = false; } catch (e) {} },
     signedUrl: signedUrl,
     connectionType: 'websocket',
     useWakeLock: true,
@@ -7070,10 +7070,35 @@ async function startChannel(mode) {
   }
 }
 
-/* Leaving closes the session rather than leaving it to time out. */
+/* BUILD 596. LEAVING MUST CLOSE THE CONVERSATION, NOT LEAVE IT TO THEIR CEILING.
+   Boss, 7 Dec 2026 20:05: "Also check why my door session remains open even after I existed the door".
+   READ FROM THEIR OWN RECORDS, not guessed: of the last eight conversations, TWO RAN EXACTLY 600 SECONDS - the
+   agent's own max_duration_seconds - with 53 and 13 messages, while one that was ended properly stopped at 314.
+   So the session was not lingering by chance: nothing on this page ever told them it was over, and their agent is
+   configured never to end on silence (silence_end_call_timeout -1), so the only thing that could stop it was the
+   ten-minute ceiling, and his minutes were spent all the way to it.
+   THE CAUSE IS THE EVENT, NOT THE CALL. The close hung on `pagehide` alone, which iOS does not fire when you switch
+   apps or leave a tab standing in the app switcher; the page stays alive with its socket open and the conversation
+   keeps running. `visibilitychange` to hidden is the signal that actually fires, so the close listens to that, to
+   beforeunload and to pagehide, and fires ONCE per session however many of them arrive. The closed session is set to
+   null so nothing on the page still believes it is live, and a new session clears the flag.
+   THE TRADE, stated plainly: coming back after leaving no longer resumes that conversation, because it is over. The
+   turn record carries the last exchanges into the next open, which is why turn.write exists at all. */
+var leaseClosed = false;
+function leaseClose(why) {
+  if (leaseClosed) return;
+  leaseClosed = true;
+  try {
+    if (leaseSession && typeof leaseSession.endSession === 'function') leaseSession.endSession();
+  } catch (e) {}
+  try { leaseSession = null; sessionUp = false; listening = false; } catch (e) {}
+  try { logLine('lease.closed: ' + (why || 'left the door')); } catch (e) {}
+}
 try {
-  window.addEventListener('pagehide', function () {
-    try { if (leaseSession && leaseSession.endSession) leaseSession.endSession(); } catch (e) {}
+  window.addEventListener('pagehide', function () { leaseClose('pagehide'); });
+  window.addEventListener('beforeunload', function () { leaseClose('beforeunload'); });
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') leaseClose('the page went to the background');
   });
 } catch (e) {}
 
