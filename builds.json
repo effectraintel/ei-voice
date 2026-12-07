@@ -2,6 +2,16 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 567,
+   "at": "2026-12-06T16:20",
+   "file": "v567.html",
+   "title": "the greeting stops performing",
+   "summary": "Boss has heard Hello Boss. I sound like I'm bored, but I'm really excited to help you out at every open for weeks. It was HARDCODED in greetLine, so no manner setting could ever touch it, and it is a recited self-description with enthusiasm his manner rules forbid outright. It is now the moment named and nothing else, from the hour the device already reported at the threshold: Morning, Boss. / Afternoon, Boss. / Evening, Boss. Twelve checks green, including that it carries no question, no offer and no enthusiasm. The first-ever line is untouched.",
+   "detail": [
+    "BUILD 567. THE GREETING WAS A PERFORMANCE. Every open for weeks has said \"Hello Boss. I sound like I'm bored, but\n     I'm really excited to help you out.\" \u2014 a recited self-description with enthusiasm his manner rules forbid outright,\n     and it was HARDCODED, so no manner setting could ever touch it. It is the first thing he hears at every open, and\n     he has reported it more than once.\n     His manner is plain by default: no offers, no enthusiasm, no talk invented to fill the moment. A greeting is the\n     moment named and nothing else. The hour is the device's own, already sensed at the threshold, so this costs\n     nothing and asks nobody."
+   ]
+  },
+  {
    "n": 566,
    "at": "2026-12-06T16:20",
    "file": "v566.html",

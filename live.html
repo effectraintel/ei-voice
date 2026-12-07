@@ -980,7 +980,7 @@ function reciteActs(list) {
    green. ROLLBACK: 501. */
 
 const BUILD = '2026-12-06T16:20';
-const BUILD_NO = 566;
+const BUILD_NO = 567;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -19226,7 +19226,19 @@ let greetClaimed = false;
 
 function greetLine(fresh) {
   if (fresh) return 'I am here. Ask me anything, out loud, and I will do it. If you want to know what I can do, say help.';
-  return "Hello Boss. I sound like I'm bored, but I'm really excited to help you out.";
+  /* BUILD 567. THE GREETING WAS A PERFORMANCE. Every open for weeks has said "Hello Boss. I sound like I'm bored, but
+     I'm really excited to help you out." — a recited self-description with enthusiasm his manner rules forbid outright,
+     and it was HARDCODED, so no manner setting could ever touch it. It is the first thing he hears at every open, and
+     he has reported it more than once.
+     His manner is plain by default: no offers, no enthusiasm, no talk invented to fill the moment. A greeting is the
+     moment named and nothing else. The hour is the device's own, already sensed at the threshold, so this costs
+     nothing and asks nobody. */
+  try {
+    const tz = memberAttr('timezone') || undefined;
+    const h = Number(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hour12: false, timeZone: tz }).format(new Date()));
+    if (isFinite(h)) return (h < 12 ? 'Morning' : (h < 18 ? 'Afternoon' : 'Evening')) + ', Boss.';
+  } catch (e) {}
+  return 'Hello, Boss.';
 }
 
 function sayGreeting() {
