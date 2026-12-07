@@ -613,12 +613,12 @@
    threw before it was sent and this page has never once reached the trace. Boss, 7 Dec 2026
    16:09: "load but the button does nothing" - the button was never wired because nothing after
    line 1,537 ever ran. */
-if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '584'; }
+if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '585'; }
 /* THE FOOTER SAID "BUILD 582 · 2026 SAST" INSTEAD OF A TIME.
    The thin page never carried a build stamp, so the fallback `new Date().toString()` was used and
    the footer's slice(11,16) cut 'Mon Dec 07 2026 ...' at the year. The stamp is written like every
    earlier build's: an ISO minute, so the footer reads the hour and minute it was published. */
-if (typeof BUILD === 'undefined') { var BUILD = '2026-12-07T18:26'; }
+if (typeof BUILD === 'undefined') { var BUILD = '2026-12-07T18:55'; }
 
 /* THE NAMES THAT WENT WITH THE DELETED BLOCKS. Twenty of them were still referenced by code that
    survived the cut, and every one was a ReferenceError waiting at load: VOICES killed the page at
@@ -7100,8 +7100,30 @@ async function startChannel(mode) {
 
   } catch (e) {
     sessionUp = false; connecting = false; leaseOpening = false; leaseOpeningAt = 0;
-    try { logLine('lease.fail', String((e && e.message) || e).slice(0, 180), { level: 'error' }); } catch (_e) {}
-    try { setState('the door did not open'); } catch (_e) {}
+    const why = String((e && (e.message || e.reason)) || e);
+    try { logLine('lease.fail', why.slice(0, 180), { level: 'error' }); } catch (_e) {}
+    /* BUILD 585. WHEN THE LEASE ITSELF REFUSES, THE DOOR NAMES WHAT IS MISSING INSTEAD OF SAYING IT DID NOT OPEN.
+       Boss, 7 Dec 2026 18:46: "Door not opening". THE TRACE said the open was perfect and then: lease.open.begin
+       "opening · unlock · pass in hand", lease.mint.begin "asking the gateway for a socket", and 1.9 seconds later
+       lease.fail "The AI agent you are trying to reach is not available." The pass was minted, the gateway answered,
+       the signed socket was handed over, and THEIR server closed it with code 3000 and that sentence, because the
+       account is at 40,000 of 40,000 characters (reset 4 January 2027). Proved directly against their socket, so it
+       is their refusal and not our build. What the screen said was "the door did not finish opening. one tap on the
+       circle and it tries again" - which is true of a fault a tap can fix and false of this one, so he was invited to
+       tap a door that could not open for a reason tapping never changes. A refusal we can name must be named: the
+       lease has no minutes, and no tap finds any. */
+    const leaseGone = /not available|quota|credit|limit reached|exceeded/i.test(why);
+    try {
+      logLine(leaseGone ? 'lease.refused' : 'lease.fail', leaseGone
+        ? 'their server closed the socket: the lease has no minutes left · ' + why.slice(0, 120)
+        : why.slice(0, 180), { level: 'error' });
+    } catch (_e) {}
+    try {
+      setState(leaseGone
+        ? 'the voice lease has no minutes left, so the door cannot open until it is topped up'
+        : 'the door did not open');
+    } catch (_e) {}
+    if (leaseGone) { try { warn('the voice lease has no minutes left · a tap cannot fix this one'); } catch (_e) {} }
   }
 }
 

@@ -2,6 +2,16 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 585,
+   "at": "2026-12-07T18:55",
+   "file": "v585.html",
+   "title": "the lease names its own refusal",
+   "summary": "when their server closes the socket because the minutes are gone, the door says so instead of inviting a tap that cannot help",
+   "detail": [
+    "BUILD 585. WHEN THE LEASE ITSELF REFUSES, THE DOOR NAMES WHAT IS MISSING INSTEAD OF SAYING IT DID NOT OPEN.\n       Boss, 7 Dec 2026 18:46: \"Door not opening\". THE TRACE said the open was perfect and then: lease.open.begin\n       \"opening \u00b7 unlock \u00b7 pass in hand\", lease.mint.begin \"asking the gateway for a socket\", and 1.9 seconds later\n       lease.fail \"The AI agent you are trying to reach is not available.\" The pass was minted, the gateway answered,\n       the signed socket was handed over, and THEIR server closed it with code 3000 and that sentence, because the\n       account is at 40,000 of 40,000 characters (reset 4 January 2027). Proved directly against their socket, so it\n       is their refusal and not our build. What the screen said was \"the door did not finish opening. one tap on the\n       circle and it tries again\" - which is true of a fault a tap can fix and false of this one, so he was invited to\n       tap a door that could not open for a reason tapping never changes. A refusal we can name must be named: the\n       lease has no minutes, and no tap finds any."
+   ]
+  },
+  {
    "n": 584,
    "at": "2026-12-07T16:20",
    "file": "v584.html",

@@ -27,11 +27,14 @@ def main():
     n = int(sys.argv[1]); title = sys.argv[2]; summary = sys.argv[3]
     src = open(os.path.join(HERE, "live.html"), encoding="utf-8").read()
 
-    declared = re.search(r"const BUILD_NO = (\d+);", src)
+    # THE THIN PAGE DECLARES ITS BUILD WITH var AND AS A STRING, because the names had to be hoisted out of
+    # the dead zones that killed it at load (build 574). The publisher read only the old const form and so
+    # refused a page that was perfectly stamped.
+    declared = re.search(r"(?:const|var|let)\s+BUILD_NO\s*=\s*'?(\d+)'?\s*;", src)
     if not declared or int(declared.group(1)) != n:
         sys.exit("live.html says build %s, not %d. Bump BUILD_NO first." % (declared.group(1) if declared else "?", n))
 
-    stamp = re.search(r"const BUILD = '([^']+)';", src)
+    stamp = re.search(r"(?:const|var|let)\s+BUILD\s*=\s*'([^']+)'\s*;", src)
     at = (stamp.group(1) if stamp else "")[:16]
 
     # 1. the pinned copy
