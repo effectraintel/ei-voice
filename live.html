@@ -980,7 +980,7 @@ function reciteActs(list) {
    green. ROLLBACK: 501. */
 
 const BUILD = '2026-12-06T16:20';
-const BUILD_NO = 573;
+const BUILD_NO = 574;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -2286,6 +2286,14 @@ async function heardFlush(why) {
   let heardAlt = (probeAt && Date.now() - probeAt < 8000) ? probeText : gemText;
   if (!String(heardAlt || '').trim() && relayEarAlt && relayEarAlt !== heard) heardAlt = relayEarAlt;
   relayEarAlt = '';
+  /* BUILD 574. THE EAR'S FINAL LANDS AFTER THE RELAY HAS ALREADY CARRIED, SO READING IT AT CARRY TIME READS NOTHING.
+     Measured on his own turn at 11:10:38: the relay carried at .853 with "Polito Mall", and the ear's own final -
+     "ballito mall", correct, at 0.914 - arrived at .879, TWENTY-SIX MILLISECONDS LATER. 573 captured the ear's words
+     inside scribeTurn, where they did not exist yet, so the correction never ran and "Polito Mall" was drawn as his
+     sentence and then looked up. earText is read HERE instead, at the settle, by which time the ear has spoken. */
+  if (!String(heardAlt || '').trim() && String(earText || '').trim() && String(earText).trim() !== heard) {
+    heardAlt = String(earText).trim();
+  }
   try { heard = hearReconcile(heard, heardAlt); }
   catch (e) { try { logLine('hear.reconcile.fail', String((e && e.message) || e).slice(0, 160),
     { level: 'warn', target: 'hear' }); } catch (e2) {} }
@@ -2584,7 +2592,23 @@ async function heardFlush(why) {
            world it wrote the question with every pronoun already resolved, which is what gets searched. The lake
            wrote nothing for this turn (it read no money in it), so its empty note would have erased that ask a few
            lines later. It only overwrites when it actually read an answer_world act. */
-        if (sub.split(/\s+/).filter(Boolean).length >= 2) worldSubject = sub;
+        /* BUILD 574. THE READING ALREADY SAID WHAT TO ASK, AND THIS LINE WAS OVERWRITING IT.
+           Boss, 7 Dec 2026 13:12: "ask about the weather, ask about movies, ask about something that I asked about
+           earlier and it knows nothing."
+           THE TRACE, 11:11:11. The reader did its job PERFECTLY: read.act "Get movie options at Ballito Junction
+           Mall · ask: What are the movie options at Ballito Junction Mall?" and read.route "the door looks it up
+           itself · What are the movie options at Ballito Junction Mall?". Then this block ran, found the act list's
+           own note ("information about the Ballito Junction Mall"), saw it was more than two words, and REPLACED the
+           ask with it. So at 11:11:16.736 the world was asked "information about the Ballito Junction Mall" and
+           answered with an 80,000-square-metre shopping centre description, to a man who had asked twice for movie
+           options.
+           563's RULE WAS ALREADY WRITTEN - "the reading owns the turn", and the lake may not wipe the reading's ask
+           with an empty note - but it was only enforced against an EMPTY note. A note with words in it was allowed
+           to overwrite, which is the same fault wearing a better disguise.
+           SO: the reading's ask is the subject, full stop. The act list's note fills in ONLY when the reading gave no
+           ask at all, because then it is the only thing that knows what this turn is about. */
+        const already = String(worldSubject || '').trim();
+        if (!already && sub.split(/\s+/).filter(Boolean).length >= 2) worldSubject = sub;
       } catch (e) { worldSubject = ''; }
       /* BUILD 445. ONE ACT IS READ BACK TOO, WHEN THE ACT IS ONE THE DOOR CANNOT DO.
          Boss, 14:55: "Always read back before executing a command for now." A breath of two was already recited,
@@ -6727,6 +6751,8 @@ function runPendingOpen(why) {
   if (!f) return;
   pendingOpen = null;
   try { logLine('door.open.run', 'the open is running \u00b7 ' + String(why || 'timer'), { level: 'info', target: 'door' }); } catch (e) {}
+  /* BUILD 574. Warm the voice connection now, so the opening line does not pay for it. See warmRelay(). */
+  try { warmRelay(); } catch (e) {}
   try { f(); } catch (e) {
     try {
       logLine('door.fail', 'the open threw \u00b7 ' + String((e && e.message) || e).slice(0, 180),
@@ -15305,6 +15331,38 @@ const TTS_MOUTH = true;
    reloads to pick up a new build anyway. */
 let TTS_DOWN = false;
 const TTS_ENDPOINT = 'https://ei-stt-relay-347691905240.africa-south1.run.app/tts';
+/* BUILD 574. THE FIRST LINE PAYS FOR A CONNECTION THE DOOR COULD HAVE OPENED EARLIER.
+   Boss, 7 Dec 2026 13:12: "It still dragged on the first opening line."
+   573 removed the model round trip and the door now says its own opening, and it still took 1630ms to his first word:
+   mouth.tts "782ms to first byte, 1148ms total, page 1628ms, TRANSPORT 480ms". Compare the same voice on his second
+   turn, forty seconds later: 470ms to first byte, transport 148ms. That is build 489's cold-connection fault, and the
+   opening is the one line that ALWAYS pays it, because the door has never spoken before. So the connection is warmed
+   at the threshold, before anything needs it: a tiny request sent as soon as the page knows it will speak, whose only
+   job is to have the DNS and TLS done. It is fire-and-forget, it never touches the trace as a spoken line, and a
+   failure costs nothing because the greeting still makes its own call. */
+let relayWarmAt = 0, relayWarmed = false;
+function warmRelay() {
+  if (relayWarmed) return;
+  relayWarmed = true;
+  relayWarmAt = Date.now();
+  try {
+    const p = fetch(TTS_ENDPOINT, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ text: '.', voice_id: '', speed: 1 }),
+    }).then(function () {
+      try {
+        logLine('relay.warm', 'the voice connection was opened before the first line needed it \u00b7 '
+          + (Date.now() - relayWarmAt) + 'ms', { level: 'info', target: 'mouth' });
+      } catch (e) {}
+    }).catch(function () {
+      relayWarmed = false;
+      try { logLine('relay.warm.fail', 'the voice connection could not be warmed, so the first line pays for it',
+        { level: 'warn', target: 'mouth' }); } catch (e) {}
+    });
+    return p;
+  } catch (e) { relayWarmed = false; }
+}
 const TTS_VOICE = 'iP95p4xoKVk53GoZ742B';   /* Chris, chosen by Boss 5 Dec 2026 */
 const TTS_MODEL = 'eleven_flash_v2_5';
 /* BUILD 507. THE CEILING IS THE RELAY'S, NOT MY AMBITION. Relay 484 refuses any line over 600 characters, so a
