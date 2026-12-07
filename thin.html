@@ -3268,6 +3268,16 @@ async function onUnlockTap() {
      build exists, so a tap made after a publish was always destroyed and surfaced as "Load failed". A tap is a
      promise to open THIS door: it finishes on the build it started on, and the new build is taken at the next open
      (the check still runs on load and when idle). */
+  /* A TAP ON A DOOR THAT IS ALREADY OPEN MUST NOT UNLOCK IT AGAIN. His 16:23 session was up
+     and talking; a tap at 16:24:07 ran the whole unlock a second time, found no fingerprint,
+     and wrote "the door did not open: no fingerprint was given" over a door that was open and
+     working. The open is a state, not an action: once the session is up, a tap only says so. */
+  if (typeof sessionUp !== 'undefined' && sessionUp) {
+    try { setState('the door is open'); } catch (e) {}
+    try { hint('the door is already open. speak whenever you like.'); } catch (e) {}
+    try { logLine('door.tap.open', 'a tap on a door that is already open; nothing was unlocked', { level: 'info' }); } catch (e) {}
+    return;
+  }
   gateSay('waiting for the device');
   try {
     const done = await unlockWithFingerprint('unlock', null);
@@ -6665,6 +6675,13 @@ async function leaseOpenSocket(signedUrl, mode) {
       try { setState('the door is open'); } catch (e) {}
       try { leaseSessionId = (leaseSession && leaseSession.getId && leaseSession.getId()) || ''; } catch (e) {}
       try { logLine('lease.open', 'their session is up \u00b7 ' + (mode || 'unlock'), { level: 'info' }); } catch (e) {}
+      /* THE DOOR WAS OPEN AND ITS OWN WATCH STILL CALLED IT SHUT. His trace, 16:23:10.216
+         lease.open, then .497 door.stall and .541 "the door did not finish opening" - 281ms
+         after it HAD opened, because the watch armed at the tap was never stood down here.
+         That is the banner he read on a working door. It stands down the moment the session
+         is up, which is the only thing the watch was waiting for. */
+      try { openWatchEnd(); } catch (e) {}
+      try { hint('the door is open. speak whenever you like.'); } catch (e) {}
       leaseSendCarry();
     },
     onDisconnect: function () {
@@ -6695,11 +6712,23 @@ async function leaseOpenSocket(signedUrl, mode) {
           }
           leaseSeen[seenKey] = 1;
         }
-        leaseNote(m && m.role, m && m.message);
+        /* WHO SAID IT IS NOT ONE FIELD, AND THE FIELD WE READ WAS WRONG.
+           Boss, 7 Dec 2026 16:24: "The voice now echo everything I say." The trace of his own
+           session shows the door's words arriving as HIS: 'user \u00b7 I'm also here.',
+           'user \u00b7 I'm also ready.', 'user \u00b7 I'm also listening.', and NOT ONE agent
+           turn after the greeting. Their client carries the speaker in `source`; we read `role`,
+           which is not the speaker. So every answer the door gave was drawn as his own line and
+           handed back as his own turn, the model answered the answer, and he heard the
+           conversation talking to itself. The reader now takes the first field that names a
+           speaker and treats ai, agent, assistant, engine and door as the door. */
+        const srcRaw = String((m && (m.source || m.type || m.role)) || '').toLowerCase();
+        const isDoor = /(^|[^a-z])(ai|agent|assistant|engine|bot|door)([^a-z]|$)/.test(srcRaw);
+        const who = isDoor ? 'agent' : 'user';
+        leaseNote(who, m && m.message);
         leaseTurnNo += 1;
         try {
-          logLine('lease.turn', String((m && m.role) || '?') + ' \u00b7 ' + String((m && m.message) || '').slice(0, 80),
-            { level: 'info' });
+          logLine('lease.turn', who + ' \u00b7 [' + srcRaw.slice(0, 24) + '] \u00b7 '
+            + String((m && m.message) || '').slice(0, 80), { level: 'info' });
         } catch (e) {}
       } catch (e) {}
     },
