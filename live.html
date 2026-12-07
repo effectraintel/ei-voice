@@ -600,7 +600,7 @@
    threw before it was sent and this page has never once reached the trace. Boss, 7 Dec 2026
    16:09: "load but the button does nothing" - the button was never wired because nothing after
    line 1,537 ever ran. */
-if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '593'; }
+if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '595'; }
 /* THE FOOTER SAID "BUILD 582 · 2026 SAST" INSTEAD OF A TIME.
    The thin page never carried a build stamp, so the fallback `new Date().toString()` was used and
    the footer's slice(11,16) cut 'Mon Dec 07 2026 ...' at the year. The stamp is written like every
@@ -6489,6 +6489,26 @@ function leaseToken() {
 /* SIX VALUES AND NOTHING ABOUT WHO HE IS. Country, units, the temperature scale and the
    currency come from the device sensing at the threshold; language from his own setting;
    manner from the control he sets. Their prompt reads these; they are not protocol fields. */
+/* BUILD 595. THE DOOR WAS SAYING "Afternoon, Boss." AT EIGHT AT NIGHT, BECAUSE THE OPENING LINE IS A STRING
+   SOMEBODY TYPED ONCE (Boss, 7 Dec 2026 20:01: "What user context get loaded when I enter as I still get afternoon
+   boss everytime"). Read back from their API: the agent's first_message was the literal 'Afternoon, Boss.' with no
+   variable in it, so no amount of context could ever move it, and the hour was not among the variables the session
+   is born with at all. The line is now '{{moment}}, Boss.' and this sends the moment from the DEVICE's own clock in
+   his own timezone, which is 567's rule (the moment named, nothing performed) carried onto the leased opening.
+   AND PLACE WAS NEVER SENT: the brief names seven variables and this sent six, so {{place}} arrived empty and the
+   rule "THE ONLY PLACE YOU MAY EVER NAME IS {{place}}" had nothing to name. It is sent now when the record holds one.
+   GENERAL FORM, and it is the same fault as a hardcoded greeting on the old page: a line that is meant to describe
+   the moment must be composed at the moment, and a value the brief refers to must be one the session is actually
+   given. A placeholder that arrives empty does not fail loudly; it quietly empties the rule that reads it. */
+function leaseMoment() {
+  try {
+    const tz = memberAttr('timezone') || 'Africa/Johannesburg';
+    const h = parseInt(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hour12: false, timeZone: tz }).format(new Date()), 10);
+    if (!isFinite(h)) return 'Hello';
+    return h < 12 ? 'Morning' : (h < 17 ? 'Afternoon' : 'Evening');
+  } catch (e) { return 'Hello'; }
+}
+
 function leaseVars() {
   const v = {};
   try {
@@ -6498,6 +6518,10 @@ function leaseVars() {
     v.currency = memberAttr('currency') || 'rand';
     v.language = memberAttr('language') || 'English';
     v.manner = (typeof mannerNow === 'function' && mannerNow()) || 'plain';
+    v.moment = leaseMoment();
+    /* only ever sent when the record actually holds a town, so an empty value can never blank the brief's rule */
+    const town = memberAttr('place') || memberAttr('town') || '';
+    if (town) v.place = town;
   } catch (e) {}
   return v;
 }
