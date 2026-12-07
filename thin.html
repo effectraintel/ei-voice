@@ -613,12 +613,12 @@
    threw before it was sent and this page has never once reached the trace. Boss, 7 Dec 2026
    16:09: "load but the button does nothing" - the button was never wired because nothing after
    line 1,537 ever ran. */
-if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '583'; }
+if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '584'; }
 /* THE FOOTER SAID "BUILD 582 · 2026 SAST" INSTEAD OF A TIME.
    The thin page never carried a build stamp, so the fallback `new Date().toString()` was used and
    the footer's slice(11,16) cut 'Mon Dec 07 2026 ...' at the year. The stamp is written like every
    earlier build's: an ISO minute, so the footer reads the hour and minute it was published. */
-if (typeof BUILD === 'undefined') { var BUILD = '2026-12-07T17:40'; }
+if (typeof BUILD === 'undefined') { var BUILD = '2026-12-07T18:26'; }
 
 /* THE NAMES THAT WENT WITH THE DELETED BLOCKS. Twenty of them were still referenced by code that
    survived the cut, and every one was a ReferenceError waiting at load: VOICES killed the page at
@@ -6963,9 +6963,24 @@ async function leaseOpenSocket(signedUrl, mode) {
              list of his questions with no answers.
              The key carries the conversation AND the speaker. A true replay repeats both, so a
              reconnect is still drawn once; a correction replays the same role and id too. */
-          const seenKey = (leaseSessionId || 'c') + '|' + who + '|' + eid;
+          /* BUILD 584. ONE EVENT ID CAN CARRY MORE THAN ONE THING THE DOOR SAYS.
+             Boss, 7 Dec 2026 18:19: "Taylor swift song didn't come back the first time I asked again to search
+             the world." The ledger names it exactly: at 16:16:40 his question and the door's "I am looking up
+             the latest song released by Taylor Swift for you." both carry event 218, and at 16:16:49.817
+             'lease.turn.repeat already drawn · agent · 218' threw away the ANSWER that followed under the same
+             id. It happened twice: the same at 16:17:39.720 under event 542, after "I am checking the latest song
+             released by Taylor Swift for you now." So he heard the door promise to look, and never heard what it
+             found, and had to ask again - twice.
+             THE READING: a preamble before a tool call and the answer after it are ONE response in their model and
+             TWO things said out loud. Their id identifies the response, not the sentence, so an id alone cannot
+             tell a replay from a second sentence. The text can: a reconnect replays the same words byte for byte,
+             and nothing that was actually said differs from itself. So the key carries the words too. */
+          const said0 = String((m && m.message) || '');
+          let saidHash = 5381;
+          for (let i = 0; i < said0.length; i++) saidHash = ((saidHash << 5) + saidHash + said0.charCodeAt(i)) | 0;
+          const seenKey = (leaseSessionId || 'c') + '|' + who + '|' + eid + '|' + said0.length + '.' + (saidHash >>> 0).toString(36);
           if (leaseSeen[seenKey]) {
-            try { logLine('lease.turn.repeat', 'already drawn \u00b7 ' + who + ' \u00b7 ' + eid, { level: 'info' }); } catch (e) {}
+            try { logLine('lease.turn.repeat', 'already drawn \u00b7 ' + who + ' \u00b7 ' + eid + ' \u00b7 ' + said0.length + ' chars', { level: 'info' }); } catch (e) {}
             return;
           }
           leaseSeen[seenKey] = 1;
