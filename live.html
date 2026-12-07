@@ -980,7 +980,7 @@ function reciteActs(list) {
    green. ROLLBACK: 501. */
 
 const BUILD = '2026-12-06T16:20';
-const BUILD_NO = 557;
+const BUILD_NO = 558;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -5737,14 +5737,31 @@ async function roomBeat(force) {
 function releaseRoom() {
   const s = doorSession();
   if (!s || !roomVoiceId) return;
+  const body = JSON.stringify({ action: 'release', session_token: s.token, voice_id: roomVoiceId });
+  /* BUILD 558. A RELEASE THAT HAS TO SURVIVE A RELOAD MUST NOT BE A FETCH.
+     Boss, 7 Dec 2026 09:02: "stale session is holding the door." On the hand-over at 07:01:42 this page called the
+     release and then ran location.replace() on the next line, and on iOS Safari the keepalive fetch was killed by
+     that navigation: the room row stayed live, its pass was closed a second later, and the door then refused his
+     own phone for three minutes. sendBeacon exists for exactly this - a small body handed to the browser to deliver
+     even as the page goes away - so it is tried first, and the keepalive fetch stays as the fallback for a browser
+     that has no beacon. The backend no longer needs a live pass to accept a release, so this now lands even when the
+     pass is closed underneath it. */
+  let sent = false;
   try {
-    fetch(FNBASE + 'voiceHold', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      keepalive: true,
-      body: JSON.stringify({ action: 'release', session_token: s.token, voice_id: roomVoiceId }),
-    }).catch(() => {});
-  } catch (e) {}
+    if (navigator.sendBeacon) {
+      sent = navigator.sendBeacon(FNBASE + 'voiceHold', new Blob([body], { type: 'application/json' }));
+    }
+  } catch (e) { sent = false; }
+  if (!sent) {
+    try {
+      fetch(FNBASE + 'voiceHold', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        keepalive: true,
+        body,
+      }).catch(() => {});
+    } catch (e) {}
+  }
   roomVoiceId = '';
   stopRoomBeat();
 }
