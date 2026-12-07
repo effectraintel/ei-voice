@@ -15597,7 +15597,10 @@ var doorGreetSaid = false;
 function afterGreeting(t) {
   var one = String(t == null ? '' : t);
   if (!doorGreetSaid) { doorGreetSaid = true; return one; }
-  var head = /^\s*(?:(?:good\s+(?:morning|afternoon|evening|day)|hello|hi|hey|howzit|greetings)\b[^.!?]{0,24}[.!?,]\s*)+/i;
+  /* (?![\w-]) AND NOT \b: "Hi-Fi" is a title, not a hello, and a word boundary sits happily between "Hi" and
+     "-Fi". The greeting word must stand alone - followed by a space, a comma or a full stop - before anything
+     after it is treated as the rest of a greeting. */
+  var head = /^\s*(?:(?:good\s+(?:morning|afternoon|evening|day)|hello|hi|hey|howzit|greetings)(?![\w-])[^.!?]{0,24}[.!?,]\s*)+/i;
   return one.replace(head, '').trim();
 }
 
