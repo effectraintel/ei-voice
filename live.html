@@ -980,7 +980,7 @@ function reciteActs(list) {
    green. ROLLBACK: 501. */
 
 const BUILD = '2026-12-06T16:20';
-const BUILD_NO = 572;
+const BUILD_NO = 573;
 
 /* Build 183. The door has always been spoken. He asked for the same door typed — the chat
    client experience he tests at the portal — so it comes here, to the one page that holds the
@@ -2131,6 +2131,59 @@ function bestKnownPlace(text) {
   return best;
 }
 
+/* BUILD 573. A PLACE THE EAR WROTE IN LOWER CASE IS STILL A PLACE.
+   bestKnownPlace() reads NAME_RUN, which is capitalised runs by design - it is looking for the names of things in a
+   sentence the world wrote. But a transcriber writes his speech in whatever case it likes, and on his 12:47 turn the
+   ear's correct reading was "the weather in ballito" with a lower-case b, so no run matched, the index was never
+   asked, and "Belito" stood on his screen. This is the same index, read for a different purpose: not "which names did
+   the world capitalise" but "is any word of this sentence a place this door knows by exact key". Exact only (distance
+   0), because a loose hit is the index reaching, and it is the reach that put him in Zanzibar once already. */
+function exactKnownPlace(text) {
+  try {
+    if (!(typeof nameIdx !== 'undefined' && nameIdx && nameIdx.places)) return null;
+    const toks = String(text || '').split(/[^A-Za-z0-9'\u2019-]+/);
+    for (const t of toks) {
+      const w = String(t).replace(/[^A-Za-z0-9]/g, '');
+      if (w.length < 4) continue;
+      const k = nameKey(w);
+      if (!k || k.length < 3) continue;
+      const hits = nameIdx.places[k];
+      if (!Array.isArray(hits) || !hits.length) continue;
+      const near = hits.slice().sort(function (a, b) { return Number(a[1]) - Number(b[1]); })[0];
+      if (Number(near[1]) !== 0) continue;
+      return { said: w, place: String(near[0]), d: 0 };
+    }
+    return null;
+  } catch (e) { return null; }
+}
+
+/* BUILD 573. A PLACE THE INDEX KNOWS IS ONE IT SPELLS, NOT ONE THAT SOUNDS LIKE ONE.
+   "Belito at the" passes bestKnownPlace() with distance 0, because b and d both fold to p, the vowels go, and the
+   skeleton of "Belito at the" collapses to the same key as "Ballito". So the guard "does the master's reading already
+   name a place the index knows" answered YES for a word the index does not contain, and every correction was refused.
+   The question the guard is actually asking is whether he already said the place's NAME, so it is answered by
+   spelling: does any word of his line equal, letter for letter, a place this door holds at distance 0. That is the
+   rule build 567 set - a place the index knows is never corrected - and it is now the rule as written. */
+function spellsKnownPlace(text) {
+  try {
+    if (!(typeof nameIdx !== 'undefined' && nameIdx && nameIdx.places)) return false;
+    const toks = String(text || '').split(/[^A-Za-z0-9'\u2019-]+/);
+    for (const t of toks) {
+      const w = String(t).replace(/[^A-Za-z0-9]/g, '').toLowerCase();
+      if (w.length < 4) continue;
+      const k = nameKey(w);
+      if (!k || k.length < 3) continue;
+      const hits = nameIdx.places[k];
+      if (!Array.isArray(hits) || !hits.length) continue;
+      for (const h of hits) {
+        if (Number(h[1]) !== 0) continue;
+        if (String(h[0]).toLowerCase() === w) return true;
+      }
+    }
+    return false;
+  } catch (e) { return false; }
+}
+
 function hearReconcile(acted, other) {
   const mine = String(acted || '').trim();
   const theirs = String(other || '').trim();
@@ -2147,11 +2200,19 @@ function hearReconcile(acted, other) {
   const shared = b.filter(function (w) { return seen[w]; }).length;
   const overlap = shared / Math.max(a.length, b.length);
   if (overlap < 0.5) return mine;
-  const known = bestKnownPlace(theirs);
+  const known = bestKnownPlace(theirs) || exactKnownPlace(theirs);
   if (!known) return mine;
   /* The master's reading must NOT already name a place the index knows, or there is nothing to settle. */
-  if (bestKnownPlace(mine)) return mine;
-  if (new RegExp('\\b' + String(known.said).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i').test(mine)) return mine;
+  if (spellsKnownPlace(mine)) return mine;
+  /* BUILD 573. THE SOUND CANNOT TELL THEM APART, SO THE SPELLING MUST.
+     "Belito" and "Ballito" share one skeleton - b and d both fold to p and t, the vowels go, and both keys are "plt" -
+     which is exactly why the index keys by sound and exactly why a key match alone cannot say which one he said. So the
+     question here is not "does the master's reading name something the index knows" (it always will, by sound) but
+     "does it already SPELL the place this door knows". If it does, there is nothing to settle; if it does not, the
+     token that sounds like the known place is put right. */
+  const esc = (x) => String(x).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  if (new RegExp('\\b' + esc(known.place) + '\\b', 'i').test(mine)) return mine;
+  if (new RegExp('\\b' + esc(known.said) + '\\b', 'i').test(mine)) return mine;
   /* FIND THE WORD THAT SOUNDS LIKE IT. The master said a place the index does not know, so the token to put right is
      the one whose SOUND is within one letter of the place that was heard correctly: nameKey("Melito") is "mlt" and
      nameKey("Ballito") is "plt", one letter apart, which is the whole reason they were confused. */
@@ -2167,7 +2228,10 @@ function hearReconcile(acted, other) {
     let d = 99;
     try { d = nameDist(k, kk); } catch (e) { d = 99; }
     if (d > 1) continue;
-    toks[i] = String(toks[i]).replace(raw, known.said);
+    /* BUILD 573. The index's own spelling, when it is the same word: "ballito" is written "Ballito". */
+    const say = (known.place && String(known.place).toLowerCase() === String(known.said).toLowerCase())
+      ? String(known.place) : String(known.said);
+    toks[i] = String(toks[i]).replace(raw, say);
     out = toks.join('');
     break;
   }
@@ -2217,7 +2281,12 @@ async function heardFlush(why) {
      SO: when the readings differ, and exactly one of them contains a place the index knows, the known place wins and
      hear.reconciled says so. The overlap test keeps it honest: a place is never grafted from an utterance that is not
      the same utterance. Everything else about the master reader stands untouched. */
-  try { heard = hearReconcile(heard, probeAt && Date.now() - probeAt < 8000 ? probeText : gemText); }
+  /* BUILD 573. The other reading may be the probe, the model's transcript, OR the ear's own final when the relay
+     carried the turn. The last of those is the one that was right on his 12:47 turn and was never consulted. */
+  let heardAlt = (probeAt && Date.now() - probeAt < 8000) ? probeText : gemText;
+  if (!String(heardAlt || '').trim() && relayEarAlt && relayEarAlt !== heard) heardAlt = relayEarAlt;
+  relayEarAlt = '';
+  try { heard = hearReconcile(heard, heardAlt); }
   catch (e) { try { logLine('hear.reconcile.fail', String((e && e.message) || e).slice(0, 160),
     { level: 'warn', target: 'hear' }); } catch (e2) {} }
   try { heard = nameResolveHeard(heard); } catch (e) {
@@ -4985,6 +5054,19 @@ let sessionVoice = '', sessionModel = '';   // what this door asked for, shown i
 let greeting = false, greetWatch = null;
 let lastEngineSaid = '', stuckRepeats = 0;   // the mouth must not answer the same thing twice
 let lastHeardText = '', worldLookedAt = 0, worldGrounding = false;   // what the world rail last answered
+/* BUILD 573. WHEN THE RELAY CARRIES A TURN, THE EAR'S OWN READING IS STILL EVIDENCE ABOUT IT.
+   Boss, 7 Dec 2026 12:47: "Then it misspelled ballito again to belito on my screen... That was my words."
+   THE TRACE, 10:46: the Google ear read it RIGHT - ear.final "All right, tell me. The weather in ballito at the
+   moment." at 0.871 - and 278ms later the relay read "All right. Uh, tell me the weather in Belito at the moment."
+   reader.carry refused only when the two share NO word (527), and these two share six, so the relay carried and
+   "Belito" was drawn as his sentence. The index knows the difference and nobody asked it: "ballito" is a place at
+   distance 0, "belito" is not in the index at all. hearReconcile exists for exactly this and could not run, because
+   it compares the acted reading against the PROBE or the GEMINI transcript and both were empty on this turn - the
+   ear's own final, the one reading that was right, never reached it.
+   So the ear's words now travel with the settlement and become the second reading. Nothing about the master reader
+   changes: the relay still carries every turn it carries; it is only that when the door's index can tell which of
+   the two named a real place, the index settles it before the words are drawn. */
+let relayEarAlt = '';
 /* BUILD 502. A SEARCH IN THE MIDDLE OF A SENTENCE CUTS IT, AND THE DOOR SPOKE THE STUMP.
    5 Dec 2026, 03:24:53 on 501, Boss's own turn: the model streamed "Boss, your site says you build software products and
    businesses, and you also create original" and then called the web search. A search interrupts the model's speech, so
@@ -19561,6 +19643,57 @@ function sendOpeningLine(line, note) {
   try { logLine('greet.sent', String(line || '').slice(0, 160), { level: 'info', target: 'mouth' }); } catch (e) {}
   /* BUILD 413. Open the mouth BEFORE the line goes out, so not one frame of it can arrive unasked. */
   try { openOpeningDirective(line); } catch (e) {}
+  /* BUILD 573. THE DOOR SAYS ITS OWN OPENING, BECAUSE ASKING THE MODEL TO REPEAT IT COSTS HIM TWO SECONDS.
+     Boss, 7 Dec 2026 12:47: "Opened very strange with a long Afternoon Boss that was dragging for a few seconds."
+     MEASURED on his own open at 10:46:00.616: greet.sent, then mouth.first.chunk at 1777ms (the model took 1.8
+     seconds to produce four words), then mouth.tts 864ms, so the FIRST WORD HE HEARD arrived 1992ms after the door
+     decided to greet him, and the line was not drawn until 3057ms. The model's audio is thrown away on this path
+     anyway - the door speaks in the chosen voice - so the model was being paid 1.8 seconds to hand back four words
+     the door already had. That is 532's rule read one step further: the party that knows the line is the party that
+     says it. The greeting is now spoken by the door itself, in the same voice, through the same relay, with the
+     same trace rows (mouth.tts, mouth.spoke, draw.sentence) - and the directive is closed behind it, because a line
+     the door has already said is not a line the mouth still owes.
+     IF THE VOICE CANNOT TAKE IT the model path below still runs, so a greeting is never lost to this change. */
+  let greetSaid = false;
+  try {
+    if (typeof sayWithVoice === 'function' && typeof ws !== 'undefined' && ws) {
+      greetSaid = true;
+      const t0 = Date.now();
+      try {
+        logLine('greet.direct', 'the door says its own opening rather than asking the model to repeat it \u00b7 '
+          + String(line || '').slice(0, 120), { level: 'info', target: 'mouth' });
+      } catch (e) {}
+      Promise.resolve(sayWithVoice(line, { opening: true, draw: true })).then(() => {
+        try {
+          closeDirective('the door said its own opening line, so the mouth is shut until he speaks');
+        } catch (e) {}
+        try {
+          logLine('greet.spoke', 'the opening was said by the door itself \u00b7 ' + (Date.now() - t0) + 'ms',
+            { level: 'info', target: 'mouth', ms: Date.now() - t0 });
+        } catch (e) {}
+        try { if (greetWatch) clearTimeout(greetWatch); greetWatch = setTimeout(() => openListening(), 2500); } catch (e) {}
+      }).catch((e) => {
+        greetSaid = false;
+        try {
+          logLine('greet.direct.fail', 'the door could not say its own opening (' + String((e && e.message) || e)
+            + '), so the model is asked for it', { level: 'warn', target: 'mouth' });
+        } catch (e2) {}
+        try { sendOpeningNote(line, note); } catch (e3) {}
+      });
+    }
+  } catch (e) {
+    greetSaid = false;
+    try {
+      logLine('greet.direct.fail', String((e && e.message) || e).slice(0, 160), { level: 'warn', target: 'mouth' });
+    } catch (e2) {}
+  }
+  if (!greetSaid) sendOpeningNote(line, note);
+  if (greetWatch) clearTimeout(greetWatch);
+  greetWatch = setTimeout(() => openListening(), greetSaid ? 2500 : 7000);
+}
+
+/* The model path for the opening line, kept as the fallback and unchanged: a greeting is never lost. */
+function sendOpeningNote(line, note) {
   try {
     ws.send(JSON.stringify({
       clientContent: {
@@ -21392,6 +21525,8 @@ async function scribeTurn(earText, why) {
       logLine('reader.carry', 'the relay carried the turn \u00b7 ' + (Date.now() - t0) + 'ms after the ear closed it'
         + ' \u00b7 ' + text.slice(0, 120),
         { level: 'info', target: 'hear', reader: 'scribe', via: 'relay', model_ms: f.model_ms });
+      /* BUILD 573. The ear's reading rides along, so the index can settle a place the two readers spelled differently. */
+      relayEarAlt = String(earText || '').trim();
       return heardSettle(text, why);
     }
     logLine('reader.fallback', 'the relay did not return words for this turn (' + (f ? String(f.why || 'empty') : 'no answer')
