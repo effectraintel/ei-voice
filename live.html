@@ -545,6 +545,34 @@
   </div>
 </div>
 
+<script>
+/* BUILD 602, PART ONE. KEEP EVERY AUDIO CONTEXT THE PAGE MAKES.
+   Boss, 7 Dec 2026 22:34: "I did switched browser tabs and then it went quiet." The trace shows the session survived
+   every switch (away and back at 32, 48, 58, 91, 124 and 145 seconds, conversation and transcript intact) but the ear
+   never reopened: not one turn from him after 20:32:45 while he was talking throughout.
+   WHY. iOS suspends the audio context when the page goes hidden. Their mute only flips a flag on the mic track
+   (setMuted -> track.enabled), so unmuting re-enables a track whose audio pipeline is suspended: the door looks open
+   and hears nothing. Their own client resumes PLAYBACK on visible (startAudio) but nothing re-arms the microphone.
+   WHAT THIS DOES. Their bundle creates its contexts after this tag, so wrapping the constructor here is the only place
+   the page can hold them. It is a pass-through: same object, same prototype chain, so instanceof still answers true.
+   Everything it buys is the ability to resume them on return, which part two does. */
+(function () {
+  try {
+    window.__eiCtx = [];
+    var P = window.AudioContext || window.webkitAudioContext;
+    if (!P || P.__eiWrapped) return;
+    function Wrapped() {
+      var ctx = new (Function.prototype.bind.apply(P, [null].concat([].slice.call(arguments))))();
+      try { window.__eiCtx.push(ctx); } catch (e) {}
+      return ctx;
+    }
+    Wrapped.prototype = P.prototype;
+    Wrapped.__eiWrapped = true;
+    if (window.AudioContext) window.AudioContext = Wrapped;
+    if (window.webkitAudioContext) window.webkitAudioContext = Wrapped;
+  } catch (e) {}
+})();
+</script>
 <script src="https://unpkg.com/@elevenlabs/client@1.39.1/dist/lib.iife.js"></script>
 <script>
 /* EARLIEST PROBE. Boss, 7 Dec 2026 16:09: "load but the button does nothing".
@@ -600,7 +628,7 @@
    threw before it was sent and this page has never once reached the trace. Boss, 7 Dec 2026
    16:09: "load but the button does nothing" - the button was never wired because nothing after
    line 1,537 ever ran. */
-if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '601'; }
+if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '602'; }
 /* THE FOOTER SAID "BUILD 582 · 2026 SAST" INSTEAD OF A TIME.
    The thin page never carried a build stamp, so the fallback `new Date().toString()` was used and
    the footer's slice(11,16) cut 'Mon Dec 07 2026 ...' at the year. The stamp is written like every
@@ -6753,6 +6781,7 @@ var leaseEarTimer = 0, leaseEarWatchdog = 0, leaseMicShut = false;
 
 function leaseEarSet(muted, why) {
   leaseMicShut = !!muted;
+  try { if (!muted) doorArmIdle(); } catch (e) {}
   var ran = false;
   try {
     if (leaseSession && typeof leaseSession.setMicMuted === 'function') { leaseSession.setMicMuted(!!muted); ran = true; }
@@ -7179,11 +7208,76 @@ var DOOR_IDLE_MS = 180000;
 var doorIdleTimer = null;
 var doorLastTurnAt = Date.now();
 var doorAway = false;
+var doorIdleHeld = '';
+
+/* PART TWO, AND THE FAULT THIS FIXES IS MINE. Build 600 counted "silence" as time since the last turn the DOOR heard,
+   so a door that had gone deaf read a talking man as silence and was 35 seconds from closing on him mid-sentence at
+   20:35:36. A clock may only run while there is something it can honestly measure: the ear open, the page in front,
+   no audio context suspended. Otherwise it holds, and says so once. */
+function doorIdleNote(reason) {
+  if (doorIdleHeld === reason) return;
+  doorIdleHeld = reason;
+  try { logLine('door.idle', reason ? ('the silence clock is held: ' + reason) : 'the silence clock is running', { level: 'info' }); } catch (e) {}
+}
+
+function doorAudioContexts() {
+  try { return (window.__eiCtx || []); } catch (e) { return []; }
+}
+
+function doorAudioStates() {
+  var st = [];
+  try {
+    var c = doorAudioContexts();
+    for (var i = 0; i < c.length; i++) { try { st.push(String(c[i].state || 'unknown')); } catch (e) {} }
+  } catch (e) {}
+  return st;
+}
+
+/* iOS suspends these on hidden; resuming is a no-op on one already running. */
+function doorResumeAudio(why) {
+  var before = doorAudioStates(), resumed = 0, refused = 0;
+  try {
+    var c = doorAudioContexts();
+    for (var i = 0; i < c.length; i++) {
+      try {
+        var ctx = c[i];
+        if (!ctx || ctx.state === 'running') continue;
+        var p = ctx.resume();
+        if (p && typeof p.then === 'function') p.then(function () {}, function () {});
+        resumed++;
+      } catch (e) { refused++; }
+    }
+  } catch (e) {}
+  try {
+    logLine('door.audio', 'contexts ' + before.length + ' · before [' + before.join(',') + '] · resumed ' + resumed
+      + (refused ? ' · refused ' + refused : '') + ' · ' + String(why || ''), { level: 'info' });
+  } catch (e) {}
+  return before;
+}
+
+/* Can the door actually hear him right now? */
+function doorEarOk() {
+  if (!sessionUp || leaseClosed) return false;
+  if (leaseMicShut) return false;
+  if (document.visibilityState === 'hidden') return false;
+  try {
+    var c = doorAudioContexts();
+    for (var i = 0; i < c.length; i++) {
+      try { if (c[i] && c[i].state === 'suspended') return false; } catch (e) {}
+    }
+  } catch (e) {}
+  return true;
+}
 
 function doorArmIdle() {
   try { clearTimeout(doorIdleTimer); } catch (e) {}
   doorIdleTimer = null;
   if (!sessionUp || leaseClosed) return;
+  if (!doorEarOk()) {
+    doorIdleNote(leaseMicShut ? 'the microphone is shut' : (document.visibilityState === 'hidden' ? 'the page is away' : 'an audio context is suspended'));
+    return;
+  }
+  doorIdleNote('');
   try {
     doorIdleTimer = setTimeout(function () {
       doorIdleTimer = null;
@@ -7203,9 +7297,10 @@ function doorTurnStamp() {
 function doorPark() {
   if (!sessionUp || leaseClosed) return;
   doorAway = true;
-  try { if (leaseSession && typeof leaseSession.setMicMuted === 'function') leaseSession.setMicMuted(true); } catch (e) {}
+  doorResumeAudio('the page went away');
+  try { leaseEarSet(true, 'the page went away'); } catch (e) {}
   try { setState('the door is open · away while you are elsewhere'); } catch (e) {}
-  try { logLine('door.away', 'the page went to the background · the session is kept, only silence ends it', { level: 'info' }); } catch (e) {}
+  try { logLine('door.away', 'the page went to the background · the session is kept · audio [' + doorAudioStates().join(',') + ']', { level: 'info' }); } catch (e) {}
   doorArmIdle();
 }
 
@@ -7217,16 +7312,32 @@ function doorUnpark() {
     try { logLine('door.back', 'the page came back after the session had ended', { level: 'notice' }); } catch (e) {}
     return;
   }
-  var quiet = Date.now() - doorLastTurnAt;
-  if (quiet > DOOR_IDLE_MS) {
-    try { logLine('door.back', 'the page came back after ' + Math.round(quiet / 1000) + ' seconds of silence', { level: 'notice' }); } catch (e) {}
-    leaseClose('nothing said for ' + Math.round(quiet / 1000) + ' seconds while the page was away');
-    return;
-  }
-  try { if (leaseSession && typeof leaseSession.setMicMuted === 'function') leaseSession.setMicMuted(leaseMode === 'type'); } catch (e) {}
-  try { setState('the door is open again · speak whenever you like'); } catch (e) {}
-  try { logLine('door.back', 'the page came back · same conversation, ' + Math.round(quiet / 1000) + 's of silence', { level: 'info' }); } catch (e) {}
+  var quiet = Math.round((Date.now() - doorLastTurnAt) / 1000);
+  /* AN ABSENCE IS NOT A SILENCE. The microphone was muted the whole time the page was away, so the door has no
+     evidence of anything: build 600 closed on exactly that non-evidence. It restores the ear, and the clock starts
+     again from now. A long absence is bounded by their own ten-minute session ceiling, not by a guess of ours. */
+  var before = doorResumeAudio('the page came back');
+  /* THE CLOCK STARTS AGAIN ON RETURN, or the absence it just refused to judge would still be sitting in the
+     counter and close the door one tick later. Caught by the harness: 10 minutes away, resumed, then closed anyway. */
+  doorLastTurnAt = Date.now();
+  try { leaseEarSet(leaseMode === 'type', 'the page came back'); } catch (e) {}
+  try { logLine('door.back', 'the page came back · same conversation · ' + quiet + 's since the last turn · audio was [' + before.join(',') + ']', { level: 'info' }); } catch (e) {}
   doorArmIdle();
+  /* AND IT SAYS WHETHER THE EAR CAME BACK. A door that cannot hear must never sit quietly looking healthy. */
+  setTimeout(function () {
+    try {
+      if (!sessionUp || leaseClosed) return;
+      if (doorEarOk()) {
+        try { setState('the door is open again · speak whenever you like'); } catch (e) {}
+        try { logLine('door.ear', 'the ear is open again after ' + quiet + 's away · audio [' + doorAudioStates().join(',') + ']', { level: 'info' }); } catch (e) {}
+        doorArmIdle();
+      } else {
+        try { setState('the door is open · the microphone did not come back · reload the page to hear it'); } catch (e) {}
+        try { logLine('door.ear', 'THE MICROPHONE DID NOT COME BACK after ' + quiet + 's away · audio [' + doorAudioStates().join(',') + '] · the silence clock is held, so a deaf door cannot time out a man who is talking', { level: 'error' }); } catch (e) {}
+        doorIdleNote('the microphone did not come back');
+      }
+    } catch (e) {}
+  }, 900);
 }
 
 function leaseClose(why) {
