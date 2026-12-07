@@ -2,6 +2,13 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 584,
+   "at": "2026-12-07T16:20",
+   "file": "v584.html",
+   "title": "the answer after the preamble is not a duplicate",
+   "summary": "Boss: 'Taylor swift song didn't come back the first time I asked again to search the world... it found another route... and said it is only designed to do one route.' The ledger names the first fault exactly: at 16:16:40 his question and the door's 'I am looking up the latest song released by Taylor Swift for you.' both carry event 218, and at 16:16:49.817 the page dropped the ANSWER that followed under the same id as 'lease.turn.repeat already drawn'. The same happened at 16:17:39.720 under event 542. He heard the door promise to look, never heard what it found, and asked again twice. Their event id identifies a RESPONSE, not a sentence: a preamble before a tool call and the answer after it are one response and two things said out loud. The duplicate key now carries the words as well as the id and the speaker, so a true reconnect replay is still drawn once while a second, different sentence under the same id is drawn. Proved on the real sequence: preamble drawn, answer drawn, byte-identical replay still dropped. The second fault was the model answering 'I do not know' to a world question without calling the tool, then describing its own design ('I am designed to perform one search at a time'). The agent brief gained two sections, ORDER OF WORK ON A WORLD QUESTION and NEVER DESCRIBE YOURSELF; verified llm, temperature, max tokens, opening line, tool, language, turn timeout, voice and ear all unchanged."
+  },
+  {
    "n": 583,
    "at": "2026-12-07T15:32",
    "file": "v583.html",
