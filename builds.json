@@ -2,6 +2,16 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 557,
+   "at": "2026-12-06T16:20",
+   "file": "v557.html",
+   "title": "a time word is not a question about the time",
+   "summary": "Boss asked what flight leaves today from Ballito King Shaka to Cape Town and the door told him the date and time instead. 553 gave the clock an exemption from the pronoun test, correctly, because what time is it has no first person in it, but the exemption was written as the breath contains a time word, and today is in that list, so any sentence carrying it belonged to the clock. The reading now removes the time words from the ask and looks at what is left: if only function words and the ask frame remain the time is the subject and the clock answers, and if anything of substance remains the time is only a modifier on another subject and that subject goes to the world.",
+   "detail": [
+    "BUILD 557. A TIME WORD IN A SENTENCE IS NOT A QUESTION ABOUT THE TIME.\n   Boss, 7 Dec 2026 08:56: \"Can you tell me what flight leaves today from Ballito King Shaka to Cape Town?\" The door\n   answered \"It is 08:56 on Monday, 7 December 2026 where you are\" and never looked at a flight, because 553 gave the\n   clock an exemption from the pronoun test - \"what time is it\" has no first person in it - and the exemption was\n   written as \"the breath contains a time word\". 'today' is in that list, so ANY sentence carrying it belonged to the\n   clock: his flight question, and at 06:55:06 \"What is currently showing with dates, on today?\", which a money\n   intent took and answered \"I cannot answer that yet. I am missing obligations.\"\n   THE READING, and it is 554's rule applied to the clock: remove the time words from the ask and look at what is\n   left. If only function words and the ask frame remain, the time IS the subject and the clock answers. If anything\n   of substance remains - \"flight\", \"leaves\", \"ballito\", \"cape\", \"town\" - then the time is only a modifier on some\n   other subject, and that subject is what he asked about. So \"what time is it\" answers, \"what is the date today\"\n   answers, and \"what flight leaves today\" goes to the world where it belongs.\n   THE ACCEPTED SET IS GRAMMAR, NOT A VOCABULARY OF SUBJECTS: closed-class words plus the words a question is built\n   from (can, you, tell, me, what, how). A new subject noun never enters it, so this cannot go stale."
+   ]
+  },
+  {
    "n": 556,
    "at": "2026-12-06T16:20",
    "file": "v556.html",
