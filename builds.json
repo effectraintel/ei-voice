@@ -2,6 +2,18 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 591,
+   "at": "2026-12-07T19:34",
+   "file": "v591.html",
+   "title": "the transcript says when the session opened",
+   "summary": "the old door states the open time and the voice in the transcript; the new page had kept the style and lost the line, which matters more on a leased session that starts blank",
+   "detail": [
+    "BUILD 591. THE DOOR STATES WHEN IT OPENED, AND THE NEW PAGE HAD LOST THE LINE.",
+    "The pre-lease door writes \"session opened \u00b7 18:60 \u00b7 Kore\" into the transcript at every open, so a new session is something Boss can SEE rather than something asserted. The thin page kept the stylesheet (.sess) and lost the function.",
+    "It matters more on the leased door than it did there: the lease hosts the conversation, so a new session really does start blank, and the one thing he must never be left guessing is whether the door remembers. The voice named is the lease's own, Chris, because that is the voice about to speak."
+   ]
+  },
+  {
    "n": 590,
    "at": "2026-12-07T19:28",
    "file": "v590.html",
