@@ -71,6 +71,19 @@
   /* A long unbroken word could always push a bubble wider than the screen: not clipped, overflowed. */
   .said { white-space:pre-wrap; overflow-wrap:anywhere; }
   .turn.you .said { color:#cfc6b6; }
+  /* THE DOOR'S OWN LINES HAD NO STYLING AT ALL, AND THE TWO VOICES WERE INDISTINGUISHABLE.
+     Boss, 7 Dec 2026 16:43: "the whole look and feel of the client is also broken and it only prints my
+     spoken words." Found by reading the stylesheet rather than guessing: there are rules for .turn.you
+     (his lines, right-aligned and warm at #cfc6b6) and NOT ONE rule for .turn.engine, so the door's
+     replies drew at the body colour -- the BRIGHTEST thing on a dark screen -- while his own words were
+     the dimmest. The man at the door was the quietest voice in his own room, and nothing but a margin
+     separated an answer from a question. The door's lines now carry a gold rule down their left edge and
+     a gold label, so the two voices are told apart at a glance without a bubble or a card; his lines keep
+     their warm right-aligned shape, and his label is dimmed so it does not compete with what he said. */
+  .turn.engine { padding-left:12px; border-left:1px solid rgba(176,141,47,.28); }
+  .turn.engine .who { color:var(--gold); }
+  .turn.engine .said { color:var(--ink); }
+  .turn.you .who { color:var(--dim); }
   /* BUILD 474. HIS WORDS ARRIVE BEFORE THE READER FINISHES. The line is drawn at the ear's close and settles when
      the reader lands, so the dimming is the honesty: it says these words are still being settled, and it goes the
      instant they are. Nothing is hidden; a misheard word visibly corrects itself. */
@@ -583,7 +596,7 @@
    threw before it was sent and this page has never once reached the trace. Boss, 7 Dec 2026
    16:09: "load but the button does nothing" - the button was never wired because nothing after
    line 1,537 ever ran. */
-if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '579'; }
+if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '580'; }
 if (typeof BUILD === 'undefined') { var BUILD = new Date().toString(); }
 
 /* THE NAMES THAT WENT WITH THE DELETED BLOCKS. Twenty of them were still referenced by code that
