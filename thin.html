@@ -3219,6 +3219,8 @@ async function onEnrolTap() {
 
 /* The door starts shut. A page load is not a credential. */
 armFirstGesture();
+leaseWarmGateway();
+leasePreMintSocket();
 if (doorSession()) {
   gatePassed();
   hint('open · this tab closes again in thirty minutes');
@@ -6397,6 +6399,9 @@ let leaseTurnNo = 0;
 let leaseOpening = false;
 let toolResultBox = '';
 let leaseCarry = [];
+let leasePreMint = '';
+const leaseSeen = {};   // their event ids, so a replayed turn is not drawn twice
+let leasePreMintAt = 0;
 
 /* handleWorldCall answers the model through ws.send(toolResponse). Their SDK answers by the
    return value of a clientTools entry. This shim turns the first into the second, so the
@@ -6444,13 +6449,49 @@ function leaseNote(who, text) {
 /* THE FRAME, sent once at the open: the brief, the manner clause and the licence. Their
    prompt is theirs, so the door's own standing instructions ride in as one contextual
    update rather than an override, which needs a workspace toggle that is off. */
-function leaseSendFrame() {
+/* NOTHING IS SENT THAT THE SESSION ALREADY HOLDS.
+   Boss, 7 Dec 2026 15:51: "there is a duplicate response and it is slower than when I go to
+   elevenlabs.io/app/talk-to". He was right twice, and one cause explains both.
+   THE AGENT'S OWN PROMPT (2,199 chars, read back through agent.get) already carries identity,
+   how it speaks, what it never does, concentration, the must-call-ask_world rule and the six
+   sensed values. leaseSendFrame then sent BRIEF + mannerClause again as a contextual update at
+   every open, so the model held its instructions twice on every turn: more tokens to read, and
+   two instruction sets that can each ask for a reply.
+   THE LICENCE IS WORSE THAN DUPLICATE, SO IT IS NOT SENT EITHER. It says "it is in front of
+   you" of his own site, and in a leased session nothing is in front of it. Telling a model it
+   holds a record it does not hold is how a door starts reciting. The licence returns the day
+   the site is actually fed to the session, and not before.
+   What remains is the carry, which is the only thing here the session genuinely does not have. */
+/* WARMING THE GATEWAY, WHICH IS A COLD START AND NOT A MODEL COST.
+   Measured from here on 7 Dec 2026: the function's own boot is 1.12s on the first call and
+   0.33-0.68s warm, before their API is even reached. The open pays that once, and it is the
+   whole of the difference between our page and their own talk-to page, which pays nothing
+   because it goes straight at the socket.
+   The warm call carries no credential on purpose: it is refused 401 in a few milliseconds and
+   that refusal is the point, because it exercises the boot path without minting anything or
+   leaving a receipt for work we did not ask for. */
+function leaseWarmGateway() {
   try {
-    if (!leaseSession || !leaseSession.sendContextualUpdate) return;
-    const frame = [BRIEF, mannerClause(), LICENCE_CLAUSE].filter(Boolean).join('\n\n');
-    if (!frame) return;
-    leaseSession.sendContextualUpdate(frame, { contextId: 'session-frame' });
-    try { logLine('lease.frame', 'the frame is in the session \u00b7 ' + frame.length + ' chars', { level: 'info' }); } catch (e) {}
+    fetch(GATEWAY_URL, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })
+      .catch(function () {});
+  } catch (e) {}
+}
+
+/* AND WHEN A PASS IS ALREADY IN HAND, MINT THE SOCKET BEFORE IT IS WANTED. Their signed URL
+   lives minutes, so one minted at load is still good when he taps. */
+function leasePreMintSocket() {
+  try {
+    const t = leaseToken();
+    if (!t) return;
+    fetch(GATEWAY_URL, { method: 'POST', headers: { 'content-type': 'application/json', 'x-door-token': t },
+      body: JSON.stringify({ action: 'session.mint' }) })
+      .then(function (r) { return r.json(); })
+      .then(function (b) {
+        const u = b && (b.signed_url || (b.body && b.body.signed_url));
+        if (u) { leasePreMint = u; leasePreMintAt = Date.now(); }
+        try { logLine('lease.warm', u ? 'a socket is ready before he taps' : 'no socket yet', { level: 'info' }); } catch (e) {}
+      })
+      .catch(function () {});
   } catch (e) {}
 }
 
@@ -6466,6 +6507,83 @@ function leaseSendCarry() {
   } catch (e) {}
 }
 
+/* OPENING THE SOCKET, once the URL is in hand. Split out of startChannel so the mint can be
+   paid for early and the open itself is only the connect. */
+async function leaseOpenSocket(signedUrl, mode) {
+  if (!window.ElevenLabsClient || !window.ElevenLabsClient.Conversation) {
+    throw new Error('their client did not load');
+  }
+
+  leaseSession = await window.ElevenLabsClient.Conversation.startSession({
+    signedUrl: signedUrl,
+    connectionType: 'websocket',
+    useWakeLock: true,
+    dynamicVariables: leaseVars(),
+    /* 'en' AND NEVER 'en-ZA': their enum is closed to base languages and a regional tag
+       closes the socket with override_error. The South African variant is a variable. */
+    overrides: { agent: { language: 'en' } },
+    clientTools: {
+      ask_world: async function (params) {
+        toolResultBox = '';
+        try {
+          await handleWorldCall({ id: 'client', name: 'ask_world', args: params || {}, door: false });
+        } catch (e) {
+          try { logLine('lease.tool.fail', String((e && e.message) || e).slice(0, 140), { level: 'error' }); } catch (_e) {}
+          return 'The lookup failed. Say plainly that it did not come back.';
+        }
+        return toolResultBox || 'Nothing came back on that. Say so in one short line.';
+      },
+    },
+    onConnect: function () {
+      sessionUp = true; connecting = false; leaseOpening = false;
+      try { setState('the door is open'); } catch (e) {}
+      try { leaseSessionId = (leaseSession && leaseSession.getId && leaseSession.getId()) || ''; } catch (e) {}
+      try { logLine('lease.open', 'their session is up \u00b7 ' + (mode || 'unlock'), { level: 'info' }); } catch (e) {}
+      leaseSendCarry();
+    },
+    onDisconnect: function () {
+      sessionUp = false; connecting = false; leaseOpening = false; leaseSession = null;
+      try { setState('the door is closed'); } catch (e) {}
+      try { logLine('lease.closed', 'their session closed', { level: 'info' }); } catch (e) {}
+    },
+    onError: function (e) {
+      sessionUp = false; connecting = false; leaseOpening = false;
+      try { setState('the door did not open'); } catch (_e) {}
+      try { logLine('lease.fail', String((e && (e.message || e.reason)) || e).slice(0, 180), { level: 'error' }); } catch (_e) {}
+    },
+    onMessage: function (m) {
+      try {
+        /* A TURN IS DRAWN ONCE, BY ITS OWN ID. Their socket can deliver the same event twice (a
+           reconnect replays, and a correction arrives against the same response), and the page
+           drew every delivery it was handed, which is a duplicate response on his screen with no
+           fault in the session at all. Boss, 7 Dec 2026 15:51: "there is a duplicate response". */
+        const eid = m && m.event_id;
+        if (eid) {
+          if (leaseSeen[eid]) {
+            try { logLine('lease.turn.repeat', 'already drawn \u00b7 ' + eid, { level: 'info' }); } catch (e) {}
+            return;
+          }
+          leaseSeen[eid] = 1;
+        }
+        leaseNote(m && m.role, m && m.message);
+        leaseTurnNo += 1;
+        try {
+          logLine('lease.turn', String((m && m.role) || '?') + ' \u00b7 ' + String((m && m.message) || '').slice(0, 80),
+            { level: 'info' });
+        } catch (e) {}
+      } catch (e) {}
+    },
+    onAgentResponseCorrection: function (c) {
+      try {
+        logLine('lease.correction', String((c && c.corrected_agent_response) || '').slice(0, 100), { level: 'info' });
+      } catch (e) {}
+    },
+    onInterruption: function () {
+      try { logLine('lease.interrupted', 'he talked over the door', { level: 'info' }); } catch (e) {}
+    },
+  });
+}
+
 async function startChannel(mode) {
   if (leaseOpening || sessionUp) return;
   leaseOpening = true;
@@ -6474,6 +6592,17 @@ async function startChannel(mode) {
     try { setState('opening the voice'); } catch (e) {}
     const token = leaseToken();
     if (!token) throw new Error('the pass is not in hand');
+
+    /* A socket minted a moment ago is still good: their signed URL lives minutes, not seconds.
+       This is the whole of the open's saving, and it only exists because the warm call above
+       already paid for it. */
+    if (leasePreMint && (Date.now() - leasePreMintAt) < 240000) {
+      const ready = leasePreMint;
+      leasePreMint = '';
+      try { logLine('lease.mint.ready', 'the socket was already minted', { level: 'info' }); } catch (e) {}
+      await leaseOpenSocket(ready, mode);
+      return;
+    }
 
     const r = await fetch(GATEWAY_URL, {
       method: 'POST',
@@ -6485,67 +6614,8 @@ async function startChannel(mode) {
     const signedUrl = body && (body.signed_url || (body.body && body.body.signed_url));
     if (!signedUrl) throw new Error('the gateway returned no socket');
 
-    if (!window.ElevenLabsClient || !window.ElevenLabsClient.Conversation) {
-      throw new Error('their client did not load');
-    }
+    await leaseOpenSocket(signedUrl, mode);
 
-    leaseSession = await window.ElevenLabsClient.Conversation.startSession({
-      signedUrl: signedUrl,
-      connectionType: 'websocket',
-      useWakeLock: true,
-      dynamicVariables: leaseVars(),
-      /* 'en' AND NEVER 'en-ZA': their enum is closed to base languages and a regional tag
-         closes the socket with override_error. The South African variant is a variable. */
-      overrides: { agent: { language: 'en' } },
-      clientTools: {
-        ask_world: async function (params) {
-          toolResultBox = '';
-          try {
-            await handleWorldCall({ id: 'client', name: 'ask_world', args: params || {}, door: false });
-          } catch (e) {
-            try { logLine('lease.tool.fail', String((e && e.message) || e).slice(0, 140), { level: 'error' }); } catch (_e) {}
-            return 'The lookup failed. Say plainly that it did not come back.';
-          }
-          return toolResultBox || 'Nothing came back on that. Say so in one short line.';
-        },
-      },
-      onConnect: function () {
-        sessionUp = true; connecting = false; leaseOpening = false;
-        try { setState('the door is open'); } catch (e) {}
-        try { leaseSessionId = (leaseSession && leaseSession.getId && leaseSession.getId()) || ''; } catch (e) {}
-        try { logLine('lease.open', 'their session is up \u00b7 ' + (mode || 'unlock'), { level: 'info' }); } catch (e) {}
-        leaseSendFrame();
-        leaseSendCarry();
-      },
-      onDisconnect: function () {
-        sessionUp = false; connecting = false; leaseOpening = false; leaseSession = null;
-        try { setState('the door is closed'); } catch (e) {}
-        try { logLine('lease.closed', 'their session closed', { level: 'info' }); } catch (e) {}
-      },
-      onError: function (e) {
-        sessionUp = false; connecting = false; leaseOpening = false;
-        try { setState('the door did not open'); } catch (_e) {}
-        try { logLine('lease.fail', String((e && (e.message || e.reason)) || e).slice(0, 180), { level: 'error' }); } catch (_e) {}
-      },
-      onMessage: function (m) {
-        try {
-          leaseNote(m && m.role, m && m.message);
-          leaseTurnNo += 1;
-          try {
-            logLine('lease.turn', String((m && m.role) || '?') + ' \u00b7 ' + String((m && m.message) || '').slice(0, 80),
-              { level: 'info' });
-          } catch (e) {}
-        } catch (e) {}
-      },
-      onAgentResponseCorrection: function (c) {
-        try {
-          logLine('lease.correction', String((c && c.corrected_agent_response) || '').slice(0, 100), { level: 'info' });
-        } catch (e) {}
-      },
-      onInterruption: function () {
-        try { logLine('lease.interrupted', 'he talked over the door', { level: 'info' }); } catch (e) {}
-      },
-    });
   } catch (e) {
     sessionUp = false; connecting = false; leaseOpening = false;
     try { logLine('lease.fail', String((e && e.message) || e).slice(0, 180), { level: 'error' }); } catch (_e) {}
