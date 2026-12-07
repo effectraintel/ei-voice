@@ -583,7 +583,7 @@
    threw before it was sent and this page has never once reached the trace. Boss, 7 Dec 2026
    16:09: "load but the button does nothing" - the button was never wired because nothing after
    line 1,537 ever ran. */
-if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '574'; }
+if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '575'; }
 if (typeof BUILD === 'undefined') { var BUILD = new Date().toString(); }
 
 /* THE NAMES THAT WENT WITH THE DELETED BLOCKS. Twenty of them were still referenced by code that
@@ -6633,6 +6633,35 @@ function leaseSendCarry() {
 
 /* OPENING THE SOCKET, once the URL is in hand. Split out of startChannel so the mint can be
    paid for early and the open itself is only the connect. */
+/* THE DOOR'S OWN VOICE WAS GOING STRAIGHT BACK INTO ITS EAR.
+   Boss, 7 Dec 2026 16:26 and 16:30: "The voice now echo everything I say", twice. His trace
+   shows why: at 14:29:21.708 the door said "Afternoon, Boss.", at .994 his turn was logged as
+   "Good afternoon.", and eighteen seconds later THE SAME WORDS arrived again as a user turn
+   (event 132). The door was hearing itself through the phone's speaker and transcribing its own
+   line as his. Their SDK asks for echoCancellation, but on iOS Safari the speaker is not
+   cancelled, and their own client carries a `preferHeadphonesForIosDevices` flag for exactly
+   this reason. It cannot be fixed by asking harder.
+   So the microphone is shut while the door speaks and opened the moment it listens, driven by
+   THEIR OWN mode signal rather than a guess of ours: onModeChange delivers exactly "speaking"
+   and "listening". The cost, stated plainly: he cannot talk over the door. That is the same
+   trade the old door made, and a door that answers itself is not a conversation at all.
+   A WATCHDOG, because a stuck microphone is the worst fault this estate has ever had: if
+   "listening" never arrives, the ear is opened anyway after 25 seconds and the trace says so. */
+var leaseMuteTimer = 0;
+function leaseEarShut(shut) {
+  try { clearTimeout(leaseMuteTimer); } catch (e) {}
+  try { if (leaseSession && leaseSession.setMicMuted) leaseSession.setMicMuted(!!shut); } catch (e) {
+    try { logLine('lease.mic.fail', String((e && e.message) || e).slice(0, 120), { level: 'error' }); } catch (_e) {}
+  }
+  try { logLine('lease.mic', shut ? 'shut while the door speaks' : 'open', { level: 'info' }); } catch (e) {}
+  if (shut) {
+    leaseMuteTimer = setTimeout(function () {
+      try { if (leaseSession && leaseSession.setMicMuted) leaseSession.setMicMuted(false); } catch (e) {}
+      try { logLine('lease.mic.watchdog', 'the door never said it had finished, so the ear was opened anyway', { level: 'error' }); } catch (e) {}
+    }, 25000);
+  }
+}
+
 async function leaseOpenSocket(signedUrl, mode) {
   if (!window.ElevenLabsClient || !window.ElevenLabsClient.Conversation) {
     throw new Error('their client did not load');
@@ -6674,6 +6703,14 @@ async function leaseOpenSocket(signedUrl, mode) {
       sessionUp = true; connecting = false; leaseOpening = false;
       try { setState('the door is open'); } catch (e) {}
       try { leaseSessionId = (leaseSession && leaseSession.getId && leaseSession.getId()) || ''; } catch (e) {}
+      /* THE WATCH TESTS doorOpenedAt, AND NOTHING AT THIS DOOR EVER SET IT. His trace, 16:29:
+         lease.open at 21.705, then door.stall at 25.260 - eight seconds from the tap, on a door
+         that had opened three and a half seconds earlier - and the screen said "the door did not
+         finish opening" over a working session. openWatchEnd alone could not stop it because the
+         timer's own guard reads doorOpenedAt, which no thin-page path ever wrote. Both now. */
+      try { doorOpenedAt = Date.now(); } catch (e) {}
+      try { openWatchEnd(); } catch (e) {}
+      try { leaseEarShut(false); } catch (e) {}
       try { logLine('lease.open', 'their session is up \u00b7 ' + (mode || 'unlock'), { level: 'info' }); } catch (e) {}
       /* THE DOOR WAS OPEN AND ITS OWN WATCH STILL CALLED IT SHUT. His trace, 16:23:10.216
          lease.open, then .497 door.stall and .541 "the door did not finish opening" - 281ms
@@ -6686,6 +6723,7 @@ async function leaseOpenSocket(signedUrl, mode) {
     },
     onDisconnect: function () {
       sessionUp = false; connecting = false; leaseOpening = false; leaseSession = null;
+      try { clearTimeout(leaseMuteTimer); } catch (e) {}
       try { setState('the door is closed'); } catch (e) {}
       try { logLine('lease.closed', 'their session closed', { level: 'info' }); } catch (e) {}
     },
@@ -6735,6 +6773,14 @@ async function leaseOpenSocket(signedUrl, mode) {
     onAgentResponseCorrection: function (c) {
       try {
         logLine('lease.correction', String((c && c.corrected_agent_response) || '').slice(0, 100), { level: 'info' });
+      } catch (e) {}
+    },
+    onModeChange: function (mode) {
+      try {
+        const m = String((mode && mode.mode) || mode || '').toLowerCase();
+        if (m === 'speaking') leaseEarShut(true);
+        else if (m === 'listening') leaseEarShut(false);
+        logLine('lease.mode', m || 'unnamed', { level: 'info' });
       } catch (e) {}
     },
     onInterruption: function () {
