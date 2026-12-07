@@ -628,7 +628,7 @@
    threw before it was sent and this page has never once reached the trace. Boss, 7 Dec 2026
    16:09: "load but the button does nothing" - the button was never wired because nothing after
    line 1,537 ever ran. */
-if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '605'; }
+if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '607'; }
 /* THE FOOTER SAID "BUILD 582 · 2026 SAST" INSTEAD OF A TIME.
    The thin page never carried a build stamp, so the fallback `new Date().toString()` was used and
    the footer's slice(11,16) cut 'Mon Dec 07 2026 ...' at the year. The stamp is written like every
@@ -4436,7 +4436,7 @@ async function handleWorldCall(call) {
       r = await fetch(FNBASE + 'eiWorldLookup', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ q: worldAskedFrom(ask), kind }),
+        body: JSON.stringify({ q: worldAskedFrom(ask), kind, home: memberTown(), tz: memberZone() }),
       }).then((x) => x.json());
     } finally {
       worldInFlight = false;
@@ -4453,7 +4453,7 @@ async function handleWorldCall(call) {
         const again = await fetch(FNBASE + 'eiWorldLookup', {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ q: worldAskedFrom(ask), kind }),
+          body: JSON.stringify({ q: worldAskedFrom(ask), kind, home: memberTown(), tz: memberZone() }),
         }).then((x) => x.json());
         if (again && again.ok && !worldHasNoAnswer(again.facts)) {
           logLine('world.retried', 'the ground said it had nothing and answered on the second ask, so the retry '
@@ -6640,6 +6640,22 @@ function speakable(kind, code) {
   } catch (e) { return raw; }
 }
 
+/* BUILD 607. THE MEMBER'S ZONE TRAVELS WITH EVERY TIME-SENSITIVE ASK.
+   Boss, 8 Dec 2026 00:13: "That is why I implemented the user settings, you know my time zone and it should set in
+   the session, and every time sensitive subject should carry this. This is basic stuff."
+   The record is the authority and the device is the fallback, because the record was itself first filled from the
+   device at first open ("browser at first open"). Nothing here names a zone. It is sent into the session as a
+   variable, and attached to every world ask, so the gate never has to guess a day. */
+function deviceZone() {
+  try { return String(Intl.DateTimeFormat().resolvedOptions().timeZone || ''); } catch (e) { return ''; }
+}
+function memberZone() {
+  try { return String(memberAttr('timezone') || deviceZone() || ''); } catch (e) { return ''; }
+}
+function memberTown() {
+  try { return String(memberAttr('place') || memberAttr('town') || ''); } catch (e) { return ''; }
+}
+
 function leaseVars() {
   const v = {};
   try {
@@ -6651,8 +6667,11 @@ function leaseVars() {
     v.manner = (typeof mannerNow === 'function' && mannerNow()) || 'plain';
     v.moment = leaseMoment();
     /* only ever sent when the record actually holds a town, so an empty value can never blank the brief's rule */
-    const town = memberAttr('place') || memberAttr('town') || '';
+    const town = memberTown();
     if (town) v.place = town;
+    /* the zone, so a time-sensitive sentence the mouth composes is said in his day and not the machine's */
+    const zone = memberZone();
+    if (zone) v.timezone = zone;
   } catch (e) {}
   return v;
 }
