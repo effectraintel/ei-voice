@@ -628,12 +628,12 @@
    threw before it was sent and this page has never once reached the trace. Boss, 7 Dec 2026
    16:09: "load but the button does nothing" - the button was never wired because nothing after
    line 1,537 ever ran. */
-if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '607'; }
+if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '608'; }
 /* THE FOOTER SAID "BUILD 582 · 2026 SAST" INSTEAD OF A TIME.
    The thin page never carried a build stamp, so the fallback `new Date().toString()` was used and
    the footer's slice(11,16) cut 'Mon Dec 07 2026 ...' at the year. The stamp is written like every
    earlier build's: an ISO minute, so the footer reads the hour and minute it was published. */
-if (typeof BUILD === 'undefined') { var BUILD = '2026-12-07T20:05'; }
+if (typeof BUILD === 'undefined') { var BUILD = '2026-12-08T11:35'; }
 
 /* THE NAMES THAT WENT WITH THE DELETED BLOCKS. Twenty of them were still referenced by code that
    survived the cut, and every one was a ReferenceError waiting at load: VOICES killed the page at
@@ -7382,12 +7382,16 @@ function doorEarOk() {
   if (document.visibilityState === 'hidden') return false;
   var ms = doorMicState();
   if (ms.known && (!ms.present || (ms.ready && ms.ready !== 'live') || ms.enabled === false)) return false;
-  try {
-    var c = doorAudioContexts();
-    for (var i = 0; i < c.length; i++) {
-      try { if (c[i] && c[i].state === 'suspended') return false; } catch (e) {}
-    }
-  } catch (e) {}
+  /* BUILD 608. A SUSPENDED CONTEXT IS NOT A DEAF EAR, AND THIS CLAUSE HELD THE CLOCK FOREVER.
+     Boss, 8 Dec 2026 11:32: "Should we not adress 'an audio context is suspended' first?"
+     The ear never uses an AudioContext: his microphone is a MediaStreamTrack published over WebRTC, and
+     doorMicState() above reads that track. Build 602's premise - a suspended context meant a deaf ear - was
+     already disproved by 603's own trace (both contexts running, resumed 0, the ear still gone), so what the
+     clause actually did was read a PLAYBACK fact as a hearing verdict. In his 11:29 session it fired on every
+     door.idle from 09:29:34 to 09:30:49, including the moment right after he spoke: the silence clock never
+     ran, so the door could never close on quiet, which is the opposite of the rule it was meant to serve.
+     A suspended context still matters, but for the door's MOUTH, so it is reported in doorNote where the
+     door speaks. What remains here is evidence: the session, the mic flag, the page, and the real track. */
   return true;
 }
 
@@ -7396,7 +7400,8 @@ function doorArmIdle() {
   doorIdleTimer = null;
   if (!sessionUp || leaseClosed) return;
   if (!doorEarOk()) {
-    doorIdleNote(leaseMicShut ? 'the microphone is shut' : (document.visibilityState === 'hidden' ? 'the page is away' : 'an audio context is suspended'));
+    /* BUILD 608: name the condition that is actually holding the clock, never a condition we removed. */
+    doorIdleNote(leaseMicShut ? 'the microphone is shut' : (document.visibilityState === 'hidden' ? 'the page is away' : 'the ear is not answering: ' + doorMicLine(doorMicState())));
     return;
   }
   doorIdleNote('');
@@ -7520,6 +7525,24 @@ function actGate(act, ctx) {
 
 /* The door's own line. The voice is theirs now, so the door cannot speak: it asks the
    session to say the line, and nothing here pretends otherwise. */
+/* BUILD 608. THE MOUTH'S OWN AUDIO STATE, SAID WHERE IT MATTERS. A suspended context cannot make the door
+   deaf, but it can make the door silent, so it is reported when the door hands a line to their client and only
+   when the state has changed since the last time it was said. */
+var doorSpeakAudioLast = '';
+function doorSpeakAudioState(line) {
+  try {
+    var c = doorAudioContexts(), states = [];
+    for (var i = 0; i < c.length; i++) {
+      try { states.push(String((c[i] && c[i].state) || '?')); } catch (e) { states.push('?'); }
+    }
+    var now = states.join(',') || 'none';
+    if (now.indexOf('suspended') < 0) return;
+    if (now === doorSpeakAudioLast) return;
+    doorSpeakAudioLast = now;
+    logLine('door.speak.audio', 'contexts [' + now + '] while the door speaks \u00b7 ' + String(line || '').slice(0, 60), { level: 'info' });
+  } catch (e) {}
+}
+
 function doorNote(line) {
   try {
     if (leaseSession && leaseSession.sendContextualUpdate) {
@@ -7528,6 +7551,7 @@ function doorNote(line) {
         { contextId: 'door-note' });
     }
   } catch (e) {}
+  doorSpeakAudioState(line);
   try { logLine('door.note', String(line || '').slice(0, 100), { level: 'info' }); } catch (e) {}
 }
 

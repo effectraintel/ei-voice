@@ -1,8 +1,28 @@
 {
- "latest": 603,
- "updated": "2026-12-07T23:13",
+ "latest": 608,
+ "updated": "2026-12-08T11:38",
  "note": "written when a build is published. the door reads this to answer a version in the address.",
  "builds": [
+  {
+   "n": 608,
+   "file": "v608.html",
+   "at": "2026-12-08T11:38"
+  },
+  {
+   "n": 607,
+   "file": "v607.html",
+   "at": "2026-12-07T22:15"
+  },
+  {
+   "n": 605,
+   "file": "v605.html",
+   "at": "2026-12-07T23:52"
+  },
+  {
+   "n": 604,
+   "file": "v604.html",
+   "at": "2026-12-07T23:20"
+  },
   {
    "n": 603,
    "file": "v603.html",
