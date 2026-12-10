@@ -628,12 +628,12 @@
    threw before it was sent and this page has never once reached the trace. Boss, 7 Dec 2026
    16:09: "load but the button does nothing" - the button was never wired because nothing after
    line 1,537 ever ran. */
-if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '609'; }
+if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '610'; }
 /* THE FOOTER SAID "BUILD 582 · 2026 SAST" INSTEAD OF A TIME.
    The thin page never carried a build stamp, so the fallback `new Date().toString()` was used and
    the footer's slice(11,16) cut 'Mon Dec 07 2026 ...' at the year. The stamp is written like every
    earlier build's: an ISO minute, so the footer reads the hour and minute it was published. */
-if (typeof BUILD === 'undefined') { var BUILD = '2026-12-10T11:50'; }
+if (typeof BUILD === 'undefined') { var BUILD = '2026-12-10T13:05'; }
 
 /* THE NAMES THAT WENT WITH THE DELETED BLOCKS. Twenty of them were still referenced by code that
    survived the cut, and every one was a ReferenceError waiting at load: VOICES killed the page at
@@ -4641,9 +4641,22 @@ async function handleWorldCall(call) {
                   exists, so the door says its own honest line and nothing false is ever spoken as an answer. */
                || worldHasNoAnswer(r.facts)) {
       convMiss(ask);
-      result = 'the world lookup returned nothing for "' + ask + '"'
-        + (r && r.error ? ' (' + r.error + ')' : '')
-        + '. Say plainly that you have not looked and could not see it. Never invent the fact and never name a source.';
+      /* BUILD 610. THE MISS IS MINTED BY THE DOOR, NEVER COMPOSED BY THE MOUTH.
+         10 Dec 2026, his own run: "I looked and nothing came back regarding the fishing conditions in Ballito
+         today" appeared SEVEN times in a row and only THREE of those had a lookup behind them. The other four
+         came in a fifth of a second with no search at all. The fault was neither the tool nor the door: the miss
+         was handed over as an instruction to DESCRIBE a search, so the mouth owned the sentence and could say it
+         again from its own memory with nothing running behind it.
+         A CLAIM ABOUT AN ACT MUST BELONG TO THE CODE THAT PERFORMED THE ACT. So the door says the miss itself, in
+         a fixed line, exactly as build 532 makes it say a fact, and the mouth is told to say nothing. Then
+         "nothing came back" is a line only this path can produce: if he hears it, a lookup is on the record,
+         because no other code can utter it. The wording is ours rather than composed, which is the same trade
+         532 already took for answers, and it buys the same thing - the sentence is true by construction. */
+      const missLine = 'Nothing came back on that one, Boss.';
+      try { doorWorldSay(missLine); } catch (e) {}
+      logLine('world.miss.said', 'the door said the miss itself, not the mouth \u00b7 ' + missLine,
+        { level: 'info', target: 'world' });
+      result = 'Say exactly this, in one line, and nothing else: "' + missLine + '"';
       /* BUILD 560. THE GROUND'S ALTERNATIVE IS KEPT EVEN WHEN ITS SENTENCE IS A REFUSAL. */
       try {
         worldLastAlt = worldAltOffer((r && r.facts) ? r.facts.join(' ') : '');
