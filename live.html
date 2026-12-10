@@ -628,12 +628,12 @@
    threw before it was sent and this page has never once reached the trace. Boss, 7 Dec 2026
    16:09: "load but the button does nothing" - the button was never wired because nothing after
    line 1,537 ever ran. */
-if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '610'; }
+if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '611'; }
 /* THE FOOTER SAID "BUILD 582 · 2026 SAST" INSTEAD OF A TIME.
    The thin page never carried a build stamp, so the fallback `new Date().toString()` was used and
    the footer's slice(11,16) cut 'Mon Dec 07 2026 ...' at the year. The stamp is written like every
    earlier build's: an ISO minute, so the footer reads the hour and minute it was published. */
-if (typeof BUILD === 'undefined') { var BUILD = '2026-12-10T13:05'; }
+if (typeof BUILD === 'undefined') { var BUILD = '2026-12-10T14:12'; }
 
 /* THE NAMES THAT WENT WITH THE DELETED BLOCKS. Twenty of them were still referenced by code that
    survived the cut, and every one was a ReferenceError waiting at load: VOICES killed the page at
@@ -1213,7 +1213,8 @@ function convTellModel() {
     leaseSession.sendContextualUpdate(
       'What this conversation has already established. Do NOT read this aloud and do not repeat it back; '
       + 'use it only to resolve what he means. The subject in play is "' + CONV.subject + '". '
-      + 'What the world already answered for it: ' + CONV.facts
+      + (CONV.facts ? 'What the world already answered for it: ' + CONV.facts
+                    : 'The world has answered nothing for it yet, so nothing about it is known.')
       + ' If his next words are a fragment, they are about that subject and you should name it when you '
       + 'look something up. If they name something else, they are not about it.',
       { contextId: 'conv-state' });
@@ -1236,8 +1237,16 @@ function convMiss(ask) {
   try {
     convTouch();
     CONV.misses++;
-    logLine('conv.miss', 'the world returned nothing for "' + String(ask || '').slice(0, 90)
-      + '" with the subject in play "' + String(CONV.subject || '').slice(0, 70) + '"',
+    /* BUILD 611. A MISS IS STILL A SUBJECT.
+       The world had nothing for what we asked, and that is itself a fact about the conversation:
+       it is the only thing a follow-up can attach to. So the subject moves to the question that
+       missed, and the facts are cleared, because the previous subject's facts would otherwise be
+       read as answers about this one. Nothing is invented: the subject is his own question and the
+       record says plainly that nothing came back for it. */
+    var a = String(ask || '').replace(/\s+/g, ' ').trim().slice(0, 160);
+    if (a) { CONV.subject = a; CONV.facts = ''; convTellModel(); }
+    logLine('conv.miss', 'the world returned nothing for "' + a.slice(0, 90)
+      + '" so the subject in play is now that question, with nothing behind it',
       { level: 'warn', target: 'conv' });
   } catch (e) {}
 }
@@ -3832,6 +3841,52 @@ if (window.visualViewport) window.visualViewport.addEventListener('resize', fitH
 
 const REFERRING = /\b(?:that one|that part|this one|about that|of that|in that|those|them|the same|that|it|there|her|she|him|his|its|they|their|this|these)\b/i;
 
+/* BUILD 611. THE RAIL MATCHES A PHRASE, NOT A SENTENCE.
+
+   Proved on the live rail, 10 Dec 2026, same subject, same minute:
+     "what the weather is in Ballito"                  -> three facts, 1.2 s
+     "Can you tell me what the weather is in Ballito?" -> nothing, both engines, 9.7 s
+
+   So the door takes the frame off the question before the rail sees it. It removes only the frame:
+   every word it keeps is one of his, nothing is added and nothing is guessed, and what was actually
+   searched is written down, so a wrong reduction is visible rather than silent.
+
+   IT REFUSES TO REDUCE WHEN THE RESULT IS TOO THIN, and that guard is the important half. Reduced
+   to "for sunshine", the rail answers confidently about a FILM called Sunshine (11.5 s, one fact,
+   wrong subject). A thin query does not miss honestly, it matches something else, and a confident
+   wrong fact is worse than a miss. So under three words the reduction is thrown away and his words
+   go to the rail as they were, where the worst case is an honest miss. */
+function worldQueryFrom(words) {
+  var w = String(words || '').replace(/\s+/g, ' ').trim();
+  if (!w) return w;
+  var q = w;
+  var frames = [
+    /^(?:can|could|would|will)\s+you\s+(?:please\s+)?(?:tell|show|give|let)\s+me\s+(?:please\s+)?/i,
+    /^(?:can|could|would|will)\s+you\s+(?:please\s+)?(?:look\s+up|find\s+out|search\s+for|search|check)\s+/i,
+    /^(?:can|could|would|will)\s+you\s+(?:please\s+)?/i,
+    /^(?:please\s+)?(?:tell|show|give)\s+me\s+(?:please\s+)?/i,
+    /^(?:please\s+)?(?:look\s+up|find\s+out|search\s+for|search)\s+/i,
+    /^(?:i\s+(?:want|would\s+like|need)\s+to\s+know)\s+/i,
+    /^(?:do\s+you\s+know)\s+/i
+  ];
+  var stripped = false;
+  for (var pass = 0; pass < 3; pass++) {
+    var moved = false;
+    for (var i = 0; i < frames.length; i++) {
+      var next = q.replace(frames[i], '');
+      if (next && next !== q) { q = next; moved = true; stripped = true; break; }
+    }
+    if (!moved) break;
+  }
+  /* No frame came off, so there is nothing to reduce and his words go through untouched. A trailing
+     question mark is not worth a rewrite and not worth a log line. */
+  if (!stripped) return w;
+  q = q.replace(/[\s.?!,;:]+$/g, '').replace(/^(?:please|so|ok|okay|now|and)\s+/i, '').trim();
+  if (!q || q === w) return w;
+  if (q.split(/\s+/).filter(Boolean).length < 3) return w;
+  return q;
+}
+
 function resolveQuestion(words) {
   const w = String(words || '').trim();
   const last = knowLatest();
@@ -4397,6 +4452,16 @@ async function handleWorldCall(call) {
   worldLastAlt = '';
   const askedRaw = String(args.ask || lastHeardText || '').slice(0, 300).trim();
   let ask = resolveQuestion(askedRaw);
+  /* BUILD 611. THE RAIL GETS THE PHRASE, AND THE LOG SAYS WHICH PHRASE. */
+  try {
+    const askReduced = worldQueryFrom(ask);
+    if (askReduced && askReduced !== ask) {
+      logLine('world.reduced', '"' + String(ask).slice(0, 90) + '" went to the rail as "'
+        + String(askReduced).slice(0, 90) + '" \u00b7 the rail matches a phrase, not a sentence',
+        { level: 'info', target: 'world' });
+      ask = askReduced;
+    }
+  } catch (e) {}
   /* BUILD 560. THE SESSION IS CONSULTED ON A NAME BEFORE THE WORLD IS ASKED, NOT ONLY ON A PRONOUN.
      His 08:22 run held "Above the Below, Focker In-Law, Hexed, and The Cat in the Hat" and then spent three lookups
      and a silence on a film called Hexit. A close name is corrected from what is held, said at once (it needs no
