@@ -628,12 +628,12 @@
    threw before it was sent and this page has never once reached the trace. Boss, 7 Dec 2026
    16:09: "load but the button does nothing" - the button was never wired because nothing after
    line 1,537 ever ran. */
-if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '608'; }
+if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '609'; }
 /* THE FOOTER SAID "BUILD 582 · 2026 SAST" INSTEAD OF A TIME.
    The thin page never carried a build stamp, so the fallback `new Date().toString()` was used and
    the footer's slice(11,16) cut 'Mon Dec 07 2026 ...' at the year. The stamp is written like every
    earlier build's: an ISO minute, so the footer reads the hour and minute it was published. */
-if (typeof BUILD === 'undefined') { var BUILD = '2026-12-08T11:35'; }
+if (typeof BUILD === 'undefined') { var BUILD = '2026-12-10T11:50'; }
 
 /* THE NAMES THAT WENT WITH THE DELETED BLOCKS. Twenty of them were still referenced by code that
    survived the cut, and every one was a ReferenceError waiting at load: VOICES killed the page at
@@ -1168,6 +1168,109 @@ async function memberRefine() {
    A person asking that question says where they are, so the door says it too. This is not a conversion and it
    invents no rate: it only tells the ground the two facts the door already holds, so the answer comes back in his
    money and his units instead of a stranger's default. */
+/* BUILD 609. THE CONVERSATION CONTEXT, AND IT DIES WITH THE SESSION.
+   10 Dec 2026. On the morning of this build the ear answered the Ballito weather, the fishing and the
+   Nu Metro film list, and then went silent on six follow-ups: the co-star, the ticket price, the cast,
+   a deeper search, and Fokker In-Law. The lookup rail was not at fault - asked the same questions
+   afterwards it returned the cast of Hexed in 4.1 seconds. The fault was that the door held no state of
+   the conversation, so "and the cost?" went to the world as a fragment with nothing behind it.
+
+   WHAT IT HOLDS: the subject in play, and the facts the world gave for it.
+   WHERE IT LIVES: in this page's memory and nowhere else. A page load is a fresh conversation, so
+   entering the door starts over; nothing is written to storage, so leaving the door takes the
+   conversation with it. An idle gap longer than CONV_IDLE_MS ends it the same way.
+   THAT IS THE WHOLE RULE, by Boss's ruling of 10 Dec 2026: the session boundary is the only one, and
+   there is no rule about a fact going stale, because such a rule is a knob that gets tuned later.
+
+   WHAT IT DOES, AND WHAT IT DELIBERATELY DOES NOT. It does not stitch his fragment onto the last
+   question: that was tried first and proved wrong, because "and the cast?" after a listing of eight
+   films came back as the listing again, confidently and uselessly. A context that answers the previous
+   question is inventing. So the context decides whether his words have a referent at all, carries what
+   is in play to the mouth so its own lookups name it, and records both.
+   When his words name nothing we hold, nothing is searched and he is asked which one he means. That is
+   line 3, what is empty is asked once, and it is the only honest answer to a fragment with no referent. */
+
+var CONV_IDLE_MS = 20 * 60 * 1000;
+var CONV = { last: 0, subject: '', facts: '', looks: 0, misses: 0, refusals: 0 };
+
+function convTouch() {
+  try {
+    var now = Date.now();
+    if (CONV.last && (now - CONV.last) > CONV_IDLE_MS) {
+      CONV.subject = ''; CONV.facts = '';
+      logLine('conv.fresh', 'the session timed out, so the conversation starts fresh',
+        { level: 'info', target: 'conv' });
+    }
+    CONV.last = now;
+  } catch (e) {}
+}
+
+/* One live context block for the mouth, replaced rather than stacked, so it can never read two. */
+function convTellModel() {
+  try {
+    if (!leaseSession || !leaseSession.sendContextualUpdate) return;
+    if (!CONV.subject && !CONV.facts) return;
+    leaseSession.sendContextualUpdate(
+      'What this conversation has already established. Do NOT read this aloud and do not repeat it back; '
+      + 'use it only to resolve what he means. The subject in play is "' + CONV.subject + '". '
+      + 'What the world already answered for it: ' + CONV.facts
+      + ' If his next words are a fragment, they are about that subject and you should name it when you '
+      + 'look something up. If they name something else, they are not about it.',
+      { contextId: 'conv-state' });
+  } catch (e) {}
+}
+
+function convRemember(ask, facts) {
+  try {
+    convTouch();
+    CONV.subject = String(ask || '').replace(/\s+/g, ' ').trim().slice(0, 160);
+    CONV.facts = String(facts || '').replace(/\s+/g, ' ').trim().slice(0, 240);
+    CONV.looks++;
+    logLine('conv.subject', 'the subject in play is now "' + CONV.subject.slice(0, 90) + '"',
+      { level: 'info', target: 'conv' });
+    convTellModel();
+  } catch (e) {}
+}
+
+function convMiss(ask) {
+  try {
+    convTouch();
+    CONV.misses++;
+    logLine('conv.miss', 'the world returned nothing for "' + String(ask || '').slice(0, 90)
+      + '" with the subject in play "' + String(CONV.subject || '').slice(0, 70) + '"',
+      { level: 'warn', target: 'conv' });
+  } catch (e) {}
+}
+
+/* What is in play, in words he can be asked about. The facts are preferred because they name things. */
+function convWhatWeHold() {
+  try {
+    var f = String(CONV.facts || '').replace(/\s+/g, ' ').trim();
+    if (f) return f.slice(0, 200);
+    var s = String(CONV.subject || '').trim();
+    return s ? 'what was last asked: ' + s.slice(0, 120) : 'nothing yet';
+  } catch (e) { return 'nothing yet'; }
+}
+
+/* True means his words carry a referent, so the world may be asked. A full question stands alone; a
+   fragment stands only if it names something we already hold. Nothing held means nothing to resolve
+   against, so it passes. On any fault it passes: a bug must never be able to block a lookup. */
+function convHasReferent(ask) {
+  try {
+    convTouch();
+    var a = String(ask || '').replace(/\s+/g, ' ').trim();
+    if (!a) return false;
+    if (!CONV.subject && !CONV.facts) return true;
+    if (a.split(/\s+/).filter(Boolean).length > 9) return true;
+    var held = (CONV.subject + ' ' + CONV.facts).toLowerCase().match(/[a-z0-9]{4,}/g) || [];
+    var low = a.toLowerCase();
+    for (var i = 0; i < held.length && i < 80; i++) {
+      if (low.indexOf(held[i]) >= 0) return true;
+    }
+    return false;
+  } catch (e) { return true; }
+}
+
 function worldAskedFrom(ask) {
   try {
     const place = memberPlaceName(memberAttr('country'));
@@ -4422,7 +4525,23 @@ async function handleWorldCall(call) {
     return;
   }
   try {
-    if (!ask) throw new Error('nothing was asked');
+    if (!convHasReferent(ask)) {
+    /* BUILD 609. A FRAGMENT WITH NO REFERENT IS ASKED ABOUT, NOT SEARCHED FOR.
+       The door already holds what is in play, and his words name none of it, so a search could only
+       answer about one of them as though he had chosen it. Nothing is searched, nothing is put on his
+       shelf, and he is asked which one he means. */
+    var heldNow = convWhatWeHold();
+    CONV.refusals++;
+    result = 'His words name nothing the door already holds, so nothing was searched and nothing was put '
+      + 'on his shelf. Ask him which one he means, naming what is in play and no more: ' + heldNow
+      + ' Ask in ONE short question. Do not guess, do not pick one for him, and do not answer about any '
+      + 'of them as though he had chosen it.';
+    logLine('conv.needs.referent', String(ask).slice(0, 80) + ' \u00b7 holding ' + heldNow.slice(0, 80),
+      { level: 'info', target: 'conv' });
+    try { replyToModel(result); } catch (e) {}
+    return;
+  }
+  if (!ask) throw new Error('nothing was asked');
     /* BUILD 531. THE LOOKUP IS THE ONLY THING IN THE DOOR THAT TAKES TEN SECONDS, AND THE FLOOR DID NOT KNOW IT.
        6 Dec 2026, 06:49: he asked for the latest news, the search ran 5329ms, and the silence floor fired at eleven
        seconds with "no words came back on that one", sending a competing note. The answer that had been paid for
@@ -4521,6 +4640,7 @@ async function handleWorldCall(call) {
                   it as a knowing and spoke it as the weather. Routing it here reuses the miss path that already
                   exists, so the door says its own honest line and nothing false is ever spoken as an answer. */
                || worldHasNoAnswer(r.facts)) {
+      convMiss(ask);
       result = 'the world lookup returned nothing for "' + ask + '"'
         + (r && r.error ? ' (' + r.error + ')' : '')
         + '. Say plainly that you have not looked and could not see it. Never invent the fact and never name a source.';
@@ -4627,6 +4747,7 @@ async function handleWorldCall(call) {
         + 'If the place or thing is not the one he meant, ask him which he meant rather than answering about it.)');
       logLine('world.look', ask + ' · ' + r.engine + ' · ' + String(facts).slice(0, 120), { level: 'info', target: 'world' });
       looked = 'the world \u00b7 ' + (r.engine || 'looked up');
+      convRemember(ask, facts);
       /* Build 220. A lookup is a finding, so it lands like one. shelfWriteAt is set because a row really was
          written: the shelf-write guard must not correct a true sentence, which is exactly what it did at 16:13
          today, out loud, as a second reply. */
