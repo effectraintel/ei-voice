@@ -628,12 +628,12 @@
    threw before it was sent and this page has never once reached the trace. Boss, 7 Dec 2026
    16:09: "load but the button does nothing" - the button was never wired because nothing after
    line 1,537 ever ran. */
-if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '615'; }
+if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '616'; }
 /* THE FOOTER SAID "BUILD 582 · 2026 SAST" INSTEAD OF A TIME.
    The thin page never carried a build stamp, so the fallback `new Date().toString()` was used and
    the footer's slice(11,16) cut 'Mon Dec 07 2026 ...' at the year. The stamp is written like every
    earlier build's: an ISO minute, so the footer reads the hour and minute it was published. */
-if (typeof BUILD === 'undefined') { var BUILD = '2026-12-11T15:58'; }
+if (typeof BUILD === 'undefined') { var BUILD = '2026-12-11T16:06'; }
 
 /* THE NAMES THAT WENT WITH THE DELETED BLOCKS. Twenty of them were still referenced by code that
    survived the cut, and every one was a ReferenceError waiting at load: VOICES killed the page at
@@ -1989,13 +1989,6 @@ window.addEventListener('DOMContentLoaded', () => {
     document.addEventListener('pointerdown', function once() {
       document.removeEventListener('pointerdown', once, true);
       try { primePositionOnce(); } catch (e) {}
-    }, true);
-  } catch (e) {}
-  /* ANY TOUCH WHILE THE DOOR IS SPEAKING IS HIS INTERRUPTION, in capture so it lands before anything else acts on the
-     same tap. It does nothing at all when the door is quiet, which is why it can sit on the whole document. */
-  try {
-    document.addEventListener('pointerdown', function () {
-      try { leaseCutIn('a touch on the door'); } catch (e) {}
     }, true);
   } catch (e) {}
   try { if (DOOR_CRED) memberRefine(); } catch (e) {}
@@ -7090,8 +7083,9 @@ function leaseSendCarry() {
    and swallows its own failures into onError, so this logs 'open'/'shut' only after checking the
    method exists, and names it loudly when it does not. */
 var leaseEarTimer = 0, leaseEarWatchdog = 0, leaseMicShut = false;
-var leaseCutHold = false, leaseCutAt = 0, leaseCutTimer = 0;
-var leaseSpeaking = false, leaseSpeechStartedAt = 0, leaseHeardAt = 0;
+/* THE STAMPS STAY AND THE CUT GOES. They are what proves an interruption was him rather than the door's own
+   echo, which is the one thing this thread must leave behind it. */
+var leaseSpeechStartedAt = 0, leaseHeardAt = 0;
 
 function leaseEarSet(muted, why) {
   leaseMicShut = !!muted;
@@ -7108,12 +7102,8 @@ function leaseEarSet(muted, why) {
 
 /* THE DOOR IS MAKING A SOUND NOW. Shut at once and cancel every pending open. */
 function leaseEarSilence(why) {
-  /* A TURN HE HAS CUT IS NOT PUT BACK. Their mode bounces, so the next audio event would otherwise shut his ear again
-     and resume the sound, and the reading he silenced would talk over him. */
-  if (leaseCutHold) { try { clearTimeout(leaseEarWatchdog); } catch (e) {} return; }
   try { clearTimeout(leaseEarTimer); } catch (e) {}
   try { clearTimeout(leaseEarWatchdog); } catch (e) {}
-  leaseSpeaking = true;
   leaseSpeechStartedAt = Date.now();
   /* THE EAR STAYS OPEN WHILE THE DOOR SPEAKS (build 615). It was shut here from 7 December, and the note said so
      plainly: "he cannot talk over the door". Boss asked to interrupt the voice when he wants to, so the ear now
@@ -7127,72 +7117,18 @@ function leaseEarSettle(why) {
   try { clearTimeout(leaseEarTimer); } catch (e) {}
   leaseEarTimer = setTimeout(function () {
     try { clearTimeout(leaseEarWatchdog); } catch (e) {}
-    leaseSpeaking = false;
-    leaseCutRelease(why || 'the turn ended');
     leaseEarSet(false, why || 'the door finished');
   }, 450);
 }
 
-/* HE TAKES THE FLOOR BACK WITH ONE TOUCH (Boss, 11 Dec 2026 15:34).
-   WHY HE COULD NOT, and it was ours and not theirs: leaseEarSilence shuts the microphone the instant the door makes a
-   sound, and the note beside it says the cost plainly - "he cannot talk over the door". That trade was made for the
-   echo of 7 Dec, and that trace shows a mute that BOUNCED, not proof that the browser's echo cancellation fails. So
-   the ear stays shut while the door speaks and a fifty-word read has no exit at all.
-   WHAT THIS ADDS: a touch while the door is speaking silences it at once and opens the ear, so his next words are
-   heard and their own VAD interrupts the turn. It cannot echo, because the microphone is only opened once the door's
-   sound has actually stopped. THE HOLD is the part that matters: without it the next audio event calls leaseEarSilence,
-   resumes the sound and shuts his ear again, which is the same bounce that made the old echo gate a coin toss.
-   HOW IT SILENCES: build 614 changed this from freezing the audio graph to their own setVolume ramp, because freezing
-   it clicked. See leaseAudioHold. */
-/* THEIR VOLUME IS THE SILENCER (build 614, Boss 15:37: "it now start to talk and then makes a funny noise").
-   613 froze the AudioContexts instead, and a context suspended mid-stream clicks and can leave iOS's graph unusable
-   for the rest of the session. Their setVolume ramps a gain node over 100 ms, which is silence without a click.
-   The freeze is kept only as a last resort for a client that has no setVolume, and the trace always says which one
-   ran, so a future reading of the record never has to guess what silenced the door. */
-function leaseAudioHold(resume) {
-  var viaTheirVolume = false;
-  try {
-    if (leaseSession && typeof leaseSession.setVolume === 'function') {
-      leaseSession.setVolume({ volume: resume ? 1 : 0 });
-      viaTheirVolume = true;
-    }
-  } catch (e) {}
-  if (viaTheirVolume) {
-    try { logLine('lease.sound', (resume ? 'back at full' : 'ramped to nothing') + ' \u00b7 their volume', { level: 'info' }); } catch (e) {}
-    return;
-  }
-  var c = [];
-  try { c = doorAudioContexts(); } catch (e) { c = []; }
-  for (var i = 0; i < c.length; i++) {
-    try { if (resume) { if (c[i].state === 'suspended') c[i].resume(); } else { c[i].suspend(); } } catch (e) {}
-  }
-  try { logLine('lease.sound', (resume ? 'resumed' : 'frozen') + ' \u00b7 their client has no setVolume, the contexts were ' + (resume ? 'resumed' : 'suspended'), { level: 'warn' }); } catch (e) {}
-}
-
-function leaseCutRelease(why) {
-  if (!leaseCutHold) return;
-  leaseCutHold = false;
-  try { clearTimeout(leaseCutTimer); } catch (e) {}
-  leaseAudioHold(true);
-  try { logLine('lease.cut.release', String(why || 'the turn ended') + ' \u00b7 the sound is his again', { level: 'info' }); } catch (e) {}
-}
-
-function leaseCutIn(why) {
-  /* IT KEYS OFF THE DOOR SPEAKING, NOT OFF THE MICROPHONE. Since 615 the ear stays open through a turn, so
-     leaseMicShut is false while the door talks and a gate on it would make the touch do nothing at all. */
-  if (!leaseSpeaking && !leaseMicShut) return false;   /* the door is quiet, so a touch is not a cut */
-  leaseCutHold = true;
-  leaseCutAt = Date.now();
-  try { clearTimeout(leaseEarWatchdog); } catch (e) {}
-  leaseAudioHold(false);
-  leaseEarSet(false, why || 'he cut in with a touch');
-  /* A HOLD THAT NEVER ENDS IS A DEAF DOOR. Their client can lose a turn's end the same way it lost the microphone
-     on 7 Dec, so the sound comes back on its own after twenty seconds and the trace says why. */
-  try { clearTimeout(leaseCutTimer); } catch (e) {}
-  leaseCutTimer = setTimeout(function () { leaseCutRelease('watchdog: the cut held for twenty seconds'); }, 20000);
-  try { logLine('lease.cut', 'silenced by a touch \u00b7 the floor is his', { level: 'info' }); } catch (e) {}
-  return true;
-}
+/* THE TOUCH VALVE IS GONE (build 616, Boss 11 Dec 2026 16:04: "We nailed it. We can remove the touch interruption").
+   613 to 615 built a touch that silenced the door and opened the ear, because from 7 December the ear was shut the
+   instant the door spoke and there was no other way to cut it. 615 opened the ear through the turn instead, so his
+   own voice cuts it and their VAD does the interrupting, which is the thing the whole thread was for. The touch then
+   stopped being a valve and became a hazard: a stray tap silenced a door he was listening to. So leaseCutIn,
+   leaseCutRelease and the setVolume silencer are removed rather than left unreferenced, because a valve with no
+   handle is dead code a later reader would take for a live path. What remains of the thread is the interruption stamp
+   in onInterruption, which is the part that proves whether a cut was him or the door hearing itself. */
 
 async function leaseOpenSocket(signedUrl, mode) {
   if (!window.ElevenLabsClient || !window.ElevenLabsClient.Conversation) {
