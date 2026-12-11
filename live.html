@@ -628,12 +628,12 @@
    threw before it was sent and this page has never once reached the trace. Boss, 7 Dec 2026
    16:09: "load but the button does nothing" - the button was never wired because nothing after
    line 1,537 ever ran. */
-if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '613'; }
+if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '614'; }
 /* THE FOOTER SAID "BUILD 582 · 2026 SAST" INSTEAD OF A TIME.
    The thin page never carried a build stamp, so the fallback `new Date().toString()` was used and
    the footer's slice(11,16) cut 'Mon Dec 07 2026 ...' at the year. The stamp is written like every
    earlier build's: an ISO minute, so the footer reads the hour and minute it was published. */
-if (typeof BUILD === 'undefined') { var BUILD = '2026-12-11T15:44'; }
+if (typeof BUILD === 'undefined') { var BUILD = '2026-12-11T15:52'; }
 
 /* THE NAMES THAT WENT WITH THE DELETED BLOCKS. Twenty of them were still referenced by code that
    survived the cut, and every one was a ReferenceError waiting at load: VOICES killed the page at
@@ -7137,13 +7137,32 @@ function leaseEarSettle(why) {
    WHAT THIS ADDS: a touch while the door is speaking silences it at once and opens the ear, so his next words are
    heard and their own VAD interrupts the turn. It cannot echo, because the microphone is only opened once the door's
    sound has actually stopped. THE HOLD is the part that matters: without it the next audio event calls leaseEarSilence,
-   resumes the sound and shuts his ear again, which is the same bounce that made the old echo gate a coin toss. */
+   resumes the sound and shuts his ear again, which is the same bounce that made the old echo gate a coin toss.
+   HOW IT SILENCES: build 614 changed this from freezing the audio graph to their own setVolume ramp, because freezing
+   it clicked. See leaseAudioHold. */
+/* THEIR VOLUME IS THE SILENCER (build 614, Boss 15:37: "it now start to talk and then makes a funny noise").
+   613 froze the AudioContexts instead, and a context suspended mid-stream clicks and can leave iOS's graph unusable
+   for the rest of the session. Their setVolume ramps a gain node over 100 ms, which is silence without a click.
+   The freeze is kept only as a last resort for a client that has no setVolume, and the trace always says which one
+   ran, so a future reading of the record never has to guess what silenced the door. */
 function leaseAudioHold(resume) {
+  var viaTheirVolume = false;
+  try {
+    if (leaseSession && typeof leaseSession.setVolume === 'function') {
+      leaseSession.setVolume({ volume: resume ? 1 : 0 });
+      viaTheirVolume = true;
+    }
+  } catch (e) {}
+  if (viaTheirVolume) {
+    try { logLine('lease.sound', (resume ? 'back at full' : 'ramped to nothing') + ' \u00b7 their volume', { level: 'info' }); } catch (e) {}
+    return;
+  }
   var c = [];
   try { c = doorAudioContexts(); } catch (e) { c = []; }
   for (var i = 0; i < c.length; i++) {
     try { if (resume) { if (c[i].state === 'suspended') c[i].resume(); } else { c[i].suspend(); } } catch (e) {}
   }
+  try { logLine('lease.sound', (resume ? 'resumed' : 'frozen') + ' \u00b7 their client has no setVolume, the contexts were ' + (resume ? 'resumed' : 'suspended'), { level: 'warn' }); } catch (e) {}
 }
 
 function leaseCutRelease(why) {
