@@ -1984,6 +1984,13 @@ window.addEventListener('DOMContentLoaded', () => {
      asked what it knew. Sensing is synchronous and asks nobody anything, so it goes first, before any click. */
   try { senseAtThreshold(); } catch (e) {}
   try { sensePosition(); } catch (e) {}
+  /* the first tap anywhere is the gesture iOS needs, and it is removed the moment it has done its one job */
+  try {
+    document.addEventListener('pointerdown', function once() {
+      document.removeEventListener('pointerdown', once, true);
+      try { primePositionOnce(); } catch (e) {}
+    }, true);
+  } catch (e) {}
   try { if (DOOR_CRED) memberRefine(); } catch (e) {}
   const foldBtn = document.getElementById('fold');
   if (foldBtn) foldBtn.onclick = () => {
@@ -6868,6 +6875,22 @@ function sensePosition() {
     navigator.geolocation.watchPosition(
       (p) => { GEO = { lat: p.coords.latitude, lng: p.coords.longitude }; },
       () => { /* refused or no fix: the door asks him where he is, which is the honest path */ },
+      { enableHighAccuracy: false, maximumAge: 60000, timeout: 10000 });
+  } catch (e) {}
+}
+
+/* ONE TAP EARNS THE PERMISSION. Proved 11 Dec 2026: this page already called watchPosition above, and Boss reloaded
+   and saw no prompt at all. iOS will not raise a location prompt for a request the user did not start with a tap,
+   and it refuses without saying anything, so a load-time ask looks exactly like a page that never asked. So the
+   first tap anywhere in the door makes the ask INSIDE the gesture, once. iOS remembers the grant for the origin, so
+   this happens once and every later open senses silently. getCurrentPosition rather than watchPosition because this
+   is a grant, not a track: the tracking is sensePosition's job and it takes over from here. */
+function primePositionOnce() {
+  try {
+    if (!navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(
+      function (p) { GEO = { lat: p.coords.latitude, lng: p.coords.longitude }; },
+      function () { /* refused: the door then asks him where he is, which is the honest path */ },
       { enableHighAccuracy: false, maximumAge: 60000, timeout: 10000 });
   } catch (e) {}
 }
