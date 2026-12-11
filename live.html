@@ -628,12 +628,12 @@
    threw before it was sent and this page has never once reached the trace. Boss, 7 Dec 2026
    16:09: "load but the button does nothing" - the button was never wired because nothing after
    line 1,537 ever ran. */
-if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '614'; }
+if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '615'; }
 /* THE FOOTER SAID "BUILD 582 · 2026 SAST" INSTEAD OF A TIME.
    The thin page never carried a build stamp, so the fallback `new Date().toString()` was used and
    the footer's slice(11,16) cut 'Mon Dec 07 2026 ...' at the year. The stamp is written like every
    earlier build's: an ISO minute, so the footer reads the hour and minute it was published. */
-if (typeof BUILD === 'undefined') { var BUILD = '2026-12-11T15:52'; }
+if (typeof BUILD === 'undefined') { var BUILD = '2026-12-11T15:58'; }
 
 /* THE NAMES THAT WENT WITH THE DELETED BLOCKS. Twenty of them were still referenced by code that
    survived the cut, and every one was a ReferenceError waiting at load: VOICES killed the page at
@@ -7091,6 +7091,7 @@ function leaseSendCarry() {
    method exists, and names it loudly when it does not. */
 var leaseEarTimer = 0, leaseEarWatchdog = 0, leaseMicShut = false;
 var leaseCutHold = false, leaseCutAt = 0, leaseCutTimer = 0;
+var leaseSpeaking = false, leaseSpeechStartedAt = 0, leaseHeardAt = 0;
 
 function leaseEarSet(muted, why) {
   leaseMicShut = !!muted;
@@ -7112,11 +7113,13 @@ function leaseEarSilence(why) {
   if (leaseCutHold) { try { clearTimeout(leaseEarWatchdog); } catch (e) {} return; }
   try { clearTimeout(leaseEarTimer); } catch (e) {}
   try { clearTimeout(leaseEarWatchdog); } catch (e) {}
-  leaseEarSet(true, why || 'the door is speaking');
-  /* never leave him deaf: if the door never says it finished, the ear opens anyway */
-  leaseEarWatchdog = setTimeout(function () {
-    leaseEarSet(false, 'watchdog: the door never said it had finished');
-  }, 25000);
+  leaseSpeaking = true;
+  leaseSpeechStartedAt = Date.now();
+  /* THE EAR STAYS OPEN WHILE THE DOOR SPEAKS (build 615). It was shut here from 7 December, and the note said so
+     plainly: "he cannot talk over the door". Boss asked to interrupt the voice when he wants to, so the ear now
+     stays open and their own VAD does the interrupting. The echo risk is real and is measured, not assumed: every
+     interruption is stamped below with how far into the turn it came and whether his words had arrived. */
+  leaseEarSet(false, 'the ear stays open while the door speaks');
 }
 
 /* THE DOOR SEEMS DONE, so open after a settle. A sound inside the window cancels it. */
@@ -7124,6 +7127,7 @@ function leaseEarSettle(why) {
   try { clearTimeout(leaseEarTimer); } catch (e) {}
   leaseEarTimer = setTimeout(function () {
     try { clearTimeout(leaseEarWatchdog); } catch (e) {}
+    leaseSpeaking = false;
     leaseCutRelease(why || 'the turn ended');
     leaseEarSet(false, why || 'the door finished');
   }, 450);
@@ -7174,7 +7178,9 @@ function leaseCutRelease(why) {
 }
 
 function leaseCutIn(why) {
-  if (!leaseMicShut) return false;      /* the door is not speaking, so a touch is not a cut */
+  /* IT KEYS OFF THE DOOR SPEAKING, NOT OFF THE MICROPHONE. Since 615 the ear stays open through a turn, so
+     leaseMicShut is false while the door talks and a gate on it would make the touch do nothing at all. */
+  if (!leaseSpeaking && !leaseMicShut) return false;   /* the door is quiet, so a touch is not a cut */
   leaseCutHold = true;
   leaseCutAt = Date.now();
   try { clearTimeout(leaseEarWatchdog); } catch (e) {}
@@ -7333,6 +7339,8 @@ async function leaseOpenSocket(signedUrl, mode) {
         const srcRaw = String((m && (m.source || m.type || m.role)) || '').toLowerCase();
         const isDoor = /(^|[^a-z])(ai|agent|assistant|engine|bot|door)([^a-z]|$)/.test(srcRaw);
         const who = isDoor ? 'agent' : 'user';
+        /* the stamp that makes an interruption provable as his rather than an echo */
+        if (!isDoor) { try { leaseHeardAt = Date.now(); } catch (e) {} }
         if (eid) {
           /* THE KEY MUST CARRY WHO SPOKE, OR IT THROWS AWAY HALF THE CONVERSATION.
              Boss's own session conv_7801m98g7zyyfenbh7jwgvghv16g, 7 Dec 2026 16:59-17:03: 21 turns
@@ -7420,7 +7428,16 @@ async function leaseOpenSocket(signedUrl, mode) {
       } catch (e) {}
     },
     onInterruption: function () {
-      try { logLine('lease.interrupted', 'he talked over the door', { level: 'info' }); } catch (e) {}
+      /* HIM OR ITSELF. With the ear open through a turn, the door can hear its own voice through the speaker and
+         cut itself off, which is the 7 December fault. Two facts separate the cases in the record: how far into the
+         turn the interruption came, and whether his words had actually arrived by then. An echo arrives early and
+         carries no transcript of his; a man cutting in carries both. */
+      try {
+        var since = leaseSpeechStartedAt ? (Date.now() - leaseSpeechStartedAt) : -1;
+        var his = !!(leaseHeardAt && leaseSpeechStartedAt && leaseHeardAt >= leaseSpeechStartedAt);
+        logLine('lease.interrupted', 'the turn was cut \u00b7 ' + since + 'ms in \u00b7 his words '
+          + (his ? 'had arrived' : 'had NOT arrived \u00b7 the door may be hearing itself'), { level: 'info' });
+      } catch (e) {}
     },
   });
 }
