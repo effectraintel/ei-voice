@@ -628,12 +628,12 @@
    threw before it was sent and this page has never once reached the trace. Boss, 7 Dec 2026
    16:09: "load but the button does nothing" - the button was never wired because nothing after
    line 1,537 ever ran. */
-if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '616'; }
+if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '617'; }
 /* THE FOOTER SAID "BUILD 582 · 2026 SAST" INSTEAD OF A TIME.
    The thin page never carried a build stamp, so the fallback `new Date().toString()` was used and
    the footer's slice(11,16) cut 'Mon Dec 07 2026 ...' at the year. The stamp is written like every
    earlier build's: an ISO minute, so the footer reads the hour and minute it was published. */
-if (typeof BUILD === 'undefined') { var BUILD = '2026-12-11T16:06'; }
+if (typeof BUILD === 'undefined') { var BUILD = '2026-12-11T16:17'; }
 
 /* THE NAMES THAT WENT WITH THE DELETED BLOCKS. Twenty of them were still referenced by code that
    survived the cut, and every one was a ReferenceError waiting at load: VOICES killed the page at
@@ -7086,6 +7086,10 @@ var leaseEarTimer = 0, leaseEarWatchdog = 0, leaseMicShut = false;
 /* THE STAMPS STAY AND THE CUT GOES. They are what proves an interruption was him rather than the door's own
    echo, which is the one thing this thread must leave behind it. */
 var leaseSpeechStartedAt = 0, leaseHeardAt = 0;
+/* A VERDICT CANNOT BE REACHED AT THE INSTANT OF THE CUT, because their speech-to-text lands after their VAD has
+   already cut the turn. So the cut is stamped at once and the verdict is held open until his words arrive, or
+   until it is plain that none will. See leaseVerdictOpen. */
+var leaseVerdict = null, leaseVerdictTimer = 0, LEASE_VERDICT_MS = 30000;
 
 function leaseEarSet(muted, why) {
   leaseMicShut = !!muted;
@@ -7101,6 +7105,34 @@ function leaseEarSet(muted, why) {
 }
 
 /* THE DOOR IS MAKING A SOUND NOW. Shut at once and cancel every pending open. */
+function leaseVerdictOpen(since) {
+  leaseVerdict = { at: Date.now(), since: since };
+  try { clearTimeout(leaseVerdictTimer); } catch (e) {}
+  leaseVerdictTimer = setTimeout(function () {
+    leaseVerdictClose('no words arrived within ' + Math.round(LEASE_VERDICT_MS / 1000) + ' seconds');
+  }, LEASE_VERDICT_MS);
+}
+
+/* HIS WORDS ARRIVED. This is the ordinary case, and the delay is the point: it is how long their transcription took. */
+function leaseVerdictHeard() {
+  if (!leaseVerdict) return;
+  var lag = Date.now() - leaseVerdict.at;
+  leaseVerdictClose('the cut was his \u00b7 his words arrived ' + lag + 'ms after it');
+}
+
+/* NOTHING ARRIVED. The one case where the door may have been hearing its own speaker. */
+function leaseVerdictClose(verdict) {
+  if (!leaseVerdict) return;
+  var v = leaseVerdict;
+  leaseVerdict = null;
+  try { clearTimeout(leaseVerdictTimer); } catch (e) {}
+  var his = String(verdict).indexOf('the cut was his') === 0;
+  try {
+    logLine('lease.cut.verdict', String(verdict) + ' \u00b7 ' + v.since + 'ms into the turn',
+      { level: his ? 'info' : 'warn' });
+  } catch (e) {}
+}
+
 function leaseEarSilence(why) {
   try { clearTimeout(leaseEarTimer); } catch (e) {}
   try { clearTimeout(leaseEarWatchdog); } catch (e) {}
@@ -7275,8 +7307,9 @@ async function leaseOpenSocket(signedUrl, mode) {
         const srcRaw = String((m && (m.source || m.type || m.role)) || '').toLowerCase();
         const isDoor = /(^|[^a-z])(ai|agent|assistant|engine|bot|door)([^a-z]|$)/.test(srcRaw);
         const who = isDoor ? 'agent' : 'user';
-        /* the stamp that makes an interruption provable as his rather than an echo */
-        if (!isDoor) { try { leaseHeardAt = Date.now(); } catch (e) {} }
+        /* the stamp that makes an interruption provable as his rather than an echo, and the closing of a pending
+           verdict: his words are the evidence, however long their transcription took to arrive */
+        if (!isDoor) { try { leaseHeardAt = Date.now(); leaseVerdictHeard(); } catch (e) {} }
         if (eid) {
           /* THE KEY MUST CARRY WHO SPOKE, OR IT THROWS AWAY HALF THE CONVERSATION.
              Boss's own session conv_7801m98g7zyyfenbh7jwgvghv16g, 7 Dec 2026 16:59-17:03: 21 turns
@@ -7368,11 +7401,15 @@ async function leaseOpenSocket(signedUrl, mode) {
          cut itself off, which is the 7 December fault. Two facts separate the cases in the record: how far into the
          turn the interruption came, and whether his words had actually arrived by then. An echo arrives early and
          carries no transcript of his; a man cutting in carries both. */
+      /* THE CUT IS STAMPED AT ONCE AND JUDGED LATER. Asking at this instant whether his words had arrived answers "no"
+         every time, because their transcription always lands after their VAD has cut the turn: in his own session the
+         cut at 14:08:45 was followed by his words at 14:08:49. So the record states the cut now and the verdict once
+         the evidence is in, which is the only way this stamp can be trusted to separate him from an echo. */
       try {
         var since = leaseSpeechStartedAt ? (Date.now() - leaseSpeechStartedAt) : -1;
-        var his = !!(leaseHeardAt && leaseSpeechStartedAt && leaseHeardAt >= leaseSpeechStartedAt);
-        logLine('lease.interrupted', 'the turn was cut \u00b7 ' + since + 'ms in \u00b7 his words '
-          + (his ? 'had arrived' : 'had NOT arrived \u00b7 the door may be hearing itself'), { level: 'info' });
+        logLine('lease.interrupted', 'the turn was cut \u00b7 ' + since + 'ms in \u00b7 waiting for his words',
+          { level: 'info' });
+        leaseVerdictOpen(since);
       } catch (e) {}
     },
   });
