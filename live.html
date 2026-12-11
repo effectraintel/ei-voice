@@ -1983,6 +1983,7 @@ window.addEventListener('DOMContentLoaded', () => {
      came from the fallbacks in leaseVars - 'South Africa', 'metric', 'Celsius', 'rand', 'English'. The device was never
      asked what it knew. Sensing is synchronous and asks nobody anything, so it goes first, before any click. */
   try { senseAtThreshold(); } catch (e) {}
+  try { sensePosition(); } catch (e) {}
   try { if (DOOR_CRED) memberRefine(); } catch (e) {}
   const foldBtn = document.getElementById('fold');
   if (foldBtn) foldBtn.onclick = () => {
@@ -6855,6 +6856,22 @@ function memberTown() {
   try { return String(memberAttr('place') || memberAttr('town') || ''); } catch (e) { return ''; }
 }
 
+/* WHERE HE IS, ASKED OF THE DEVICE AND NEVER ASSUMED. Boss, 11 Dec 2026 14:40: "check if location is enabled, if it
+   isn't ask for the location and use that." Held as a pair of numbers and refreshed while the door is open, so a
+   directions question is answered from where he is now. A refusal or no fix leaves both null, and null is sent as an
+   EMPTY string rather than left out: the directions tool reads these variables, and a MISSING variable is a tool
+   error while an EMPTY one is an honest "I do not know where he is" that makes the door ask him instead of guessing. */
+let GEO = { lat: null, lng: null };
+function sensePosition() {
+  try {
+    if (!navigator.geolocation) return;
+    navigator.geolocation.watchPosition(
+      (p) => { GEO = { lat: p.coords.latitude, lng: p.coords.longitude }; },
+      () => { /* refused or no fix: the door asks him where he is, which is the honest path */ },
+      { enableHighAccuracy: false, maximumAge: 60000, timeout: 10000 });
+  } catch (e) {}
+}
+
 function leaseVars() {
   const v = {};
   try {
@@ -6871,6 +6888,9 @@ function leaseVars() {
     /* the zone, so a time-sensitive sentence the mouth composes is said in his day and not the machine's */
     const zone = memberZone();
     if (zone) v.timezone = zone;
+    /* his position, sent as EMPTY rather than absent when the device has none */
+    v.origin_lat = GEO.lat === null ? '' : String(GEO.lat);
+    v.origin_lng = GEO.lng === null ? '' : String(GEO.lng);
   } catch (e) {}
   return v;
 }
