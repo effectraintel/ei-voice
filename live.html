@@ -628,12 +628,12 @@
    threw before it was sent and this page has never once reached the trace. Boss, 7 Dec 2026
    16:09: "load but the button does nothing" - the button was never wired because nothing after
    line 1,537 ever ran. */
-if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '612'; }
+if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '613'; }
 /* THE FOOTER SAID "BUILD 582 · 2026 SAST" INSTEAD OF A TIME.
    The thin page never carried a build stamp, so the fallback `new Date().toString()` was used and
    the footer's slice(11,16) cut 'Mon Dec 07 2026 ...' at the year. The stamp is written like every
    earlier build's: an ISO minute, so the footer reads the hour and minute it was published. */
-if (typeof BUILD === 'undefined') { var BUILD = '2026-12-11T14:59'; }
+if (typeof BUILD === 'undefined') { var BUILD = '2026-12-11T15:44'; }
 
 /* THE NAMES THAT WENT WITH THE DELETED BLOCKS. Twenty of them were still referenced by code that
    survived the cut, and every one was a ReferenceError waiting at load: VOICES killed the page at
@@ -1989,6 +1989,13 @@ window.addEventListener('DOMContentLoaded', () => {
     document.addEventListener('pointerdown', function once() {
       document.removeEventListener('pointerdown', once, true);
       try { primePositionOnce(); } catch (e) {}
+    }, true);
+  } catch (e) {}
+  /* ANY TOUCH WHILE THE DOOR IS SPEAKING IS HIS INTERRUPTION, in capture so it lands before anything else acts on the
+     same tap. It does nothing at all when the door is quiet, which is why it can sit on the whole document. */
+  try {
+    document.addEventListener('pointerdown', function () {
+      try { leaseCutIn('a touch on the door'); } catch (e) {}
     }, true);
   } catch (e) {}
   try { if (DOOR_CRED) memberRefine(); } catch (e) {}
@@ -7083,6 +7090,7 @@ function leaseSendCarry() {
    and swallows its own failures into onError, so this logs 'open'/'shut' only after checking the
    method exists, and names it loudly when it does not. */
 var leaseEarTimer = 0, leaseEarWatchdog = 0, leaseMicShut = false;
+var leaseCutHold = false, leaseCutAt = 0, leaseCutTimer = 0;
 
 function leaseEarSet(muted, why) {
   leaseMicShut = !!muted;
@@ -7099,6 +7107,9 @@ function leaseEarSet(muted, why) {
 
 /* THE DOOR IS MAKING A SOUND NOW. Shut at once and cancel every pending open. */
 function leaseEarSilence(why) {
+  /* A TURN HE HAS CUT IS NOT PUT BACK. Their mode bounces, so the next audio event would otherwise shut his ear again
+     and resume the sound, and the reading he silenced would talk over him. */
+  if (leaseCutHold) { try { clearTimeout(leaseEarWatchdog); } catch (e) {} return; }
   try { clearTimeout(leaseEarTimer); } catch (e) {}
   try { clearTimeout(leaseEarWatchdog); } catch (e) {}
   leaseEarSet(true, why || 'the door is speaking');
@@ -7113,8 +7124,49 @@ function leaseEarSettle(why) {
   try { clearTimeout(leaseEarTimer); } catch (e) {}
   leaseEarTimer = setTimeout(function () {
     try { clearTimeout(leaseEarWatchdog); } catch (e) {}
+    leaseCutRelease(why || 'the turn ended');
     leaseEarSet(false, why || 'the door finished');
   }, 450);
+}
+
+/* HE TAKES THE FLOOR BACK WITH ONE TOUCH (Boss, 11 Dec 2026 15:34).
+   WHY HE COULD NOT, and it was ours and not theirs: leaseEarSilence shuts the microphone the instant the door makes a
+   sound, and the note beside it says the cost plainly - "he cannot talk over the door". That trade was made for the
+   echo of 7 Dec, and that trace shows a mute that BOUNCED, not proof that the browser's echo cancellation fails. So
+   the ear stays shut while the door speaks and a fifty-word read has no exit at all.
+   WHAT THIS ADDS: a touch while the door is speaking silences it at once and opens the ear, so his next words are
+   heard and their own VAD interrupts the turn. It cannot echo, because the microphone is only opened once the door's
+   sound has actually stopped. THE HOLD is the part that matters: without it the next audio event calls leaseEarSilence,
+   resumes the sound and shuts his ear again, which is the same bounce that made the old echo gate a coin toss. */
+function leaseAudioHold(resume) {
+  var c = [];
+  try { c = doorAudioContexts(); } catch (e) { c = []; }
+  for (var i = 0; i < c.length; i++) {
+    try { if (resume) { if (c[i].state === 'suspended') c[i].resume(); } else { c[i].suspend(); } } catch (e) {}
+  }
+}
+
+function leaseCutRelease(why) {
+  if (!leaseCutHold) return;
+  leaseCutHold = false;
+  try { clearTimeout(leaseCutTimer); } catch (e) {}
+  leaseAudioHold(true);
+  try { logLine('lease.cut.release', String(why || 'the turn ended') + ' \u00b7 the sound is his again', { level: 'info' }); } catch (e) {}
+}
+
+function leaseCutIn(why) {
+  if (!leaseMicShut) return false;      /* the door is not speaking, so a touch is not a cut */
+  leaseCutHold = true;
+  leaseCutAt = Date.now();
+  try { clearTimeout(leaseEarWatchdog); } catch (e) {}
+  leaseAudioHold(false);
+  leaseEarSet(false, why || 'he cut in with a touch');
+  /* A HOLD THAT NEVER ENDS IS A DEAF DOOR. Their client can lose a turn's end the same way it lost the microphone
+     on 7 Dec, so the sound comes back on its own after twenty seconds and the trace says why. */
+  try { clearTimeout(leaseCutTimer); } catch (e) {}
+  leaseCutTimer = setTimeout(function () { leaseCutRelease('watchdog: the cut held for twenty seconds'); }, 20000);
+  try { logLine('lease.cut', 'silenced by a touch \u00b7 the floor is his', { level: 'info' }); } catch (e) {}
+  return true;
 }
 
 async function leaseOpenSocket(signedUrl, mode) {
