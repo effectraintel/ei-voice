@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Where am I · Effectra Intelligence</title>
+<style>
+  :root { --ink:#0d0f12; --paper:#f6f5f2; --dim:#6b7078; --line:#dcd9d3; --good:#0a6b4a; --bad:#8a2b1f; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; min-height:100dvh; background:var(--paper); color:var(--ink);
+         font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+         display:flex; flex-direction:column; align-items:center; justify-content:center; padding:28px 22px 40px; }
+  h1 { font-size:19px; font-weight:600; letter-spacing:-.01em; margin:0 0 6px; }
+  p.sub { color:var(--dim); font-size:14px; margin:0 0 26px; text-align:center; max-width:34ch; }
+  button { appearance:none; border:1px solid var(--ink); background:var(--ink); color:var(--paper);
+           font:600 16px/1 inherit; padding:17px 26px; border-radius:999px; min-width:min(78vw,320px); cursor:pointer; }
+  button:active { transform:scale(.985); }
+  #out { margin-top:26px; width:100%; max-width:520px; }
+  .row { display:flex; gap:12px; padding:9px 0; border-bottom:1px solid var(--line); font-size:14px; }
+  .row .k { color:var(--dim); min-width:132px; flex:0 0 auto; }
+  .row .v { word-break:break-word; font-variant-numeric:tabular-nums; }
+  .good .v { color:var(--good); font-weight:600; }
+  .bad .v { color:var(--bad); font-weight:600; }
+  .big { font-size:22px; font-weight:600; letter-spacing:-.01em; padding:16px 0 8px; }
+  footer { margin-top:34px; font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--dim); text-align:center; }
+</style>
+</head>
+<body>
+  <h1>Where am I</h1>
+  <p class="sub">Tap once. If the phone asks to use your location, the phone is willing and the door only needs to ask on a tap.</p>
+  <button id="ask">Ask the phone where I am</button>
+  <div id="out"></div>
+  <footer>Effectra Intelligence</footer>
+
+<script>
+/* A DIAGNOSTIC, NOT A FEATURE. Boss, 11 Dec 2026 14:50: "I reload.. and I not seeing the authorisation for my
+   location being asked..." The door requests a position on load, which iOS refuses without a tap and without
+   saying so, so the question is whether the PHONE will prompt at all. This page asks on a tap and reports
+   everything it can see, so the answer is settled in one look rather than by guessing at the phone's settings. */
+(function () {
+  var out = document.getElementById('out');
+  function row(k, v, cls) {
+    var d = document.createElement('div');
+    d.className = 'row' + (cls ? ' ' + cls : '');
+    d.innerHTML = '<span class="k"></span><span class="v"></span>';
+    d.querySelector('.k').textContent = k;
+    d.querySelector('.v').textContent = v;
+    out.appendChild(d);
+  }
+  function big(t, cls) {
+    var d = document.createElement('div');
+    d.className = 'big' + (cls ? ' ' + cls : '');
+    d.textContent = t;
+    out.appendChild(d);
+  }
+  row('secure context', String(window.isSecureContext));
+  row('page', location.origin + location.pathname);
+  row('geolocation', navigator.geolocation ? 'present' : 'MISSING');
+
+  if (navigator.permissions && navigator.permissions.query) {
+    navigator.permissions.query({ name: 'geolocation' }).then(function (s) {
+      row('permission state', s.state);
+    }).catch(function () { row('permission state', 'not queryable on this browser'); });
+  } else {
+    row('permission state', 'not queryable on this browser');
+  }
+
+  document.getElementById('ask').addEventListener('click', function () {
+    out.querySelectorAll('.row.dyn, .big').forEach(function (n) { n.remove(); });
+    if (!navigator.geolocation) { big('This browser has no geolocation at all.', 'bad'); return; }
+    big('asking the phone…');
+    var settled = false;
+    var timer = setTimeout(function () {
+      if (settled) return;
+      settled = true;
+      big('No answer after 20 seconds. The phone neither allowed nor refused, which is the silent refusal.', 'bad');
+    }, 20000);
+
+    navigator.geolocation.getCurrentPosition(function (p) {
+      if (settled) return;
+      settled = true; clearTimeout(timer);
+      big('The phone answered.', 'good');
+      var c = p.coords;
+      var add = function (k, v, cls) {
+        var d = document.createElement('div');
+        d.className = 'row dyn' + (cls ? ' ' + cls : '');
+        d.innerHTML = '<span class="k"></span><span class="v"></span>';
+        d.querySelector('.k').textContent = k;
+        d.querySelector('.v').textContent = v;
+        out.appendChild(d);
+      };
+      add('latitude', c.latitude.toFixed(6), 'good');
+      add('longitude', c.longitude.toFixed(6), 'good');
+      add('accuracy', Math.round(c.accuracy) + ' m');
+      add('read at', new Date(p.timestamp).toLocaleString('en-ZA'));
+      /* the link the door's own directions rail builds, so the point can be seen on a map immediately */
+      var a = document.createElement('div');
+      a.className = 'row dyn';
+      a.innerHTML = '<span class="k">map</span><span class="v"><a id="maplink" href="#">open this point in Maps</a></span>';
+      out.appendChild(a);
+      document.getElementById('maplink').href =
+        'https://www.google.com/maps/search/?api=1&query=' + c.latitude + ',' + c.longitude;
+    }, function (e) {
+      if (settled) return;
+      settled = true; clearTimeout(timer);
+      var why = {
+        1: 'PERMISSION_DENIED · the phone refused, or the request was not started by a tap',
+        2: 'POSITION_UNAVAILABLE · no fix from the device',
+        3: 'TIMEOUT · the device did not answer in time'
+      }[e.code] || ('error ' + e.code);
+      big('The phone refused.', 'bad');
+      var d = document.createElement('div');
+      d.className = 'row dyn bad';
+      d.innerHTML = '<span class="k">reason</span><span class="v"></span>';
+      d.querySelector('.v').textContent = why;
+      out.appendChild(d);
+    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+  });
+})();
+</script>
+</body>
+</html>
