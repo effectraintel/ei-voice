@@ -6921,8 +6921,13 @@ function leaseVars() {
 function leaseNote(who, text) {
   const line = String(text || '').trim();
   if (!line) return;
-  leaseCarry.push({ who: who === 'agent' ? 'the door' : 'he', text: line.slice(0, 300) });
-  if (leaseCarry.length > 12) leaseCarry.shift();
+  /* THE SESSION HOLDS WHAT HE ASKED, NEVER WHAT CAME BACK. Boss's standing rule, so the carry keeps his
+     questions and not the door's answers: a new session should know what he asked without being handed its own
+     previous words to repeat. The panel still draws both, which is what addTurn below is for. */
+  if (who !== 'agent') {
+    leaseCarry.push({ who: 'he', text: line.slice(0, 300) });
+    if (leaseCarry.length > 12) leaseCarry.shift();
+  }
   try { addTurn(who === 'agent' ? 'engine' : 'you', line); } catch (e) {}
 }
 
@@ -6988,32 +6993,17 @@ function leasePreMintSocket() {
    become a second turn. turn_index is the order, because created_date collides inside a second.
    route and fact are the two things their transcript will never know. */
 function leaseHold(role, text, eventId) {
-  /* a turn in either direction is the opposite of silence */
+  /* A TURN IS NO LONGER HELD IN A STORE OF OURS.
+     Boss, 12 December 2026 19:29: "I don't want any database sitting with us that persist anything that holds
+     anything to do with an EI conversation session." So this function stamps the silence clock and writes the
+     turn to the audit rail, and persists nothing: the vendor's own transcript is the record of what was said,
+     and the carry reads it from there. It stays a function so every caller is unchanged and the removal is one
+     place. The gateway's turn.write is closed too, so a cached page cannot write either. */
   try { doorTurnStamp(); } catch (e) {}
   try {
     const line = String(text || '').trim();
     if (!line) return;
-    let sid = leaseSessionId;
-    if (!sid) { try { sid = (leaseSession && leaseSession.getId && leaseSession.getId()) || ''; } catch (e) { sid = ''; } if (sid) leaseSessionId = sid; }
-    if (!sid) { try { logLine('lease.turn.write', 'no session id in hand, so the turn is not held', { level: 'notice' }); } catch (e) {} return; }
-    const t = leaseToken();
-    if (!t) { try { logLine('lease.turn.write', 'no door token, so the turn is not held', { level: 'notice' }); } catch (e) {} return; }
-    leaseTurnNo += 1;
-    const body = {
-      action: 'turn.write',
-      session_id: String(sid),
-      event_id: String(eventId || ('local-' + leaseTurnNo)),
-      turn_index: leaseTurnNo,
-      role: role === 'door' ? 'door' : 'member',
-      text: line.slice(0, 4000),
-      route: String(leaseRoute || ''),
-      fact: String(leaseFact || '').slice(0, 4000),
-    };
-    leaseRoute = ''; leaseFact = '';
-    fetch(GATEWAY_URL, { method: 'POST', headers: { 'content-type': 'application/json', 'x-door-token': t }, body: JSON.stringify(body) })
-      .then(function (r) { return r.json(); })
-      .then(function (b) { try { logLine('lease.turn.write', String((b && (b.wrote || b.error)) || '?'), { level: 'info' }); } catch (e) {} })
-      .catch(function (e) { try { logLine('lease.turn.write', 'failed: ' + String((e && e.message) || e).slice(0, 90), { level: 'error' }); } catch (_e) {} });
+    try { logLine('lease.turn.held', (role === 'door' ? 'the door: ' : 'he: ') + line.slice(0, 200), { level: 'info' }); } catch (e) {}
   } catch (e) {}
 }
 
