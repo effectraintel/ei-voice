@@ -628,7 +628,27 @@
    threw before it was sent and this page has never once reached the trace. Boss, 7 Dec 2026
    16:09: "load but the button does nothing" - the button was never wired because nothing after
    line 1,537 ever ran. */
-if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '618'; }
+/* BUILD 619. THE CARRY WAS A STANDING INSTRUCTION, AND IT READ A ROUTE ALOUD THREE TIMES.
+
+   Boss, 12 December 2026 at 22:58, after his own session: "it started with directions and just went on, and
+   then repeated it again. Without me asking anything". He is right, and the transcript proves it: he said
+   "walk, walk, walk, walk, walk" and the door called ask_directions with q "Ballito Junction" and mode
+   walking; he then spoke Afrikaans to someone else in the room and it recited the whole walking route; he
+   said "Drive." and it recited the driving route; he said "Stop. Stop. Hey, stop." and only then did it stop.
+
+   The destination was not in anything he said. It came from the carry: the previous session ended with him
+   asking "Can you give me directions to there?", and the carry handed that over as "he: Can you give me
+   directions to there?" under a header that only said what it was, never that it was finished. So the door
+   held a pending route and a standing destination, and a single word completed a request he never made.
+
+   The fix is in the carry's own framing rather than in any filter on his answers, because the fault is that
+   history was presented as a live ask. It now says plainly that the earlier conversation is finished, that
+   nothing in it is a request to the door now, that no word he says may be taken as the rest of a question
+   from that list, and that if he wants it again he will say so here and it becomes a new ask with its own
+   tool call. Nothing was removed from the carry: what he asked is still there, it simply stops being an
+   instruction. */
+
+if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '619'; }
 /* THE FOOTER SAID "BUILD 582 · 2026 SAST" INSTEAD OF A TIME.
    The thin page never carried a build stamp, so the fallback `new Date().toString()` was used and
    the footer's slice(11,16) cut 'Mon Dec 07 2026 ...' at the year. The stamp is written like every
@@ -7020,7 +7040,10 @@ function leaseSendCarry() {
       if (!text) return;
       try {
         leaseSession.sendContextualUpdate(
-          'WHAT HAPPENED BEFORE THIS SESSION OPENED, one line a turn, oldest first:\n' + text,
+          'WHAT HAPPENED IN AN EARLIER CONVERSATION, one line a turn, oldest first. IT IS FINISHED. '
+          + 'Nothing in it is a request to you now: do not answer it again, do not carry on with it, '
+          + 'and never take a word he says in this session as the rest of a question from that list. '
+          + 'If he wants any of it again he will say so here, and then it is a new ask.\n' + text,
           { contextId: 'session-carry' });
         try { logLine('lease.carry', 'carried ' + text.split('\n').length + ' turns', { level: 'info' }); } catch (e) {}
       } catch (e) {}
