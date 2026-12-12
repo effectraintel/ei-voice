@@ -2,32 +2,44 @@
  "note": "what each build was for, read out of the build's own note in the door's source. versions.html lists these; build.html?v=NNN opens one.",
  "builds": [
   {
+   "n": 618,
+   "at": "2026-12-12T19:37",
+   "file": "v618.html",
+   "title": "no note was written for this build",
+   "summary": "",
+   "detail": []
+  },
+  {
    "n": 608,
    "at": "2026-12-08T11:38",
    "file": "v608.html",
-   "title": "a suspended audio context is not a deaf ear, so the silence clock runs again",
-   "summary": "The ear never used an AudioContext: the microphone is a MediaStreamTrack over WebRTC, and doorMicState() reads it. Build 602's clause read a playback fact as a hearing verdict and fired on every door.idle in his 11:29 session, so the silence clock never ran and the door could never close on quiet. The clause is gone from doorEarOk; a suspended context is now reported in doorNote, where the door speaks, once per state change."
+   "title": "no note was written for this build",
+   "summary": "",
+   "detail": []
   },
   {
    "n": 607,
    "at": "2026-12-07T22:15",
    "file": "v607.html",
-   "title": "the member's zone travels with every time-sensitive ask",
-   "summary": ""
+   "title": "no note was written for this build",
+   "summary": "",
+   "detail": []
   },
   {
    "n": 605,
    "at": "2026-12-07T23:52",
    "file": "v605.html",
-   "title": "the voice lease may only be held by a visible speaking door, and the newest beat wins",
-   "summary": ""
+   "title": "no note was written for this build",
+   "summary": "",
+   "detail": []
   },
   {
    "n": 604,
    "at": "2026-12-07T23:20",
    "file": "v604.html",
-   "title": "the mode state hoisted out of the DOMContentLoaded callback so doorUnpark can read it",
-   "summary": ""
+   "title": "no note was written for this build",
+   "summary": "",
+   "detail": []
   },
   {
    "n": 603,
@@ -1542,7 +1554,7 @@
    "title": "a line about a lookup belongs to the answer that produced it",
    "summary": "the landing line was never spoken and the chip with its Shelve button was drawn into the wrong turn.",
    "detail": [
-    "19 Nov 2026, 12:23: he asked for Back in Black, the rail landed it, the landing line was never spoken, and the \"looked up: sharing \u00b7 naming\" chip with its SHELVE button was drawn 12 seconds later under \"Glad you think so, Boss.\" - an answer about something else entirely. `looked` and the held card outlive their turn unless the next turn takes them with it."
+    "19 Nov 2026, 12:23: he asked for Back in Black, the rail landed it, the landing line was never spoken, and the \"looked up: sharing · naming\" chip with its SHELVE button was drawn 12 seconds later under \"Glad you think so, Boss.\" - an answer about something else entirely. `looked` and the held card outlive their turn unless the next turn takes them with it."
    ]
   },
   {
@@ -1757,10 +1769,10 @@
    "at": "2026-11-19T04:15",
    "file": "v366.html",
    "title": "an open question belongs to whoever asked it",
-   "summary": "19 Nov 2026, 00:01: the cover question was open (\"journey \u00b7 picture \u00b7 still open\"), he said \"I didn't say anything.\", and the sharing branch claimed the turn and asked \"Which song, Boss?",
+   "summary": "19 Nov 2026, 00:01: the cover question was open (\"journey · picture · still open\"), he said \"I didn't say anything.\", and the sharing branch claimed the turn and asked \"Which song, Boss?",
    "detail": [
     "AN OPEN QUESTION BELONGS TO WHOEVER ASKED IT.",
-    "19 Nov 2026, 00:01: the cover question was open (\"journey \u00b7 picture \u00b7 still open\"), he said \"I didn't say anything.\", and the sharing branch claimed the turn and asked \"Which song, Boss? The title and who sings it.\" - while the making was still waiting on its own question. The making has an open beat, so the sharing branch may not answer at all until that beat is settled or the journey is closed."
+    "19 Nov 2026, 00:01: the cover question was open (\"journey · picture · still open\"), he said \"I didn't say anything.\", and the sharing branch claimed the turn and asked \"Which song, Boss? The title and who sings it.\" - while the making was still waiting on its own question. The making has an open beat, so the sharing branch may not answer at all until that beat is settled or the journey is closed."
    ]
   },
   {
@@ -1860,7 +1872,7 @@
    "summary": "19 Nov 2026, 00:41:55: the rail answered \"store\" for Home (feat.",
    "detail": [
     "A SONG IS ON THE SHELF WHEN THE RECORD SAYS SO, NOT WHEN THE PAGE DRAWS IT.",
-    "19 Nov 2026, 00:41:55: the rail answered \"store\" for Home (feat. Michael Bubl\u00e9), the page drew the card and the door said it was on his shelf - and no row was ever written, so it was gone at the next read. Voulez-Vous survived because \"wrapped\" writes its own row on the rail.",
+    "19 Nov 2026, 00:41:55: the rail answered \"store\" for Home (feat. Michael Bublé), the page drew the card and the door said it was on his shelf - and no row was ever written, so it was gone at the next read. Voulez-Vous survived because \"wrapped\" writes its own row on the rail.",
     "A store landing writes one here, and if it cannot, the door says so instead of claiming it."
    ]
   },
@@ -1977,10 +1989,10 @@
    "at": "2026-11-18T22:26",
    "file": "v346.html",
    "title": "a word the recogniser could not spell in english is not a name",
-   "summary": "18 Nov 2026, 20:16:32, live: he said \"da capo from Ace of Base\" and the transcript came back \"\u30ab\u30c3\u30d7 from Ace of Base\" - katakana, because the recogniser decided that word was Japanese.",
+   "summary": "18 Nov 2026, 20:16:32, live: he said \"da capo from Ace of Base\" and the transcript came back \"カップ from Ace of Base\" - katakana, because the recogniser decided that word was Japanese.",
    "detail": [
     "A WORD THE RECOGNISER COULD NOT SPELL IN ENGLISH IS NOT A NAME.",
-    "18 Nov 2026, 20:16:32, live: he said \"da capo from Ace of Base\" and the transcript came back \"\u30ab\u30c3\u30d7 from Ace of Base\" - katakana, because the recogniser decided that word was Japanese. The session pins en-US and still did it, so the door has to defend its own side of the line: a token that has letters but no Latin letter is not a word of his. The hearing is logged exactly as it arrived, and what is left of the sentence is still read."
+    "18 Nov 2026, 20:16:32, live: he said \"da capo from Ace of Base\" and the transcript came back \"カップ from Ace of Base\" - katakana, because the recogniser decided that word was Japanese. The session pins en-US and still did it, so the door has to defend its own side of the line: a token that has letters but no Latin letter is not a word of his. The hearing is logged exactly as it arrived, and what is left of the sentence is still read."
    ]
   },
   {
@@ -2224,7 +2236,7 @@
    "summary": "18 Nov 2026, 13:44:01, live on 322: the mouth said 'I have \"Don't Fear The Reaper\" by Blue Oyster Cult.",
    "detail": [
     "THE SONG IS NEVER CUT AWAY BY THE QUESTION AROUND IT.",
-    "18 Nov 2026, 13:44:01, live on 322: the mouth said 'I have \"Don't Fear The Reaper\" by Blue Oyster Cult. Is that the one you mean, Boss, or another one?' and the reader returned NOTHING, because the strip below removes everything up to \"you mean\" - and that sentence puts the song before it. He answered \"That's the one.\" and the door had no name in hand (\"share \u00b7 he settled it, but no name is in hand\"), asked the rail anyway, and took a second prompt to land a song he had already named.",
+    "18 Nov 2026, 13:44:01, live on 322: the mouth said 'I have \"Don't Fear The Reaper\" by Blue Oyster Cult. Is that the one you mean, Boss, or another one?' and the reader returned NOTHING, because the strip below removes everything up to \"you mean\" - and that sentence puts the song before it. He answered \"That's the one.\" and the door had no name in hand (\"share · he settled it, but no name is in hand\"), asked the rail anyway, and took a second prompt to land a song he had already named.",
     "A piece that already carries a quote or a \"by\" is a song, and the sentence around it is not allowed to eat it."
    ]
   },
@@ -2236,7 +2248,7 @@
    "summary": "18 Nov 2026, 13:34:55, live on 321: he said \"anyone by Justin Bieber\" straight after \"I want to share a song\", the door had offered nothing yet, so `answering` was false and his answer was f",
    "detail": [
     "A TITLE AND AN ARTIST IS HIS ANSWER EVEN BEFORE THERE IS A LIST.",
-    "18 Nov 2026, 13:34:55, live on 321: he said \"anyone by Justin Bieber\" straight after \"I want to share a song\", the door had offered nothing yet, so `answering` was false and his answer was filed as more narrowing - \"share \u00b7 narrowing it with the mouth \u00b7 anyone by Justin Bieber\" - and it took a second prompt (\"anyone\") to make the same song land. The 01:10 rule it tripped over is about a BARE title offered into an open question, and that rule stands. An artist is not a topic: a title plus an artist is a name, and a name settles."
+    "18 Nov 2026, 13:34:55, live on 321: he said \"anyone by Justin Bieber\" straight after \"I want to share a song\", the door had offered nothing yet, so `answering` was false and his answer was filed as more narrowing - \"share · narrowing it with the mouth · anyone by Justin Bieber\" - and it took a second prompt (\"anyone\") to make the same song land. The 01:10 rule it tripped over is about a BARE title offered into an open question, and that rule stands. An artist is not a topic: a title plus an artist is a name, and a name settles."
    ]
   },
   {
@@ -2297,7 +2309,7 @@
    "summary": "18 Nov 2026, 10:37, live on 315: he was asked \"Carry on where we left off, or start fresh?\", the microphone heard \"Stout fish\", and the door wrote it down as him carrying on AND fed it to th",
    "detail": [
     "A MICROPHONE MISHEARING IS NOT A SONG TITLE.",
-    "18 Nov 2026, 10:37, live on 315: he was asked \"Carry on where we left off, or start fresh?\", the microphone heard \"Stout fish\", and the door wrote it down as him carrying on AND fed it to the song hunt as a clue (\"share \u00b7 narrowing it with the mouth \u00b7 Stout fish\") while the mouth answered \"Fresh it is, Boss\". Two readings of one turn. A hearing this close to one of the two answers is that answer, so the choice is settled by how it sounds, not only by how it is spelled."
+    "18 Nov 2026, 10:37, live on 315: he was asked \"Carry on where we left off, or start fresh?\", the microphone heard \"Stout fish\", and the door wrote it down as him carrying on AND fed it to the song hunt as a clue (\"share · narrowing it with the mouth · Stout fish\") while the mouth answered \"Fresh it is, Boss\". Two readings of one turn. A hearing this close to one of the two answers is that answer, so the choice is settled by how it sounds, not only by how it is spelled."
    ]
   },
   {
@@ -2308,7 +2320,7 @@
    "summary": "18 Nov 2026, 08:32:55, live: he said \"Women by Dave Lippman\" (the artist is Def Leppard); the door settled on the song it had offered and asked the rail once for \"Women by Def Leppard\", and",
    "detail": [
     "THE SCREEN SHOWED HIS WRONG ARTIST WHILE THE RIGHT SONG PLAYED.",
-    "18 Nov 2026, 08:32:55, live: he said \"Women by Dave Lippman\" (the artist is Def Leppard); the door settled on the song it had offered and asked the rail once for \"Women by Def Leppard\", and the SAME turn also wrote \"share \u00b7 narrowing it with the mouth \u00b7 Women by Dave Lippman\" and told the mouth nothing had been asked of the stores. So the card played Def Leppard while the line above it said Dave Lippman. One turn, two descriptions."
+    "18 Nov 2026, 08:32:55, live: he said \"Women by Dave Lippman\" (the artist is Def Leppard); the door settled on the song it had offered and asked the rail once for \"Women by Def Leppard\", and the SAME turn also wrote \"share · narrowing it with the mouth · Women by Dave Lippman\" and told the mouth nothing had been asked of the stores. So the card played Def Leppard while the line above it said Dave Lippman. One turn, two descriptions."
    ]
   },
   {
@@ -2330,7 +2342,7 @@
    "summary": "18 Nov 2026, 10:13, live: he was settling \"My Way by Calvin Harris\" and the mouth asked the world for Britney Spears songs, so a list card (\"from Wikipedia and Apple Music\") landed on his sh",
    "detail": [
     "THE SCREEN SAID BRITNEY WHILE THE VOICE SAID CALVIN HARRIS.",
-    "18 Nov 2026, 10:13, live: he was settling \"My Way by Calvin Harris\" and the mouth asked the world for Britney Spears songs, so a list card (\"from Wikipedia and Apple Music\") landed on his shelf and the door's own line underneath it read \"share \u00b7 narrowing \u00b7 nothing was searched\". Two screens, two answers, one of them invented. A song never comes from the web while he is settling one: the ask is refused before it is searched, and no lookup of his is ever shelved while a hunt is open."
+    "18 Nov 2026, 10:13, live: he was settling \"My Way by Calvin Harris\" and the mouth asked the world for Britney Spears songs, so a list card (\"from Wikipedia and Apple Music\") landed on his shelf and the door's own line underneath it read \"share · narrowing · nothing was searched\". Two screens, two answers, one of them invented. A song never comes from the web while he is settling one: the ask is refused before it is searched, and no lookup of his is ever shelved while a hunt is open."
    ]
   },
   {
@@ -2350,10 +2362,10 @@
    "at": "2026-11-18T10:03",
    "file": "v311.html",
    "title": "\"my way\" is a song, not a feeling",
-   "summary": "18 Nov 2026, 08:01: he said \"My Way by Calvin Harris\" and the door answered \"share \u00b7 held \u00b7 that was a wish, not a title\", because the person-shape rule matched the bare word \"my\".",
+   "summary": "18 Nov 2026, 08:01: he said \"My Way by Calvin Harris\" and the door answered \"share · held · that was a wish, not a title\", because the person-shape rule matched the bare word \"my\".",
    "detail": [
     "\"MY WAY\" IS A SONG, NOT A FEELING.",
-    "18 Nov 2026, 08:01: he said \"My Way by Calvin Harris\" and the door answered \"share \u00b7 held \u00b7 that was a wish, not a title\", because the person-shape rule matched the bare word \"my\". A possessive belongs to a feeling only when it carries a feeling (my heart, my head, my life is...), so the guard now needs the noun and not just the pronoun."
+    "18 Nov 2026, 08:01: he said \"My Way by Calvin Harris\" and the door answered \"share · held · that was a wish, not a title\", because the person-shape rule matched the bare word \"my\". A possessive belongs to a feeling only when it carries a feeling (my heart, my head, my life is...), so the guard now needs the noun and not just the pronoun."
    ]
   },
   {
@@ -2623,7 +2635,7 @@
    "summary": "17 Nov 2026, 20:17. He said \"Let's find a song\" and then \"Bryan Adams\", and the rail answered with four of his songs.",
    "detail": [
     "17 Nov 2026, 20:17. He said \"Let's find a song\" and then \"Bryan Adams\", and the rail answered with four of his songs. He then asked \"Isn't there a song like Please Forgive Me?\" and said \"Please forgive me.\" - and the door searched that title with no artist, so the rail returned \"Forgive me\" by DJ UNIVXRSEL and \"forgive me...\" by nohssiwi.",
-    "Searching the same words WITH the artist he had already given returns \"Please Forgive Me (Classic Version) \u00b7 Bryan Adams\" first try, which is the whole fault: the hunt forgot who he had named one turn earlier. It is remembered now, and every search inside the hunt carries it."
+    "Searching the same words WITH the artist he had already given returns \"Please Forgive Me (Classic Version) · Bryan Adams\" first try, which is the whole fault: the hunt forgot who he had named one turn earlier. It is remembered now, and every search inside the hunt carries it."
    ]
   },
   {
