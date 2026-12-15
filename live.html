@@ -651,7 +651,7 @@
    tool call. Nothing was removed from the carry: what he asked is still there, it simply stops being an
    instruction. */
 
-if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '620'; }
+if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '621'; }
 /* THE FOOTER SAID "BUILD 582 · 2026 SAST" INSTEAD OF A TIME.
    The thin page never carried a build stamp, so the fallback `new Date().toString()` was used and
    the footer's slice(11,16) cut 'Mon Dec 07 2026 ...' at the year. The stamp is written like every
@@ -6242,9 +6242,16 @@ const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'S
 var shelfOlderOpen = false;
 
 function dayOfCard(it) {
+  /* BUILD 621. Boss, 16 Dec 2026 00:50: "there is nothing on the shelf", while the reader was returning
+     six cards and the garage ten. THE FAULT WAS THIS ONE LINE. The record stamps created_date in UTC with
+     no zone marker, and a plain Date.parse reads a zone-less string as LOCAL time, so every card made
+     between local midnight and 02:00 SAST was filed under the previous day and pushed behind the
+     "before today" pill. The rest of this page already solved exactly this with utcStamp, which appends
+     the Z the record leaves out; this was the last reader still guessing. utcStamp answers 0 for a stamp
+     it cannot parse, so 0 is undated rather than 1970. */
   const w = String((it && (it.when || it.at || it.kept_at)) || '');
-  const t = w ? Date.parse(w) : NaN;
-  if (!isFinite(t)) return 'undated';
+  const t = w ? utcStamp(w) : 0;
+  if (!t) return 'undated';
   const d = new Date(t); d.setHours(0, 0, 0, 0);
   const n = new Date(); n.setHours(0, 0, 0, 0);
   return d.getTime() === n.getTime() ? 'today' : ('d' + d.getTime());
