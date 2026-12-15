@@ -294,6 +294,9 @@
   .card .act.restore:hover, .card .act.restore:focus-visible {
     background: rgba(176,141,47,.18); border-color: rgba(176,141,47,.70); }
   .card .act.destroy { color: #c4837a; background: rgba(158,72,60,.10); border: 1px solid rgba(158,72,60,.40); }
+  /* BUILD 620. The armed state has to be visible, because the first tap no longer opens a browser
+     dialog to say so. It borrows the page's own warm tone, never a new colour. */
+  .card .act.destroy.armed { color:#e8cfae; border-color:#8a4a42; background: rgba(158,72,60,.18); }
   .card .act.destroy:hover, .card .act.destroy:focus-visible {
     color: #e3a79d; background: rgba(158,72,60,.20); border-color: rgba(178,88,74,.68); }
   .card .act:active { transform: scale(.97); }
@@ -648,7 +651,7 @@
    tool call. Nothing was removed from the carry: what he asked is still there, it simply stops being an
    instruction. */
 
-if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '619'; }
+if (typeof BUILD_NO === 'undefined') { var BUILD_NO = '620'; }
 /* THE FOOTER SAID "BUILD 582 · 2026 SAST" INSTEAD OF A TIME.
    The thin page never carried a build stamp, so the fallback `new Date().toString()` was used and
    the footer's slice(11,16) cut 'Mon Dec 07 2026 ...' at the year. The stamp is written like every
@@ -5288,8 +5291,35 @@ function renderGarage(el) {
     gone.className = 'act destroy';
     gone.setAttribute('aria-label', 'Destroy ' + (it.title || 'this') + ' for good');
     gone.innerHTML = '<span class="gl" aria-hidden="true">\u2715</span><span>Destroy</span>';
+    /* BUILD 620. Boss, 15 Dec 2026 23:59: "as soon as it talks back and I delete from the shelf while it
+       talks the audio makes a buzzing stutter sound". THE DIALOG WAS THE FAULT. This was the only native
+       confirm() in the whole page, and a native modal stops the page's own execution, so the voice's audio
+       was cut mid-sentence and came back as a stutter. Every other irreversible tap in this door arms on
+       the first touch and acts on the second; destroy now does the same, so nothing leaves the page to ask
+       the browser's permission while the door is speaking. The warning that used to live in the dialog is
+       said once on the arming tap, and kept on the button for a reader. */
+    var goneArmedAt = 0, goneTimer = 0;
+    function disarmDestroy() {
+      goneArmedAt = 0;
+      try {
+        gone.innerHTML = '<span class="gl" aria-hidden="true">\u2715</span><span>Destroy</span>';
+        gone.classList.remove('armed');
+        gone.setAttribute('aria-label', 'Destroy ' + (it.title || 'this') + ' for good');
+      } catch (e) {}
+    }
     gone.onclick = () => {
-      if (!confirm('Destroy "' + (it.title || 'this') + '"?\n\nThis ends the card for good and there is no undo. A song\'s recording stays in the vault, because its proof lives there.')) return;
+      if (!goneArmedAt || Date.now() - goneArmedAt > 4000) {
+        goneArmedAt = Date.now();
+        gone.innerHTML = '<span class="gl" aria-hidden="true">\u2715</span><span>destroy for good?</span>';
+        gone.classList.add('armed');
+        gone.setAttribute('aria-label', 'Tap again to destroy ' + (it.title || 'this') + ' for good. There is no undo; a song stays in the vault.');
+        try { railNote('destroy · tap again · no undo · a song stays in the vault'); } catch (e) {}
+        clearTimeout(goneTimer);
+        goneTimer = setTimeout(disarmDestroy, 4100);
+        return;
+      }
+      clearTimeout(goneTimer);
+      disarmDestroy();
       garageAct('remove', it.ref);
     };
     row.appendChild(back); row.appendChild(gone);
